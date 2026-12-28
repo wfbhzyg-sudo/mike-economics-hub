@@ -14,16 +14,22 @@ for(const engine of ['chromium','webkit']){
    const l=s=>p.locator(s).first();
    const click=async s=>touch?l(s).tap():l(s).click();
    const stem='[data-document-source=question]',answer='[data-document-source=answer]';
-   const rubric=[1,2].map(n=>({id:'q'+n,type:'short',maxPoints:5,questionImages:['stem'+n]}));
-   const data=(id,q)=>({question:q,version:id+q,marks:id==='a'?[{id:'mark-0001',source:'question',kind:'good',fileId:'stem'+q[1],page:1,x:.5,y:.4,comment:'甲的评语'}]:[],revision:0,unpublished:false,documents:{
-    question:{files:[{id:'stem'+q[1],mime:'image/svg+xml',pages:1,size:400}]},
+   const rubric=[1,2].map(n=>({id:'q'+n,type:'short',maxPoints:5,questionImages:n===2?['stem2','stem2b','stem2c']:['stem1']}));
+   const data=(id,q)=>({question:q,version:id+q,marks:id==='a'?[{id:'mark-0001',source:'question',kind:'good',fileId:q==='q2'?'stem2c':'stem1',page:1,x:.5,y:.4,comment:'甲的评语'}]:[],revision:0,unpublished:false,documents:{
+    question:{files:rubric.find(row=>row.id===q).questionImages.map(id=>({id,mime:'image/svg+xml',pages:1,size:400}))},
     answer:{files:[],text:id+'-'+q+' 作答'}
    }});
+   let retrySlice=width===820;
    let fail=false,conflict=false,changedVersion=false;
    await p.route('**/api/homework/**',async r=>{
     const req=r.request(),url=new URL(req.url()),path=url.pathname.slice(14);
     if(req.method()==='GET'&&!path.startsWith('companion/'))reads.push(path);
-    if(path.startsWith('files/stem'))return r.fulfill({contentType:'image/svg+xml',headers:{'Cache-Control':'no-store'},body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="700"><text x="10" y="30">'+path+'</text></svg>'});
+    if(path.startsWith('files/stem')){
+      if(path==='files/stem2b'&&retrySlice){retrySlice=false;return r.abort();}
+      if(path==='files/stem2')await new Promise(resolve=>setTimeout(resolve,90));
+      const w=path.endsWith('b')?1600:817,h=path.endsWith('b')?1400:path.endsWith('c')?920:462;
+      return r.fulfill({contentType:'image/svg+xml',headers:{'Cache-Control':'no-store'},body:`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><text x="10" y="30">${path}</text></svg>`});
+    }
     const match=/^submissions\/([abc])(?:\/(.+))?$/.exec(path);
     if(!match)return r.continue();
     const [,id,action]=match;
@@ -55,7 +61,39 @@ for(const engine of ['chromium','webkit']){
    });
    await p.goto(origin+'/teacher/#work/review/a/item-q2');
    await l(stem+' .rv-stage img').waitFor();
+   const slices=stem+' .rv-slice img';
+   if(width===820)await click(stem+' .rv-slice button');
+   await p.locator(slices).nth(2).waitFor();
+   const checkSlices=async()=>{
+    const rects=await p.locator(slices).evaluateAll(imgs=>imgs.map(img=>{
+      const {width,height,y,bottom}=img.getBoundingClientRect();
+      return {width,height,y,bottom,id:img.src.split('/').pop(),ratio:img.naturalHeight/img.naturalWidth};
+    }));
+    assert.deepEqual(rects.map(r=>r.id),['stem2','stem2b','stem2c']);
+    for(const [i,r] of rects.entries()){
+      assert(r.width>0&&Math.abs(r.height-r.width*r.ratio)<1,JSON.stringify(rects));
+      if(i)assert(Math.abs(r.y-rects[i-1].bottom)<1);
+    }
+    assert.equal(await p.locator(stem+' [data-page]:visible,'+stem+' [data-gallery=next]:visible,'+stem+' [data-gallery=album]:visible').count(),0);
+    return rects;
+   };
+   const rects=await checkSlices();
    await l(stem+' .fa-pin').waitFor();
+   const point=await l(stem+' .fa-pin').evaluate(el=>{const r=el.getBoundingClientRect();return r.top+r.height/2;});
+   assert(Math.abs(point-rects[2].y-rects[2].height*.4)<1);
+   await l(stem+' .rv-viewport').evaluate(el=>{el.scrollTop=el.scrollHeight;});
+   assert(await l(stem+' .rv-viewport').evaluate(el=>el.scrollTop+el.clientHeight>=el.scrollHeight-1));
+   if(width===1366){
+    const more=stem+' .rv-gallery-more summary';
+    await click(more);
+    assert.equal(await p.locator(stem+' .rv-download:visible').count(),3);
+    await click(stem+' [data-gallery=rotate]');
+    const rotated=await p.locator(slices).nth(2).boundingBox();
+    const pin=await l(stem+' .fa-pin').boundingBox();
+    assert(Math.abs(pin.x+pin.width/2-rotated.x-.6*rotated.width)<1);
+    for(let i=0;i<3;i++){await click(more);await click(stem+' [data-gallery=rotate]');}
+    await checkSlices();
+   }
    if(width===1366){
     await click(stem+' [data-gallery=plus]');
     await l(stem+' .rv-viewport').evaluate(el=>{el.scrollTop=56;});
@@ -79,6 +117,7 @@ for(const engine of ['chromium','webkit']){
    const ms=await p.evaluate(()=>Math.round(performance.now()-window.started));
    console.log(engine,width,{stable,same,ms,reads});
    assert(stable&&same);
+   await checkSlices();
    assert.deepEqual(reads,['submissions/b']);
    if(width===1366){
     assert.equal(await l(stem+' .rv-zoom').textContent(),'125%');
@@ -146,10 +185,19 @@ for(const engine of ['chromium','webkit']){
     assert(p.url().endsWith('#work/review/a/item-q2'));
     await l(stem+' .fa-pin').click();
     await l('.fi-notes textarea').fill('仅供甲复核');
+    await click('[data-mode=bad]');
+    const middle=p.locator(slices).nth(1);
+    await middle.evaluate(img=>img.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+    const box=await middle.boundingBox();
+    await p.mouse.click(box.x+box.width/2,box.y+box.height/2);
+    await p.locator(stem+' .fa-pin').nth(1).waitFor();
     await click(next);
     await p.getByText('b-q2 作答',{exact:true}).waitFor();
     assert.equal(writes.at(-1).id,'a');
     assert.equal(writes.at(-1).body.pins[0].comment,'仅供甲复核');
+    const pin=writes.at(-1).body.pins[1];
+    assert.equal(pin.fileId,'stem2b');assert.equal(pin.page,1);
+    assert(Math.abs(pin.x-.5)<.02&&Math.abs(pin.y-.5)<.02,JSON.stringify(pin));
     assert.equal(await l('.fi-notes textarea').inputValue(),'');
     assert.equal(await p.locator('.fa-pin').count(),0);
    }

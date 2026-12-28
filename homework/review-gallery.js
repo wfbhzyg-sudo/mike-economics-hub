@@ -2,9 +2,12 @@ import {escapeHTML as escape} from './search-text.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {openAttachmentPDF} from './pdf-reader.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null,imageLoader=null}={}) {
+export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null,imageLoader=null,questionSlices=false}={}) {
   root.setAttribute('aria-label',label);
-  const pages=files.flatMap(f=>{
+  // One question can contain several independently annotated crops. Only its
+  // image list is continuous; paper scans, PDFs and student files remain paged.
+  const stacked=questionSlices&&files.length>1&&!text.trim()&&files.every(f=>f.mime.startsWith('image/'));
+  const pages=stacked?[{file:files[0],key:'slices:'+JSON.stringify(files.map(f=>f.id))}]:files.flatMap(f=>{
     const count=f.mime==='application/pdf'?Math.max(1,f.pages||1):1;
     const numbers=files.length===1&&selectedPages?.length?selectedPages:Array.from({length:count},(_,i)=>i+1);
     return numbers.map(page=>({file:f,page,key:f.id+':'+page}));
@@ -16,11 +19,23 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
   if(cached?.positions)for(const [k,v] of cached.positions)positions.set(k,v);
   if(Number.isInteger(cached?.current))current=clamp(cached.current,0,Math.max(0,pages.length-1));
   if(initialFileId){const index=pages.findIndex(p=>p.file?.id===initialFileId);if(index>=0)current=index;}
-  root.innerHTML=`<div class="rv-viewport" tabindex="0" aria-label="${escape(label)}，可滚动和缩放"><div class="rv-stage"></div></div><div class="rv-image-status" role="status" aria-live="polite"></div><div class="rv-gallery-bar"><button type="button" data-gallery="prev" aria-label="上一页">‹</button><nav class="rv-page-strip" aria-label="${escape(label)}页码">${pages.map((p,i)=>`<button type="button" data-page="${i}" aria-label="${p.text?'文字':'第 '+(i+1)+' 页'}">${p.text?'文字':i+1}</button>`).join('')}</nav><button type="button" data-gallery="next" aria-label="下一页">›</button><button type="button" data-gallery="album" aria-expanded="false" aria-label="查看全部 ${pages.length} 页" title="展开所有页面">全部页 <span class="rv-page-count">${pages.length}</span></button><span class="rv-tool-divider"></span><button type="button" data-gallery="minus" aria-label="缩小${escape(label)}">−</button><output class="rv-zoom" aria-label="缩放比例">100%</output><button type="button" data-gallery="plus" aria-label="放大${escape(label)}">＋</button><button type="button" data-gallery="fit" class="rv-fit">整页</button><button type="button" data-gallery="fullscreen" aria-label="全屏浏览${escape(label)}" aria-pressed="false">⛶</button><details class="rv-gallery-more"><summary aria-label="更多图片工具">⋯</summary><div><button type="button" data-gallery="width">适应宽度</button><button type="button" data-gallery="page">查看整页</button><button type="button" data-gallery="rotate">旋转预览</button><a class="rv-download" download>下载原件</a></div></details></div><div class="rv-album" hidden role="region" aria-label="${escape(label)}所有页面"><div class="rv-album-head"><strong>${escape(label)} · 页面</strong><button type="button" data-gallery="album-close" aria-label="收起页面相册">收起</button></div><div class="rv-thumbnails">${pages.map((p,i)=>`<button type="button" data-thumb="${i}">${p.text?'<span class="rv-thumb-symbol">Aa</span>':p.file.mime==='application/pdf'?`<span class="rv-thumb-symbol">PDF <small>${p.page}</small></span>`:`<img loading="lazy" decoding="async" src="/api/homework/files/${encodeURIComponent(p.file.id)}?thumb=1" alt="">`}<span>${p.text?'文字':'第 '+(i+1)+' 页'}</span></button>`).join('')}</div></div>`;
+  root.innerHTML=`<div class="rv-viewport" tabindex="0" aria-label="${escape(label)}，可滚动和缩放"><div class="rv-stage"></div></div><div class="rv-image-status" role="status" aria-live="polite"></div><div class="rv-gallery-bar"><button type="button" data-gallery="prev" aria-label="上一页">‹</button><nav class="rv-page-strip" aria-label="${escape(label)}页码">${pages.map((p,i)=>`<button type="button" data-page="${i}" aria-label="${p.text?'文字':'第 '+(i+1)+' 页'}">${p.text?'文字':i+1}</button>`).join('')}</nav><button type="button" data-gallery="next" aria-label="下一页">›</button><button type="button" data-gallery="album" aria-expanded="false" aria-label="查看全部 ${pages.length} 页" title="展开所有页面">全部页 <span class="rv-page-count">${pages.length}</span></button><span class="rv-tool-divider"></span><button type="button" data-gallery="minus" aria-label="缩小${escape(label)}">−</button><output class="rv-zoom" aria-label="缩放比例">100%</output><button type="button" data-gallery="plus" aria-label="放大${escape(label)}">＋</button><button type="button" data-gallery="fit" class="rv-fit">整页</button><button type="button" data-gallery="fullscreen" aria-label="全屏浏览${escape(label)}" aria-pressed="false">⛶</button><details class="rv-gallery-more"><summary aria-label="更多图片工具">⋯</summary><div><button type="button" data-gallery="width">适应宽度</button><button type="button" data-gallery="page">查看整页</button><button type="button" data-gallery="rotate">旋转预览</button><a class="rv-download" download>下载原件</a></div></details></div><div class="rv-album" hidden role="region" aria-label="${escape(label)}所有页面"><div class="rv-album-head"><strong>${escape(label)} · 页面</strong><button type="button" data-gallery="album-close" aria-label="收起页面相册">收起</button></div><div class="rv-thumbnails">${(stacked?[]:pages).map((p,i)=>`<button type="button" data-thumb="${i}">${p.text?'<span class="rv-thumb-symbol">Aa</span>':p.file.mime==='application/pdf'?`<span class="rv-thumb-symbol">PDF <small>${p.page}</small></span>`:`<img loading="lazy" decoding="async" src="/api/homework/files/${encodeURIComponent(p.file.id)}?thumb=1" alt="">`}<span>${p.text?'文字':'第 '+(i+1)+' 页'}</span></button>`).join('')}</div></div>`;
   const disposeMenu=bindDisclosureMenus(root,'.rv-gallery-more');
   const $=s=>root.querySelector(s),viewport=$('.rv-viewport'),stage=$('.rv-stage'),status=$('.rv-image-status');
   if(!fullscreen)$('[data-gallery=fullscreen]').hidden=true;
   const sourceUrl=p=>'/api/homework/files/'+encodeURIComponent(p.file.id);
+  if(stacked){
+    root.dataset.singlePage='';
+    for(const el of root.querySelectorAll('[data-gallery=prev],[data-gallery=next],[data-gallery=album],.rv-page-strip,.rv-tool-divider'))el.hidden=true;
+    const first=$('.rv-download');
+    files.forEach((file,i)=>{
+      const link=i?first.cloneNode():first;
+      link.textContent='下载原图 '+(i+1);
+      link.href=sourceUrl({file})+'?download=1';
+      if(i)first.parentElement.append(link);
+    });
+    first.parentElement.style.cssText='max-height:min(45vh,320px);overflow:auto';
+  }
   function remember(){if(!asset||!pages[current])return;positions.set(pages[current].key,{zoom,rotation,mode,left:viewport.scrollLeft,top:viewport.scrollTop});clearTimeout(persistTimer);persistTimer=setTimeout(()=>{try{sessionStorage.setItem(storageKey,JSON.stringify({current,positions:[...positions]}));}catch{}},150);}
   function dimensions(){const turned=rotation%180!==0;return {w:turned?asset.h:asset.w,h:turned?asset.w:asset.h};}
   function fitScale(){const {w,h}=dimensions(),width=Math.max(120,viewport.clientWidth-24);return mode==='page'?Math.min(width/w,Math.max(120,viewport.clientHeight-24)/h):width/w;}
@@ -65,11 +80,72 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     catch(e){if(e.name!=='RenderingCancelledException'&&token===stamp&&!destroyed)showError('PDF 页面暂未加载，请重试');}
     finally{if(pdfRender===task)pdfRender=null;}
   }
+  function showSlices(token,position){
+    const el=document.createElement('div');
+    el.className='rv-sheet rv-slices';
+    const slices=files.map((file,i)=>{
+      const part=document.createElement('div');
+      part.className='rv-slice';
+      part.textContent='正在加载第 '+(i+1)+' 张…';
+      el.append(part);
+      return {file,key:file.id+':1',part,height:240,ready:false};
+    });
+    stage.append(el);
+    asset={w:1000,h:0,el};
+    const active=()=>!destroyed&&stamp===token;
+    let remaining=slices.length,next=0;
+    viewport.scrollLeft=0;viewport.scrollTop=0;
+    function arrange(){
+      asset.h=slices.reduce((h,s)=>h+s.height,0);
+      let top=0;
+      for(const slice of slices){
+        slice.start=top/asset.h;
+        top+=slice.height;
+        slice.end=top/asset.h;
+        slice.part.style.height=slice.height+'px';
+      }
+      layout();
+      marker?.repaint();
+    }
+    async function load(i){
+      const slice=slices[i],part=slice.part;
+      try{
+        const img=await imageFor(slice,i===0?'high':'auto');
+        if(!active())return;
+        slice.height=asset.w*img.naturalHeight/img.naturalWidth;
+        slice.ready=true;
+        img.className='';img.alt=label+'，第 '+(i+1)+' 张，共 '+slices.length+' 张';
+        img.removeAttribute('style');
+        part.replaceChildren(img);
+      }catch{
+        if(!active())return;
+        const retry=document.createElement('button');
+        retry.type='button';retry.textContent='第 '+(i+1)+' 张未加载，重试';
+        retry.onclick=()=>{retry.disabled=true;remaining++;void load(i);};
+        part.replaceChildren(retry);
+      }
+      arrange();
+      remaining--;
+      if(!remaining){
+        if(position&&!viewport.scrollTop&&!viewport.scrollLeft){
+          viewport.scrollLeft=position.left;viewport.scrollTop=position.top;
+        }
+        position=null;
+        remember();
+      }
+    }
+    arrange();
+    status.textContent='';
+    marker?.attachSlices(stage,slices,()=>rotation);
+    async function worker(){while(active()&&next<slices.length)await load(next++);}
+    for(let i=0;i<Math.min(3,slices.length);i++)void worker();
+  }
   function showError(message){status.innerHTML=`<span>${escape(message)}</span><button type="button">重试</button>`;status.querySelector('button').onclick=()=>show(current,false);}
   async function show(index,save=true){
-    if(destroyed||!pages.length)return;if(save)remember();marker?.clearPage?.();current=clamp(index,0,pages.length-1);const token=++stamp,p=pages[current];pdfRender?.cancel();clearTimeout(renderTimer);gesture=null;drag=null;asset=null;status.textContent='正在加载页面…';stage.replaceChildren();stage.style.cssText='';stage.classList.toggle('rv-text-page',!!p.text);controls();
+    if(destroyed||!pages.length||stacked&&asset)return;if(save)remember();marker?.clearPage?.();current=clamp(index,0,pages.length-1);const token=++stamp,p=pages[current];pdfRender?.cancel();clearTimeout(renderTimer);gesture=null;drag=null;asset=null;status.textContent='正在加载页面…';stage.replaceChildren();stage.style.cssText='';stage.classList.toggle('rv-text-page',!!p.text);controls();
     try{
       const position=positions.get(p.key);zoom=position?.zoom||1;rotation=position?.rotation||0;mode=position?.mode||'width';
+      if(stacked){showSlices(token,position);return;}
       if(p.text){const article=document.createElement('article');article.textContent=p.text;stage.append(article);asset={text:true};marker?.attachText?.(stage,article);status.textContent='';}
       else if(p.file.mime==='application/pdf'){const doc=await pdfFor(p),pdf=await doc.getPage(p.page);if(destroyed||token!==stamp)return;const size=pdf.getViewport({scale:1}),el=document.createElement('canvas');el.className='rv-sheet';stage.append(el);asset={w:size.width,h:size.height,el,pdf};layout();await renderPDF();}
       else{const img=await imageFor(p,'high');if(destroyed||token!==stamp)return;img.className='rv-sheet';stage.append(img);asset={w:img.naturalWidth,h:img.naturalHeight,el:img};layout();status.textContent='';}
@@ -110,9 +186,9 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     if(action==='album')album($('.rv-album').hidden);if(action==='album-close')album(false);if(action==='fullscreen')full();
     if((action&&action!=='album')||e.target.closest('.rv-download'))$('.rv-gallery-more').open=false;
   });
-  viewport.addEventListener('dblclick',e=>{if(e.pointerType==='touch'||e.target.closest('.mark-layer.active,.fa-pin')||marker?.placing?.())return;setZoom(zoom>1?1:2,{x:e.clientX,y:e.clientY});});
+  viewport.addEventListener('dblclick',e=>{if(e.pointerType==='touch'||e.target.closest('.mark-layer.active,.fa-pin,.rv-slice button')||marker?.placing?.())return;setZoom(zoom>1?1:2,{x:e.clientX,y:e.clientY});});
   viewport.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.008),{x:e.clientX,y:e.clientY});}},{passive:false});
-  viewport.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!asset||asset.text||e.target.closest('.fa-pin')||marker?.placing?.())return;drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);viewport.classList.add('is-dragging');e.preventDefault();});
+  viewport.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||!asset||asset.text||e.target.closest('.fa-pin,.rv-slice button')||marker?.placing?.())return;drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId);viewport.classList.add('is-dragging');e.preventDefault();});
   viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag.left-e.clientX+drag.x;viewport.scrollTop=drag.top-e.clientY+drag.y;}});
   const endDrag=()=>{drag=null;viewport.classList.remove('is-dragging');remember();};viewport.addEventListener('pointerup',endDrag);viewport.addEventListener('pointercancel',endDrag);viewport.addEventListener('lostpointercapture',endDrag);
   const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -121,7 +197,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
   viewport.addEventListener('touchend',e=>{if(gesture){gesture=null;lastTap=null;return;}if(lastTap&&!lastTap.moved&&Date.now()-lastTap.start<250){if(lastTap.previous&&Date.now()-lastTap.previous<350){setZoom(zoom>1?1:2,{x:lastTap.x,y:lastTap.y});lastTap=null;}else lastTap.previous=Date.now();}},{passive:true});
   viewport.addEventListener('touchcancel',()=>{gesture=null;lastTap=null;cancelAnimationFrame(gestureFrame);},{passive:true});
   viewport.addEventListener('scroll',remember,{passive:true});
-  const keydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='Escape'){if(!$('.rv-album').hidden){e.preventDefault();e.stopPropagation();album(false);}else if(root.closest('.review-studio')?.dataset.imageOnly==='true')full();return;}if(['ArrowLeft','ArrowRight','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')void show(current-1);if(e.key==='ArrowRight')void show(current+1);if(e.key==='+')setZoom(zoom*1.25);if(e.key==='-')setZoom(zoom/1.25);}};root.addEventListener('keydown',keydown);
+  const keydown=e=>{if(e.target.closest('input,textarea,select,[contenteditable]'))return;if(e.key==='Escape'){if(!$('.rv-album').hidden){e.preventDefault();e.stopPropagation();album(false);}else if(root.closest('.review-studio')?.dataset.imageOnly==='true')full();return;}if(stacked&&['ArrowLeft','ArrowRight'].includes(e.key))return;if(['ArrowLeft','ArrowRight','+','-'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')void show(current-1);if(e.key==='ArrowRight')void show(current+1);if(e.key==='+')setZoom(zoom*1.25);if(e.key==='-')setZoom(zoom/1.25);}};root.addEventListener('keydown',keydown);
   let width=0;const observer=new ResizeObserver(()=>{if(!viewport.clientWidth)return;if(width===viewport.clientWidth&&mode!=='page')return;const firstSize=!width;width=viewport.clientWidth;if(firstSize&&!asset)return;cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{layout();clearTimeout(renderTimer);renderTimer=setTimeout(()=>void renderPDF(),180);});});observer.observe(viewport);
   if(pages.length)void show(current,false);else{status.textContent=label+'暂无可查看的附件或文字';controls();}
   function exitFullscreen(){

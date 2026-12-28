@@ -136,3 +136,8 @@ body:has(#preview.attachment-dialog[open]){overflow:hidden}
   opacity:.56;
   box-shadow:inset 0 -2px var(--rv-blue);
 }
+
+/* A question is a single sheet. Each source retains its full aspect ratio. */
+.rv-slices .rv-slice{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;font-size:36px;color:#405664;line-height:1.4}
+.rv-slices .rv-slice img{display:block;width:100%;height:100%;max-height:none;min-height:0;user-select:none;-webkit-user-drag:none}
+.rv-slices .rv-slice button{font:inherit;padding:16px 24px;cursor:pointer}

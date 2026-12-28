@@ -25,17 +25,19 @@ export function guardPlacementClicks(surface,signal){
 }
 
 export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
-  let stage,layer,article,pageKey,angle,events,observer,frame,press,revealId;
+  let slices,stage,layer,article,pageKey,angle,events,observer,frame,press,revealId;
   const points=new Set();
   function clearPage(){
     events?.abort();observer?.disconnect();cancelAnimationFrame(frame);layer?.remove();
-    stage=layer=article=null;points.clear();press=null;
+    slices=stage=layer=article=null;points.clear();press=null;
   }
   function paint(){
     if(!layer)return;
     const children=[];
     for(const {mark:m,n} of getMarks()){
-      if((m.fileId?m.fileId+':'+m.page:'text')!==pageKey)continue;
+      const key=m.fileId?m.fileId+':'+m.page:'text';
+      const slice=slices?.find(s=>s.key===key);
+      if(slices?!slice?.ready:key!==pageKey)continue;
       let x,y;
       if(article){
         const node=article.firstChild;if(!node||m.offset>=node.length)continue;
@@ -43,7 +45,7 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
         const rect=range.getBoundingClientRect(),box=stage.getBoundingClientRect();
         if(!rect.height||!box.width)continue;
         x=clamp((rect.right-box.left)/box.width);y=clamp((rect.top-box.top)/box.height);
-      }else [x,y]=rotatePoint(m.x,m.y,angle());
+      }else [x,y]=rotatePoint(m.x,slice?slice.start+m.y*(slice.end-slice.start):m.y,angle());
       const b=document.createElement('button');b.type='button';b.className='fa-pin';b.dataset.id=m.id;b.dataset.kind=m.kind;
       b.setAttribute('aria-pressed',String(selected()===m.id));b.setAttribute('aria-label','第 '+n+' 处 · '+(m.kind==='good'?'正确':'有误')+'，查看评语');
       b.textContent=(m.kind==='good'?'✓':'×')+' '+n;
@@ -58,10 +60,15 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
     if(article){const offset=offsetAt(article,x,y);if(offset!==null)onPlace({fileId:null,offset});return;}
     const rect=stage.getBoundingClientRect();if(!rect.width||!rect.height)return;
     const [cx,cy]=rotatePoint(clamp((x-rect.left)/rect.width),clamp((y-rect.top)/rect.height),-angle());
-    const split=pageKey.lastIndexOf(':');onPlace({fileId:pageKey.slice(0,split),page:Number(pageKey.slice(split+1)),x:cx,y:cy});
+    // Keep the stored file and coordinates relative to that original, even
+    // when the complete question is rotated or a late image changes its height.
+    const slice=slices?.find(s=>cy<=s.end);
+    if(slices&&!slice?.ready)return;
+    const key=slice?.key||pageKey,split=key.lastIndexOf(':');
+    onPlace({fileId:key.slice(0,split),page:Number(key.slice(split+1)),x:cx,y:slice?(cy-slice.start)/(slice.end-slice.start):cy});
   }
-  function attach(host,key,rotation=()=>0,txt=null){
-    clearPage();stage=host;pageKey=key;angle=rotation;article=txt;
+  function attach(host,key,rotation=()=>0,txt=null,parts=null){
+    clearPage();slices=parts;stage=host;pageKey=key;angle=rotation;article=txt;
     layer=document.createElement('div');layer.className='fa-layer';stage.append(layer);
     const viewport=stage.closest('.rv-viewport');events=new AbortController();const opts={signal:events.signal};
     const rememberPlacement=guardPlacementClicks(stage.closest('dialog')||viewport,events.signal);
@@ -85,7 +92,7 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
     if(article){observer=new ResizeObserver(()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(paint);});observer.observe(stage);}
     paint();
   }
-  return {attachPage:attach,attachText:(stage,article)=>attach(stage,'text',()=>0,article),placing:()=>mode()!=='view',repaint:paint,clearPage,
+  return {attachPage:attach,attachSlices:(stage,parts,rotation)=>attach(stage,null,rotation,null,parts),attachText:(stage,article)=>attach(stage,'text',()=>0,article),placing:()=>mode()!=='view',repaint:paint,clearPage,
     reveal(id){revealId=id;paint();}
   };
 }
