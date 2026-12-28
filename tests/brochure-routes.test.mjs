@@ -59,8 +59,10 @@ test('brochure ships compiled closed-Shadow-DOM bundle without exposing raw sour
     }
   }
 
-  assert.match(dockerfile, /COPY --chown=node:node brochure \.\/brochure/);
-  assert.doesNotMatch(dockerfile, /brochure-src/);
+  const [build, runtime] = dockerfile.split(/^FROM node:22-alpine$/m);
+  assert.match(build, /COPY scripts\/brochure-src .*\n[\s\S]*RUN npm run build/);
+  assert.match(runtime, /COPY --from=student-assets --chown=node:node \/build\/brochure \.\/brochure/);
+  assert.doesNotMatch(runtime, /brochure-src|COPY .* (?:\.\/)?(?:slides|notebook|scripts) /);
 });
 
 test('brochure, demo role picker, and all portal workspaces unify auth into brochure popover with legacy login windows removed', async () => {

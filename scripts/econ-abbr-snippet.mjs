@@ -488,9 +488,10 @@ ${ABBR_JS_END}`;
 }
 
 export function stripExistingAbbr(html) {
+  // Remove both wrapper line breaks. Re-importing an injected deck must not add a blank line.
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  let out = html.replace(new RegExp(`\\n?${esc(ABBR_CSS_START)}[\\s\\S]*?${esc(ABBR_CSS_END)}\\n?`, 'g'), '\n');
-  out = out.replace(new RegExp(`\\n?${esc(ABBR_JS_START)}[\\s\\S]*?${esc(ABBR_JS_END)}\\n?`, 'g'), '\n');
+  let out = html.replace(new RegExp(`\\n?${esc(ABBR_CSS_START)}[\\s\\S]*?${esc(ABBR_CSS_END)}\\n?`, 'g'), '');
+  out = out.replace(new RegExp(`\\n?${esc(ABBR_JS_START)}[\\s\\S]*?${esc(ABBR_JS_END)}\\n?`, 'g'), '');
   return out;
 }
 

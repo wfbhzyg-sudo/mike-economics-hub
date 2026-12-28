@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "prepare": "node -e \"const fs = require('node:fs'); if (fs.existsSync('scripts/build-slides.mjs') && fs.existsSync('node_modules/esbuild')) require('node:child_process').execSync('npm run build', {stdio:'inherit'})\"",
     "build:brochure": "node scripts/build-brochure.mjs",
-    "pretest": "node scripts/scope-homework.mjs --check",
+    "build:slides": "node scripts/build-slides.mjs",
+    "build": "node scripts/build-slides.mjs && node scripts/scope-homework.mjs && node scripts/build-brochure.mjs && node notebook/build.mjs",
+    "pretest": "npm run build && node scripts/scope-homework.mjs --check",
     "test": "node --test tests/*.test.mjs",
     "test:school-sync": "sh tests/school-score-postgres.sh",
     "test:integration": "node tests/homework-integration.mjs",
@@ -26,6 +29,7 @@
     "sharp": "^0.35.5"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "three": "0.181.2"
   }
 }

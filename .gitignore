@@ -6,3 +6,12 @@ test-results/
 local-data/
 
 .impeccable/review/*.png
+
+# Local build outputs. Do not copy stale generated files into a clean build.
+/assets/notebook/scene-v1.js
+/brochure/app.min.css
+/brochure/app.min.js
+/brochure/index.html
+/teacher/homework.css
+/assets/interactive-slides/micro/*.html
+/assets/interactive-slides/macro/*.html

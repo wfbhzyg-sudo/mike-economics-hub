@@ -1,0 +1,5 @@
+slides/** text eol=lf
+scripts/interactive-decks.mjs text eol=lf
+scripts/slide-bridge.mjs text eol=lf
+scripts/econ-abbr-snippet.mjs text eol=lf
+homework-server/live-deck-steps.json text eol=lf
