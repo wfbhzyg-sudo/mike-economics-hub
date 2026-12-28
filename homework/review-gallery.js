@@ -2,16 +2,18 @@ import {escapeHTML as escape} from './search-text.js';
 import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {openAttachmentPDF} from './pdf-reader.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null,imageLoader=null,questionSlices=false}={}) {
+export function mountReviewGallery(root,{files=[],selectedPages=null,text='',storageKey='',initialFileId='',label='学生作答',fullscreen=true,fitContent=false,marker=null,imageLoader=null,questionSlices=false,continuous=false}={}) {
   root.setAttribute('aria-label',label);
-  // One question can contain several independently annotated crops. Only its
-  // image list is continuous; paper scans, PDFs and student files remain paged.
-  const stacked=questionSlices&&files.length>1&&!text.trim()&&files.every(f=>f.mime.startsWith('image/'));
-  const pages=stacked?[{file:files[0],key:'slices:'+JSON.stringify(files.map(f=>f.id))}]:files.flatMap(f=>{
+  // Expand only the authorized selection, in its supplied order. Continuous
+  // reading is opt-in: student submissions retain their original page keys.
+  const parts=files.flatMap(f=>{
     const count=f.mime==='application/pdf'?Math.max(1,f.pages||1):1;
     const numbers=files.length===1&&selectedPages?.length?selectedPages:Array.from({length:count},(_,i)=>i+1);
     return numbers.map(page=>({file:f,page,key:f.id+':'+page}));
   });
+  const stacked=parts.length>1&&!text.trim()&&(continuous||
+    questionSlices&&files.every(f=>f.mime.startsWith('image/')));
+  const pages=stacked?[{file:files[0],key:'slices:'+JSON.stringify(parts.map(p=>p.key))}]:parts;
   if(text.trim())pages.push({text,key:'text'});
   let persistTimer;let current=0,stamp=0,destroyed=false,asset=null,pdfRender=null,renderTimer,resizeFrame,gestureFrame,gesture=null,drag=null,lastTap=null;
   const reading=new AbortController(),docs=new Map(),images=new Map(),positions=new Map();let zoom=1,rotation=0,mode='width';
@@ -30,7 +32,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     const first=$('.rv-download');
     files.forEach((file,i)=>{
       const link=i?first.cloneNode():first;
-      link.textContent='下载原图 '+(i+1);
+      link.textContent=files.length===1?'下载原件':(file.mime==='application/pdf'?'下载 PDF ':'下载原图 ')+(i+1);
       link.href=sourceUrl({file})+'?download=1';
       if(i)first.parentElement.append(link);
     });
@@ -75,6 +77,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     }
   }
   async function renderPDF(){
+    if(asset?.refreshSlices){asset.refreshSlices();return;}
     const target=asset,token=stamp;if(!target?.pdf||destroyed)return;pdfRender?.cancel();const canvas=document.createElement('canvas'),scale=fitScale()*zoom,density=Math.min(devicePixelRatio||1,2,Math.sqrt(9000000/(target.w*target.h*scale*scale))),view=target.pdf.getViewport({scale:scale*density});canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);const task=target.pdf.render({canvasContext:canvas.getContext('2d'),viewport:view});pdfRender=task;
     try{await task.promise;if(destroyed||token!==stamp||target!==asset)return;canvas.className='rv-sheet';canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label+' PDF，第 '+pages[current].page+' 页');target.el.replaceWith(canvas);target.el=canvas;layout();status.textContent='';}
     catch(e){if(e.name!=='RenderingCancelledException'&&token===stamp&&!destroyed)showError('PDF 页面暂未加载，请重试');}
@@ -83,17 +86,19 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
   function showSlices(token,position){
     const el=document.createElement('div');
     el.className='rv-sheet rv-slices';
-    const slices=files.map((file,i)=>{
+    const slices=parts.map(({file,page,key},i)=>{
       const part=document.createElement('div');
       part.className='rv-slice';
       part.textContent='正在加载第 '+(i+1)+' 张…';
       el.append(part);
-      return {file,key:file.id+':1',part,height:240,ready:false};
+      const pdf=file.mime==='application/pdf';
+      return {file,page,key,part,pdf,index:i,height:pdf?1294:240,ready:false};
     });
     stage.append(el);
     asset={w:1000,h:0,el};
     const active=()=>!destroyed&&stamp===token;
-    let remaining=slices.length,next=0;
+    const imageParts=slices.filter(s=>!s.pdf);
+    let remaining=imageParts.length,next=0;
     viewport.scrollLeft=0;viewport.scrollTop=0;
     function arrange(){
       asset.h=slices.reduce((h,s)=>h+s.height,0);
@@ -107,8 +112,95 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
       layout();
       marker?.repaint();
     }
-    async function load(i){
-      const slice=slices[i],part=slice.part;
+    // Never build a single giant bitmap. Keep nearby PDF pages sharp at the
+    // current zoom, release distant canvases and cap concurrent PDF.js renders.
+    const nearby=new Set();
+    const pending=new Set();
+    let painting=0;
+    function retryPart(slice,reload){
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.textContent='第 '+(slice.index+1)+' 张未加载，重试';
+      retry.onclick=()=>{retry.disabled=true;reload();};
+      slice.part.replaceChildren(retry);
+    }
+    function enqueue(slice){
+      if(!active()||!nearby.has(slice)||slice.failed)return;
+      pending.add(slice);
+      pump();
+    }
+    function pump(){
+      while(active()&&painting<2&&pending.size){
+        const slice=[...pending].find(s=>!s.busy);
+        if(!slice)return;
+        pending.delete(slice);
+        slice.busy=true;painting++;
+        void paint(slice).finally(()=>{slice.busy=false;painting--;pump();});
+      }
+    }
+    async function paint(slice){
+      const visible=()=>active()&&nearby.has(slice);
+      try{
+        const doc=await pdfFor(slice);
+        if(!visible())return;
+        const page=await doc.getPage(slice.page);
+        if(!visible())return;
+        const size=page.getViewport({scale:1});
+        const height=asset.w*size.height/size.width;
+        if(slice.height!==height){
+          // A PDF can mix page sizes. Keep the text under the reader's eye
+          // fixed when a previous page finishes measuring above the viewport.
+          const shift=rotation===0&&mode==='width'&&slice.part.getBoundingClientRect().bottom<=viewport.getBoundingClientRect().top
+            ? (height-slice.height)*fitScale()*zoom : 0;
+          slice.height=height;arrange();
+          if(shift)viewport.scrollTop+=shift;
+        }
+        const width=asset.w*fitScale()*zoom*Math.min(devicePixelRatio||1,2);
+        const pixels=Math.min(3500000,9000000/Math.max(1,nearby.size));
+        const scale=Math.min(width/size.width,Math.sqrt(pixels/(size.width*size.height)),4096/Math.max(size.width,size.height));
+        const view=page.getViewport({scale});
+        if(slice.canvas?.width===Math.ceil(view.width))return;
+        if(!view.width||!view.height)throw Error('无法显示空白页');
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);
+        canvas.setAttribute('role','img');
+        canvas.setAttribute('aria-label',label+' PDF，第 '+slice.page+' 页');
+        slice.task=page.render({canvasContext:canvas.getContext('2d'),viewport:view});
+        await slice.task.promise;
+        if(!visible())return;
+        if(slice.canvas)slice.canvas.width=0;
+        slice.part.replaceChildren(canvas);
+        slice.canvas=canvas;
+      }catch(error){
+        if(!visible()||error.name==='RenderingCancelledException')return;
+        slice.failed=true;slice.canvas=null;
+        retryPart(slice,()=>{slice.failed=false;enqueue(slice);});
+      }finally{slice.task=null;}
+    }
+    function observePages(){
+      const byPart=new Map(slices.filter(s=>s.pdf).map(s=>[s.part,s]));
+      const observer=new IntersectionObserver(entries=>{
+        if(!active())return;
+        for(const entry of entries){
+          const s=byPart.get(entry.target);
+          if(entry.isIntersecting){nearby.add(s);continue;}
+          nearby.delete(s);pending.delete(s);s.task?.cancel();
+          if(s.canvas){
+            s.canvas.width=0;s.canvas.remove();s.canvas=null;
+          }
+        }
+        nearby.forEach(enqueue);
+      },{root:viewport,rootMargin:'320px'});
+      for(const part of byPart.keys())observer.observe(part);
+      asset.refreshSlices=()=>nearby.forEach(enqueue);
+      reading.signal.addEventListener('abort',()=>{
+        observer.disconnect();
+        for(const s of nearby)s.task?.cancel();
+        nearby.clear();pending.clear();
+      },{once:true});
+    }
+    async function load(slice){
+      const {part,index:i}=slice;
       try{
         const img=await imageFor(slice,i===0?'high':'auto');
         if(!active())return;
@@ -119,10 +211,7 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
         part.replaceChildren(img);
       }catch{
         if(!active())return;
-        const retry=document.createElement('button');
-        retry.type='button';retry.textContent='第 '+(i+1)+' 张未加载，重试';
-        retry.onclick=()=>{retry.disabled=true;remaining++;void load(i);};
-        part.replaceChildren(retry);
+        retryPart(slice,()=>{remaining++;void load(slice);});
       }
       arrange();
       remaining--;
@@ -137,8 +226,10 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
     arrange();
     status.textContent='';
     marker?.attachSlices(stage,slices,()=>rotation);
-    async function worker(){while(active()&&next<slices.length)await load(next++);}
-    for(let i=0;i<Math.min(3,slices.length);i++)void worker();
+    if(imageParts.length<slices.length)observePages();
+    if(!remaining&&position){viewport.scrollLeft=position.left;viewport.scrollTop=position.top;}
+    async function worker(){while(active()&&next<imageParts.length)await load(imageParts[next++]);}
+    for(let i=0;i<Math.min(3,imageParts.length);i++)void worker();
   }
   function showError(message){status.innerHTML=`<span>${escape(message)}</span><button type="button">重试</button>`;status.querySelector('button').onclick=()=>show(current,false);}
   async function show(index,save=true){
