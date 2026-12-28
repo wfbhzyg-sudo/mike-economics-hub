@@ -40,10 +40,35 @@ for(const engine of ['chromium','webkit']){
     await el('#mike-companion[data-rail]').waitFor({state:'attached'});
     const launcher=await rect(mike);
     assert(launcher.x+launcher.width<=65);
+    const sidebar='.tw-sidebar[data-mike-rail]';
+    const railClear=async()=>{
+      const nav=await rect(sidebar),face=await rect(mike);
+      assert(nav.y+nav.height<=face.y,'Mike must leave scrollable navigation accessible');
+    };
+    await railClear();
+    const summary=await rect('#teacher-secondary summary');
+    assert(summary.height>=44&&summary.y+summary.height<=launcher.y);
     await touch('#teacher-secondary summary');
     await p.waitForTimeout(400);
-    await fits();
+    await fits();await railClear();
+    assert.deepEqual(await rect(mike),launcher,'More must not move the launcher');
+    await p.locator('#teacher-secondary a:visible').last().scrollIntoViewIfNeeded();
+    await railClear();
     await el('#teacher-secondary summary').tap();
+    await p.setViewportSize({width:1024,height:706});
+    await p.waitForTimeout(300);
+    assert.deepEqual(await rect(mike),launcher,'browser chrome moved the launcher');
+    await p.setViewportSize({width:1024,height:768});
+    await el(mike).tap();
+    await el('#mike-companion textarea').focus();
+    await p.evaluate(()=>{
+      Object.defineProperty(visualViewport,'height',{value:384,configurable:true});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await el('#mike-companion[data-keyboard]').waitFor({state:'attached'});
+    await railClear();
+    assert((await rect(mike)).y+launcher.height<=384);
+    await el('#mike-companion [data-action=close]').tap();
     await go('/teacher/#work/new','.assignment-mode');
     assert((await rect('.assignment-modes')).height<360);
     await p.route('**/api/homework/self-practice/tasks/topics*',r=>r.fulfill({json:{units:[{

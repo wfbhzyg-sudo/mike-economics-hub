@@ -1076,7 +1076,7 @@ function finishDrag(e){
    delete launcher.dataset.dragging;
    Object.assign(launcher.style,{transform:'',left:(original.left+original.tx)+'px',top:(original.top+original.ty)+'px'});
    if(original.floating){
-     host.removeAttribute('data-rail');
+     host.removeAttribute('data-rail');reserveRail();
      host.dataset.dock=source.left+source.width/2<innerWidth/2?'left':'right';
      launcher.removeAttribute('data-anchored');
      keyboardLayout='';launcher.style.removeProperty('--mike-key-y');
@@ -1374,23 +1374,32 @@ function clearHeight(base,top,bottom,left,inset=0,limit=672){
 }
 // Use spare rail space only for the tablet default. A dragged or saved
 // position belongs to the user, including across orientation changes.
+const sidebar=teacherWorkspace&&document.querySelector('.tw-shell>.tw-sidebar');
 function railAvailable(){
- if(!teacherWorkspace||position||innerWidth<761||document.documentElement.dataset.uiMode!=='tablet')return false;
- const nav=document.getElementById('teacher-navigation');
- const rail=nav?.closest('.tw-sidebar');
- if(!rail||rail.offsetWidth<60||rail.offsetWidth>80||rail.scrollHeight>rail.clientHeight+1)return false;
- return nav.getBoundingClientRect().bottom<=innerHeight-76;
+ if(!sidebar||position||innerWidth<761||document.documentElement.dataset.uiMode!=='tablet')return false;
+ return sidebar.offsetWidth>=60&&sidebar.offsetWidth<=80;
 }
-if(teacherWorkspace)document.getElementById('teacher-navigation')?.addEventListener('toggle',event=>{
- if(event.target.id!=='teacher-secondary'||position||document.documentElement.dataset.uiMode!=='tablet')return;
- anchorWidth=0;queuePlacement();
-},true);
+// The navigation can grow while More is open. Keep it scrollable above the
+// resting portrait, including the temporary clamp over the virtual keyboard.
+function reserveRail(){
+ if(!sidebar)return;
+ if(!host.hasAttribute('data-rail')){
+   sidebar.style.removeProperty('--mike-rail-end');
+   sidebar.removeAttribute('data-mike-rail');
+   return;
+ }
+ const end=launcher.getBoundingClientRect().top-sidebar.getBoundingClientRect().top-4;
+ const value=Math.max(44,end)+'px';
+ if(sidebar.style.getPropertyValue('--mike-rail-end')!==value)sidebar.style.setProperty('--mike-rail-end',value);
+ sidebar.toggleAttribute('data-mike-rail',true);
+}
 function setAnchor(drop=false){
  if(drag||(!drop&&(anchorWidth===innerWidth||host.hasAttribute('data-keyboard'))))return;
  anchorWidth=innerWidth;anchorHeight=innerHeight;
  const rail=!drop&&railAvailable();
  if(host.hasAttribute('data-rail')!==rail){
    host.toggleAttribute('data-rail',rail);
+   if(!rail)reserveRail();
    delete launcher.dataset.edge;
    if(rail)host.dataset.dock='left';
    else delete host.dataset.dock;
@@ -1407,7 +1416,10 @@ function setAnchor(drop=false){
    launcher.style.setProperty('--mike-y',y+'px');
    launcher.dataset.anchored='';
  }
- if(rail)return pin(Math.max(top,bottom-8));
+ if(rail){
+   // Leave room for the browser chrome to return without moving the portrait.
+   pin(Math.max(top,bottom-68));reserveRail();return;
+ }
  // When a list fills the entire edge, look one button inward for the full
  // portrait. Its folded counterpart stays flush with the viewport edge.
  for(const inset of left?[0]:[0,84]){
@@ -1480,8 +1492,12 @@ function resize(){
   if(kbOpen&&!drag&&!launcher.hasAttribute('data-anchored'))launcher.style.setProperty('--mike-y',launcher.style.top||'calc(100% - 144px)');
   host.style.setProperty('--mike-height',room+'px');
   host.style.setProperty('--mike-top',offsetTop+'px');
-  if(kbOpen&&!drag&&!panel.hidden&&host.hasAttribute('data-floating'))fitKeyboard(room,offsetTop);
+  if(kbOpen&&!drag&&!panel.hidden&&host.hasAttribute('data-floating')&&!host.hasAttribute('data-rail'))fitKeyboard(room,offsetTop);
   else if(keyboardLayout){keyboardLayout='';launcher.style.removeProperty('--mike-key-y');}
+  if(!drag&&sidebar){
+    if(style.firstChild&&!kbOpen&&anchorWidth!==innerWidth&&host.hasAttribute('data-floating')&&railAvailable()&&launcher.offsetWidth)setAnchor();
+    else if(host.hasAttribute('data-rail')||sidebar.hasAttribute('data-mike-rail'))reserveRail();
+  }
   syncModal();
   positionClip();queuePlacement();
 }
@@ -1660,7 +1676,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=tablet-1228',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=rail-1228-1',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
