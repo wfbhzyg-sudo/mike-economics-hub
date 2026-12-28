@@ -260,7 +260,9 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       if(doc.files.length){
         const g=document.createElement('div');g.className='rv-gallery';section.append(g);
         pane.fileMarker=makeMarker(source);
-        pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,imageLoader:source==='question'?originalImage:null,
+        pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,
+          questionSlices:source==='question'&&questions.some(q=>String(q.id)===current&&q.questionImages?.length>1),
+          imageLoader:source==='question'?originalImage:null,
           fullscreen:!!host.closest('.review-studio'),storageKey:'frq-reader:'+s.id+':'+current+':'+data.version+':'+source+':files'});
         if(doc.start?.fileId)pane.gallery.showKey(doc.start.fileId+':'+doc.start.page);
       }
