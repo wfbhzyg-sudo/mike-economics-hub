@@ -868,3 +868,152 @@ html[data-ui-mode=phone] #homework-main [data-mock-form] > label > :is(input,sel
     padding-bottom:calc(148px + env(safe-area-inset-bottom));
   }
 }
+
+/* Tablet workspaces. Keep the phone shell and desktop split view independent. */
+@media screen and (min-width: 761px) {
+  html[data-ui-mode=tablet] #workspace #guide-cards {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:510px;
+  }
+  html[data-ui-mode=tablet] #workspace .guide-masthead {
+    flex-flow:row wrap; align-items:center; justify-content:space-between;
+  }
+  html[data-ui-mode=tablet] #workspace .guide-today {width:auto; margin:0; flex:0 1 auto}
+  html[data-ui-mode=tablet] #workspace .gc-pick {padding:10px!important;gap:5px!important}
+
+  html[data-ui-mode=tablet] #teacher-content #homework-main .assignment-start .assignment-modes {
+    grid-template-columns:repeat(6,minmax(0,1fr)); grid-auto-rows:auto; margin-top:10px;
+  }
+  html[data-ui-mode=tablet] #homework-main .assignment-start .assignment-mode {
+    grid-column:span 2; min-height:128px; padding:14px; gap:6px; justify-content:flex-start; aspect-ratio:auto;
+  }
+  html[data-ui-mode=tablet] #homework-main .assignment-start .assignment-mode:nth-child(-n+2) {grid-column:span 3}
+  html[data-ui-mode=tablet] #homework-main .assignment-start .assignment-mode strong {font-size:16px}
+  html[data-ui-mode=tablet] #homework-main .assignment-mode :is(span,em) {font-size:14px;line-height:1.45;margin:0}
+
+  /* Publication is full width in the grid, with a distinct action at the end. */
+  html[data-ui-mode=tablet] #homework-main .sp-create:has(> [data-mock-form]) {
+    max-width:1080px; display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  }
+  html[data-ui-mode=tablet] #homework-main .sp-create:has(> [data-mock-form]) h1 {font-size:19px}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] {
+    grid-column:1/-1; width:100%; max-width:none; margin:10px 0;
+    grid-template-columns:repeat(12,minmax(0,1fr)); gap:9px 12px;
+  }
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > * {grid-column:1/-1;min-width:0}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label {grid-column:span 6;font-size:14px;gap:3px}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form]:not([data-long-scope]) > label:has(:is([name=title],[name=classId],[name=course])) {grid-column:span 4}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form][data-long-scope] > label:has([name=title]) {grid-column:1/-1}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label > :is(input,select) {
+    width:100%;min-width:0; height:40px;min-height:40px;padding-block:2px;
+  }
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label > select {font-size:14px}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > fieldset {padding:2px 12px 5px}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > fieldset legend {margin-bottom:0}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > :is(p,output):empty {display:none}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > button {width:180px;justify-self:end;min-height:44px}
+
+  html[data-ui-mode=tablet] #teacher-content #homework-main .workspace-home .work-section-body {gap:8px}
+  html[data-ui-mode=tablet] #teacher-content #homework-main .workspace-home .assignment-management-row {
+    padding-inline:11px;
+  }
+  html[data-ui-mode=tablet] #homework-main .assignment-management-row :is(.task-actions,.meta) {margin:0}
+  html[data-ui-mode=tablet] #homework-main .assignment-management-row .task-meta-line {gap:3px;min-height:38px}
+  html[data-ui-mode=tablet] #homework-main .assignment-management-row .task-meta-line .meta {gap:1px 7px}
+  html[data-ui-mode=tablet] #homework-main .assignment-management-row button {padding-block:3px}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #teacher-content #homework-main .paper {padding:2px!important}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #teacher-content #homework-main .paper > div:has(> .assignment-row) {gap:6px}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #teacher-content #homework-main .assignment-row {padding:8px 12px}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #homework-main .assignment-row h2 {margin:0;font-size:15px}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #homework-main .assignment-row .meta {margin-top:2px}
+  html[data-ui-mode=tablet] body[data-teacher-list=reviews] #homework-main .assignment-row .primary {min-height:40px;padding-block:4px}
+
+  html[data-ui-mode=tablet] #workspace .class-roster-scroll td {padding:6px 12px;vertical-align:middle}
+  html[data-ui-mode=tablet] #workspace .class-roster-scroll td p {display:inline-block;margin:0 0 0 14px;vertical-align:middle;max-width:calc(100% - 14px);overflow-wrap:anywhere}
+  html[data-ui-mode=tablet] #workspace .class-profile-link {vertical-align:middle}
+  html[data-ui-mode=tablet] #workspace #roster-table [data-manage] {min-height:38px!important;padding-block:3px}
+
+  /* The cart narrows the result pane independently of the screen. */
+  html[data-ui-mode=tablet] #workspace .bank-results {padding:8px}
+  html[data-ui-mode=tablet] #workspace .bank-search {margin-bottom:6px}
+  html[data-ui-mode=tablet] body[data-section=bank] #bank-list .bank-row {padding:5px 6px;gap:6px}
+  html[data-ui-mode=tablet] #bank-list .bank-row-preview {gap:8px}
+  @container bank-results (min-width: 440px) and (max-width: 740px) {
+    html[data-ui-mode=tablet] body[data-section=bank] #bank-list .bank-row:has(.bank-use-meta):not(:has(.bank-crop-btn)) {
+      grid-template-columns:44px minmax(0,1fr) fit-content(28%);align-items:center;
+    }
+    html[data-ui-mode=tablet] #bank-list .bank-row:not(:has(.bank-crop-btn)) .bank-pick {grid-row:auto}
+    html[data-ui-mode=tablet] #bank-list .bank-row:not(:has(.bank-crop-btn)) .bank-use-meta {
+      grid-column:3; padding-inline-start:0; justify-content:end;
+    }
+  }
+
+  html[data-ui-mode=tablet] #homework-main .edit-paper:has(#new-assignment .upload) {padding:6px 8px}
+  html[data-ui-mode=tablet] #homework-main .edit-paper:has(#new-assignment .upload) .paper-head {padding:0 0 6px;margin:0 0 6px}
+  html[data-ui-mode=tablet] #homework-main .edit-paper:has(#new-assignment .upload) .editor-steps {margin:4px 0 6px}
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) :is(.work-editor-fields,.editor-content) {gap:6px}
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .editor-basics {
+    display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px;align-items:start;
+  }
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .editor-basics > * {grid-column:auto;width:100%;min-width:0}
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .assignment-schedule {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  }
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .assignment-schedule .field {width:100%;min-width:0;gap:4px}
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .assignment-schedule :is(input,select) {
+    width:100%;min-width:0;font-size:14px;padding:2px 6px;min-height:42px;height:42px;
+  }
+}
+@media screen and (min-width:761px) and (max-width:1099px) {
+  html[data-ui-mode=tablet] body > .tw-shell:has(#new-assignment .upload) {grid-template-columns:64px minmax(0,1fr);--sidebar-w:64px}
+  html[data-ui-mode=tablet] body > .tw-shell:has(#new-assignment .upload) .tw-sidebar {width:64px;min-width:64px;padding:6px 3px}
+}
+@media screen and (min-width:761px) and (max-width:949px) {
+  html[data-ui-mode=tablet] #workspace #bank-filter-anchor .ui-filter-toolbar {
+    display:grid;grid-template-columns:1.3fr 2.22fr .83fr 2.7fr;gap:6px;
+  }
+  html[data-ui-mode=tablet] #workspace #bank-filter-anchor :is(.ui-filter-toolbar,.bank-search-tools,.bank-topic-scope) > * {
+    grid-area:auto; min-width:0; width:100%;max-width:none;
+  }
+  html[data-ui-mode=tablet] #workspace #bank-filter-anchor :is(.bank-topic-scope,.bank-search-tools) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  }
+  html[data-ui-mode=tablet] #workspace #bank-filter-anchor .bank-search-tools {grid-template-columns:minmax(0,1fr) 94px}
+  html[data-ui-mode=tablet] #workspace #bank-filter-anchor :is(select,summary) {font-size:13px;padding-inline-start:7px}
+  html[data-ui-mode=tablet] #workspace #bank-search {padding-inline:6px}
+  html[data-ui-mode=tablet] #workspace #bank-search::placeholder {font-size:12px}
+}
+@media screen and (min-width:980px) {
+  html[data-ui-mode=tablet] #workspace .guide-hero {
+    grid-template-columns:minmax(0,1.4fr) minmax(340px,1fr);grid-template-rows:auto;grid-template-areas:none;
+  }
+  html[data-ui-mode=tablet] #workspace :is(.guide-classes-panel,.guide-spotlight) {grid-area:auto;order:0}
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label:has(:is([name=mode],[name=level],[name=calculatorPolicy],[name=count])) {grid-column:span 3}
+}
+@media screen and (min-width:990px) {
+  html[data-ui-mode=tablet] #new-assignment:has(.upload) .assignment-schedule {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media screen and (min-width:1100px) {
+  html[data-ui-mode=tablet] #homework-main [data-mock-form] > label:has(:is([name=minutes],[name=opening],[name=due],[name=rule])) {grid-column:span 3}
+}
+
+/* Share the existing card layer so its touch defaults do not override compact spacing. */
+@layer workCards {
+  @media screen and (min-width:761px) {
+    html[data-ui-mode=tablet] #homework-main .assignment-management-row {padding-block:3px!important;row-gap:0!important;--work-touch:44px}
+    html[data-ui-mode=tablet] #homework-main .assignment-management-row .task-name {font-size:15px!important}
+    /* The quiet border counts toward the 44px hit box. */
+    html[data-ui-mode=tablet] #homework-main .assignment-management-row .task-actions button.primary {
+      border-block:4px solid transparent!important;background-clip:padding-box!important;
+    }
+    html[data-ui-mode=tablet] #teacher-content #homework-main .workspace-home .work-section-body {gap:6px!important}
+    html[data-ui-mode=tablet] #workspace .guide {gap:12px!important}
+    html[data-ui-mode=tablet] #workspace .guide h1 {font-size:23px!important}
+    html[data-ui-mode=tablet] #workspace :is(.guide-classes-panel,.guide-spotlight) {padding:12px 14px!important;gap:5px!important}
+    html[data-ui-mode=tablet] #workspace .guide-tile {padding:10px 12px!important}
+    html[data-ui-mode=tablet] #workspace .guide-modules {gap:9px!important}
+  }
+  @media screen and (min-width:980px) {
+    html[data-ui-mode=tablet] #workspace .guide-modules {grid-template-columns:repeat(3,minmax(0,1fr))!important}
+    html[data-ui-mode=tablet] #workspace .guide-tile {grid-column:auto!important}
+  }
+}

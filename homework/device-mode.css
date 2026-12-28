@@ -2946,3 +2946,52 @@ html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation
     height: 44px !important;
   }
 }
+
+/* Tablet student lists. Keep reading content, answer choices and pen controls at their native scale. */
+@media screen and (min-width:761px) {
+  html[data-ui-mode=tablet] #main .v3-inbox .v3-focus {padding:8px 14px}
+  html[data-ui-mode=tablet] #main .v3-inbox .v3-start {grid-template-columns:116px 148px}
+  html[data-ui-mode=tablet] #main .v3-inbox .v3-control {margin:6px 0 8px}
+  html[data-ui-mode=tablet] #main .v3-control :is(button,a.secondary,input,select) {
+    min-height:44px; padding-block:2px;
+  }
+  html[data-ui-mode=tablet] body[data-student-v2] #main .v3-control select {font-size:14px!important}
+  html[data-ui-mode=tablet] #main .v3-inbox .mistake-row {padding:10px 14px}
+  html[data-ui-mode=tablet] #main .mistake-row h2 {margin-top:4px}
+  html[data-ui-mode=tablet] #main .mistake-row .source-line {flex:0 1 auto;width:auto;max-width:100%}
+
+  html[data-ui-mode=tablet] body[data-student-v2] #main [data-student-assignments] .v2-focus {padding:8px 14px!important}
+  html[data-ui-mode=tablet] #main .sp-create .sp-card {padding:12px}
+  html[data-ui-mode=tablet] #main .sp-picker :is(.sp-topic,.sp-unit-summary) {
+    min-height:42px;padding-block:6px;height:auto;
+  }
+  html[data-ui-mode=tablet] #main .sp-unit-summary :is(label,button) {min-height:0}
+  html[data-ui-mode=tablet] #main .sp-picker .sp-units {gap:6px}
+  html[data-ui-mode=tablet] #main .sp-configuration {gap:10px}
+
+  /* One outer frame across MCQ, short response and numeric questions. */
+  html[data-ui-mode=tablet] #main .uw-shell {row-gap:5px!important}
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .uw-stem-toolbar {
+    --stem-button-height:38px;--stem-button-width:auto;--stem-button-padding:6px;gap:4px; padding:3px 4px!important;min-height:46px;justify-content:flex-start;
+  }
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .uw-stem-toolbar > #mcq-question-heading {
+    flex:0 0 auto;margin-inline:0;
+  }
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .uw-stem-toolbar details {margin-left:auto}
+}
+@media screen and (min-width:1000px) and (max-width:1139px) {
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .uw-stem-toolbar {gap:3px;--stem-button-padding:3px}
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .uw-stem-toolbar strong {font-size:12px}
+  html[data-ui-mode=tablet] #main .uw-stage:has(.uw-choice-desk) .student-calculator-trigger {gap:2px}
+}
+
+@layer workCards {
+  @media screen and (min-width:761px) {
+    html[data-ui-mode=tablet] #main .v3-control {gap:3px!important}
+    html[data-ui-mode=tablet] #main [data-student-assignments] {gap:10px!important}
+    html[data-ui-mode=tablet] body[data-student-v2] #main #task-workspace .assignment-card {
+      padding:8px 14px!important; row-gap:2px!important;
+    }
+    html[data-ui-mode=tablet] #main .uw-shell > .uw-header {min-height:50px!important}
+  }
+}
