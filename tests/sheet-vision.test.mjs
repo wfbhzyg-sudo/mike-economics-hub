@@ -10,7 +10,7 @@ import {reviewScores,workerCrop} from '../homework-server/sheet-grading.mjs';
 import {refineGrid} from '../homework-server/scan-grid.mjs';
 import {nominal} from '../teacher/scan-geometry.js';
 
-const settings={id:'model-settings',provider:'ollama',model:'fixture',baseUrl:'http://localhost:11434'};
+const settings={id:'model-settings',execution:'cloud',provider:'openai',baseUrl:'https://api.deepseek.com',model:'deepseek-flash',cloudConsent:true,apiKeyEncrypted:'test-fixture'};
 async function setup(){
   const f=await fixture();
   await f.db.put('device',{id:'device'});
@@ -49,6 +49,8 @@ test('signature requires opt-in, suggests uniquely matched active members, never
   await assert.rejects(nameCrop(files,(await send(key)).batch,job));
   assert(!visionEngine({...settings,provider:'openai',cloudConsent:false},{}));
   assert(!visionEngine(settings,{revoked:true}));
+  for(const mismatch of [{provider:'ollama'},{execution:'local'},{model:'other'},{baseUrl:'https://example.invalid'}])
+    assert(!visionEngine({...settings,...mismatch},{}));
 });
 
 test('retry the original bytes without overwriting known mismatches, edits or concurrent review',async()=>{

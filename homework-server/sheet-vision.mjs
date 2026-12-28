@@ -6,10 +6,13 @@ import {scanPixels} from './sheet-reader.mjs';
 
 export const nameHash=value=>hash(value.normalize('NFKC').replace(/\s+/gu,'').toLowerCase());
 export function visionEngine(settings,device){
-  if(!device||device.revoked||!settings)return null;
-  if(settings.provider!=='ollama'&&!(settings.provider==='openai'&&settings.cloudConsent&&settings.apiKeyEncrypted))return null;
-  const local=settings.provider==='ollama'&&/^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(settings.baseUrl||'');
-  return {remote:!local,label:local?'本机模型':'配置的外部视觉服务',key:hash(JSON.stringify([settings.execution,settings.provider,settings.baseUrl,settings.model]))};
+  // Paper jobs only use the paired cloud API. Never dispatch a crop to a
+  // desktop worker or silently select another provider when settings change.
+  if(!device||device.revoked||settings?.execution!=='cloud'||settings.provider!=='openai'||
+     settings.baseUrl!=='https://api.deepseek.com'||settings.model!=='deepseek-flash'||
+     settings.cloudConsent!==true||!settings.apiKeyEncrypted)return null;
+  const key=hash(JSON.stringify([settings.execution,settings.provider,settings.baseUrl,settings.model,settings.updatedAt]));
+  return {label:'DeepSeek 云端 API',key};
 }
 export async function engineFor(db,c){
   return visionEngine(await db.get('model-settings',c),await db.get('device',c));

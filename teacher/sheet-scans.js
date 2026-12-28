@@ -155,8 +155,8 @@ export function openScans(trigger,csrf,onPublished,initialKey){
         <button data-unresolved ${pages.some(pending)?'':'disabled'}>下一张待核页</button>
       </div>
       ${vision&&ready?`<label class="sr-switch"><input type="checkbox" data-consent>同意将姓名栏裁图发给${h(vision.label)}，仅推荐本班唯一同名学生</label><button data-names disabled>AI 识名（${Math.min(50,ready)}）</button>`:''}
-      ${registered&&!vision?'<p>批改引擎未连接。清晰填涂仍可自动计分，其他作答请人工复核。</p>':''}
-      ${vision?.remote?'<p>AI 批阅会将待核作答裁图发给已配置的外部服务。</p>':''}
+      ${registered&&!vision?'<p>云端批阅未启用。清晰填涂仍可自动计分，其他作答请人工复核。</p>':''}
+      ${vision?'<p>待核作答裁图由 DeepSeek 云端 API 识读。</p>':''}
       <p data-name-progress aria-live="polite"></p>`;
     if($('[data-auto]'))$('[data-auto]').onchange=e=>{autoKey=e.target.checked?batch.key:'';};
     if($('[data-consent]'))$('[data-consent]').onchange=e=>{$('[data-names]').disabled=!e.target.checked;};

@@ -87,7 +87,6 @@ async function standards(db,user,canTeach,spec){
 async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
   const items=await standards(db,user,canTeach,spec);
   const [settings,device]=await Promise.all([db.get('model-settings'),db.get('device')]);
-  const enabled=device&&!device.revoked&&settings&&(settings.provider==='ollama'||settings.cloudConsent&&settings.apiKeyEncrypted);
   const queued=[],engine=visionEngine(settings,device);
   let group,source;
   let page,sample;
@@ -127,7 +126,7 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
       const rubric={id:qid,type:'short',maxPoints:item.max,prompt:item.prompt,answer:item.answer,
         criteria:item.criteria,scoringPoints:item.points};
       delete item.prompt;
-      if(!enabled){item.reason='批改引擎未启用';continue;}
+      if(!engine){item.reason='批改引擎未启用';continue;}
       let writing=false;
       for(const s of parts){
         if(page!==s.source){sample=await scanPixels(files,batch,s);page=s.source;}
@@ -135,7 +134,7 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
       }
       if(!writing){item.reason='空白或笔迹过少';continue;}
       const ids=parts.map(()=>'answer-'+id());
-      queued.push([item,{rubric:[rubric],files:ids,responses:{[qid]:{text:'',files:ids}}}]);
+      queued.push([item,{engine:engine.key,rubric:[rubric],files:ids,responses:{[qid]:{text:'',files:ids}}}]);
     }
   }
   for(const pair of queued)if(Array.isArray(pair[0]))pair.push(visionPayload(engine,'marks',pair[0].length));

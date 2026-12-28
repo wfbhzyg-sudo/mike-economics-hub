@@ -5,12 +5,14 @@ import { token, hash, now } from './store.mjs';
 import { HttpError, assert, text, rubric, grade, automaticGrade } from './validation.mjs';
 import { publishedResult } from './learning.mjs';
 
-async function checkVision(db,job,c){
+const isPaper=job=>job.kind==='sheet-vision'||job.target.startsWith('sheet-grade:');
+async function checkPaper(db,job,mode,c){
   const {engineFor}=await import('./sheet-vision.mjs');
   const type=job.payload.type,engine=await engineFor(db,c);
-  assert(engine&&engine.key===job.payload.engine&&
-    (type==='signature'&&job.target.startsWith('sheet-batch:')||type==='marks'&&job.target.startsWith('sheet-grade:')),
-    '识别服务或任务已变化，请重新提交',409);
+  const targetOK=job.kind==='grade'?job.target.startsWith('sheet-grade:'):
+    job.kind==='sheet-vision'&&(type==='signature'&&job.target.startsWith('sheet-batch:')||
+      type==='marks'&&job.target.startsWith('sheet-grade:'));
+  assert(mode==='cloud'&&engine&&targetOK&&engine.key===job.payload.engine,'云端批阅服务或任务已变化，请重新提交',409);
 }
 
 export async function workerRoutes({
@@ -82,9 +84,12 @@ export async function workerRoutes({
           [j.id],
         );
       }
+      // A previous worker can still be online during a rolling release.
+      // Only a cloud worker advertising the paper protocol can claim these jobs.
+      const paper=workerMode==='cloud'&&req.headers['x-sheet-protocol']==='1';
       const selected = (
         await c.query(
-          `SELECT * FROM ${db.jobs} WHERE status='queued' AND (lease_until IS NULL OR lease_until<now()) ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1`,
+          `SELECT * FROM ${db.jobs} WHERE status='queued' AND (lease_until IS NULL OR lease_until<now()) AND ($1::boolean OR (kind<>'sheet-vision' AND target NOT LIKE 'sheet-grade:%')) ORDER BY created FOR UPDATE SKIP LOCKED LIMIT 1`,[paper],
         )
       ).rows[0];
       if (!selected) return null;
@@ -130,8 +135,8 @@ export async function workerRoutes({
         "此附件不属于当前任务",
         403,
       );
-      if (job.kind==='sheet-vision'||job.kind==='grade'&&job.target.startsWith('sheet-grade:')) {
-        if(job.kind==='sheet-vision')await checkVision(db,job);
+      if(isPaper(job)){
+        await checkPaper(db,job,workerMode);
         const bytes=job.kind==='sheet-vision'&&job.payload.type==='signature'
           ?await (await import('./sheet-vision.mjs')).nameCrop(files,await db.get(job.target),job)
           :await (await import('./sheet-grading.mjs')).workerCrop(db,files,job,route[4]);
@@ -172,10 +177,12 @@ export async function workerRoutes({
           "任务已过期",
           409,
         );
-        if(job.kind!=='sheet-vision'&&job.target.startsWith('sheet-grade:'))assert(job.kind==='grade'&&b.protocolVersion===3,'需要逐点评分协议',409);
+        if(isPaper(job)){
+          await checkPaper(db,job,workerMode,c);
+          if(job.kind==='grade')assert(b.protocolVersion===3,'需要逐点评分协议',409);
+        }
         let result;
         if(job.kind==='sheet-vision'){
-          await checkVision(db,job,c);
           result=(await import('./sheet-vision.mjs')).visionResult(job.payload,b);
         }else if (job.kind === "parse")
           result = { questions: rubric(b.questions) };
