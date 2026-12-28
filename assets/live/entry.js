@@ -88,7 +88,7 @@ export function classroomCodeButton(surface,uid,csrf,returnTo){
  if(!css){
    css=document.createElement('link');
    css.onerror=()=>css.remove();
-   css.rel='stylesheet';css.href='/assets/live/student-code.css?v=tablet-1228';css.dataset.codeStyles='';
+   css.rel='stylesheet';css.href='/assets/live/student-code.css?v=desktop-1228';css.dataset.codeStyles='';
    document.head.append(css);
  }
  const trigger=document.createElement('button');

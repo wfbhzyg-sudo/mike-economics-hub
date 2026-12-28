@@ -1420,6 +1420,16 @@ function setAnchor(drop=false){
    // Leave room for the browser chrome to return without moving the portrait.
    pin(Math.max(top,bottom-68));reserveRail();return;
  }
+ // Rows can move when a long assignment wraps or the teacher filters.
+ // Prefer the empty end of the filter bar, without tracking scroll events.
+ if(teacherWorkspace&&!drop&&!position&&!left&&innerWidth>=1000&&
+    document.documentElement.dataset.uiMode==='desktop'&&matchMedia('(pointer:fine)').matches){
+   const search=document.getElementById('assignment-search')?.getBoundingClientRect();
+   if(search?.width&&search.right+280<innerWidth){
+     const y=search.bottom-r.height;
+     if(y>=top&&y<=bottom&&clearHeight(y,top,bottom,false,0,0)!==undefined)return pin(y);
+   }
+ }
  // When a list fills the entire edge, look one button inward for the full
  // portrait. Its folded counterpart stays flush with the viewport edge.
  for(const inset of left?[0]:[0,84]){
