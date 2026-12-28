@@ -5,7 +5,10 @@ const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
 for(const engine of ['chromium','webkit']){
  const b=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try {
-  const p=await b.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ for(const student of [false,true]){
+  const entry=student?'/homework/':'/';
+  const mode=student?'data-ui-mode="tablet"':'data-unified-login="true"';
+  const p=await b.newPage({viewport:student?{width:834,height:1194}:{width:390,height:844},isMobile:true,hasTouch:true});
   p.setDefaultTimeout(4000);
   const requests=[],errors=[];
   p.on('pageerror',e=>errors.push(e.message));
@@ -21,7 +24,7 @@ for(const engine of ['chromium','webkit']){
   await p.route('**/*',async route=>{
    const path=new URL(route.request().url()).pathname;
    requests.push(path);
-   if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html data-unified-login="true"><meta name="viewport" content="width=device-width, initial-scale=1"><body><main>Reader</main><script type="module" src="/companion.js"></script></body></html>'});
+   if(path===entry)return route.fulfill({contentType:'text/html',body:'<!doctype html><html ' + mode + '><meta name="viewport" content="width=device-width, initial-scale=1"><body><main>Reader</main><script type="module" src="/companion.js"></script></body></html>'});
    if(['/companion.js','/assets/notebook/viewport.js','/companion.css','/assets/mike-pixel.png'].includes(path))return route.fulfill({path:new URL('..'+path,import.meta.url).pathname});
    if(path.endsWith('/position'))return route.fulfill({json:{profile:{student:true,equipped:0}}});
    if(path.endsWith('/exam-policy')){
@@ -30,9 +33,11 @@ for(const engine of ['chromium','webkit']){
    }
    return route.fulfill({json:{}});
   });
-  await p.goto('http://reader.test/');
+  await p.goto('http://reader.test'+entry);
   const btn=p.locator('#mike-companion .mike-launcher');
   await p.waitForFunction(()=>window.channels.length>0);
+  assert(await p.evaluate(()=>window.channels[0].url.endsWith('/exam-watch')));
+  assert(!requests.some(x=>x.endsWith('/exam-policy')),'subscribe before the first verdict');
   await p.waitForFunction(()=>!document.querySelector('#mike-companion').style.visibility);
   assert.equal(await btn.isVisible(),false,'never expose a launcher pending the first policy');
   const send=(type,scopes=[])=>p.evaluate(([type,scopes])=>window.channels.at(-1).send(type,{student:true,scopes}),[type,scopes]);
@@ -90,7 +95,9 @@ for(const engine of ['chromium','webkit']){
   await btn.waitFor();assert.equal(reads(),before+4);
   assert(await p.evaluate(()=>window.channels.length===2&&window.channels.every(x=>x.closed)));
   assert.deepEqual(errors,[]);
-  console.log('PASS',engine,'first exam policy, late snapshot, BFCache, offline and sign-out');
+  await p.close();
+  console.log('PASS',engine,entry,'first exam policy, late snapshot, BFCache, offline and sign-out');
+ }
  }finally{await b.close()}
 }
 const data=await readFile(new URL('../assets/mike-pixel.png',import.meta.url));
