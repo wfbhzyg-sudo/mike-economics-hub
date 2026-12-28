@@ -136,3 +136,113 @@ test('a retry leaves student requests, active lesson and teacher edits alone',as
  await assert.rejects(save(),{status:409});
  assert.deepEqual(stored,before);
 });
+
+test('class numbers must match the whole number and never silently fall back to an active class',()=>{
+ const one={...micro,name:'微观 1'},ten={...micro,id:'bookself-class:ten',name:'微观 10'};
+ assert.equal(resolveClass([one,ten],one.id,{},'微观10班建题单').id,ten.id);
+ for(const text of ['微观10班建题单','微观十班建题单','发给微观 11','微观一班和微观十班一起发']){
+   const result=resolveClass([one],one.id,{},text);
+   assert.ok(result?.choose&&result.matches.length&&!result.id,text);
+ }
+ assert.ok(resolveClass([{...one,name:'2班'}],one.id,{},'发给12班').choose);
+ assert.equal(resolveClass([one,ten],ten.id,{},'微观 1.2 的练习').id,ten.id);
+ assert.equal(resolveClass([one,ten],ten.id,{},'微观 10 道题').id,ten.id);
+ assert.equal(resolveClass([one,ten],one.id,{},'微观 10 MCQ').id,one.id);
+});
+test('questions and refusals cannot create a list or start a release',()=>{
+ assert.equal(intent('取消发布。'),'cancel');
+ assert.equal(intent('确认发布。'),'confirmText');
+ for(const text of ['确认发布？','确认发布吗','不用帮我把近一周正确率低于40%的选择题收进题单','帮我生成近一周正确率低于40%的题单可以吗？']){
+   assert.equal(intent(text),'help',text);
+ }
+});
+test('relative deadlines and clock minutes are preserved in Beijing time',t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-28T01:00:00Z'));
+ const read=s=>when(parseText(s).text);
+ assert.deepEqual(read('明晚8点截止'),{dueAt:'2026-12-29T12:00:00.000Z'});
+ assert.deepEqual(read('明天晚上八点半截止'),{dueAt:'2026-12-29T12:30:00.000Z'});
+ assert.deepEqual(read('明天上午8点开放，晚上8点15分截止'),{opensAt:'2026-12-29T00:00:00.000Z',dueAt:'2026-12-29T12:15:00.000Z'});
+ assert.deepEqual(read('下周一下午三点截止'),{dueAt:'2027-01-04T07:00:00.000Z'});
+ assert.throws(()=>read('明晚8点65分截止'));
+ assert.throws(()=>read('明天28:45截止'));
+ assert.throws(()=>read('12月31日晚上8点截止'));
+});
+test('Chinese day counts and strict thresholds use the requested rolling window',()=>{
+ for(const s of ['近七天','最近7日','过去一星期','最近一周']){
+   assert.equal(lectureFilter(s+'正确率低于40%').days,7);
+ }
+ assert.throws(()=>lectureFilter('近九十一天正确率低于40%'));
+});
+
+test('first answers follow the grading alphabet, multiple choice order and actual option labels',()=>{
+ const q={...work.rubric[0],choiceMode:'multiple',choiceCount:2,options:['A','C','F','J'],correctOptions:['J','C']};
+ const rows=[submission('1','A','B'),submission('2','A','CJ'),submission('3','B','JJ'),submission('4','B','JC'),
+   submission('5','C','AF'),submission('6','D','JC',{rubricSnapshot:[{...q,id:'another'}]}),
+   submission('7','E','JC',{rubricSnapshot:[{...q,libraryQuestionId:'different'}]})];
+ const data=aggregate({...work,rubric:[q]},micro.id,students,rows);
+ assert.deepEqual(data.items[0].distribution,{CJ:2,AF:1});
+ assert.deepEqual(data.targets,['C']);
+});
+test('marked paper answers and online responses give the same analysis and lecture totals',()=>{
+ const f=lectureFilter('最近七天正确率低于40%');
+ const rows=[submission('1','A','',{submittedAt:new Date(f.at-1).toISOString(),publishedGrade:{questions:[{id:'q',selectedOptions:['C']}]}})];
+ assert.deepEqual(aggregate(work,micro.id,students,rows).targets,['A']);
+ assert.equal(lectureRows(work,micro.id,students,rows,f)[0].total,1);
+});
+test('an explicitly itemized MCQ and FRQ count differs from a total including FRQ',()=>{
+ const units=[{id:'micro-unit-2',topics:[{id:'2.3'}]}];
+ for(const [text,total] of [['20 道选择题和 2 道 FRQ',22],['2 道简答题与 20 道选择题',22],['20 题，其中 2 道 FRQ',20],['20 MCQ + 2 FRQ',22]]){
+   assert.equal(intent(text),'draw');
+   const rule=parseRule(text,'micro',units);
+   assert.deepEqual([rule.count,rule.frq],[total,2],text);
+ }
+});
+test('reducing a draft preserves FRQ, topic minimum, locked items and whole stimuli',async()=>{
+ const {changeItems}=await import('../homework-server/mike-paper.mjs');
+ const a={libraryDraft:true,aiPaper:{groups:[['g1','g2']]},rubric:['g1','g2','e','locked','t','f'].map(id=>({
+   id,libraryQuestionId:id,type:id==='f'?'short':'choice',lessonTopic:id==='t'?'2.3':'2.1'}))};
+ const t={rule:{topic:'2.3',prefer:1,frq:1},locked:['locked']};
+ const reduce=count=>changeItems({},t,a,{action:'reduce',count});
+ assert.deepEqual((await reduce(5)).items.map(q=>q.key),['g1','g2','locked','t','f']);
+ await assert.rejects(reduce(4),{status:409});
+});
+
+test('Postgres lecture and analysis agree on versioned answers, retries, and a class with no matches',
+ {skip:!process.env.TEST_DATABASE_URL},async()=>{
+ const {createStore}=await import('../homework-server/store.mjs');
+ const {evidence}=await import('../homework-server/mike-evidence.mjs');
+ const {randomUUID}=await import('node:crypto');
+ const url=process.env.TEST_DATABASE_URL;
+ assert(new URL(url).searchParams.get('host')?.startsWith('/tmp/mike-hw-qa-'));
+ const db=createStore(url,'mike_test_'+process.pid+'_'+Date.now());
+ const ctx={db,user,route:['mike-teaching','act'],method:'POST',externalAuth:{},auth:{signed:{id:'T'}},
+  availableClasses:async()=>classes,availableStudents:async()=>students,rate(){}};
+ const text='把最近七天正确率低于40%的选择题收录到一个新题单';
+ const say=(message,request=randomUUID())=>teaching({...ctx,body:async()=>({action:'say',message,request,hint:'m'})});
+ try{
+   await db.init();
+   const q={...work.rubric[0],libraryQuestionId:'bank1',correctOptions:['A'],options:['A','B','C'],prompt:'Question'};
+   await db.put('assignment',{...work,title:'Quiz',rubric:[q]});
+   const at=new Date(Date.now()-20000).toISOString();
+   const older=new Date(Date.now()-8*86400000).toISOString();
+   const rows=[submission('s1','A','B'),submission('s2','B','A',{rubricSnapshot:[{...q,libraryQuestionId:'bank2'}]}),
+     submission('s3','C','',{publishedGrade:{questions:[{id:'q',selectedOptions:['C'],feedback:'private'}]}}),
+     submission('s4','D','A',{submittedAt:older}),submission('s5','D','B'),submission('s6','E','A',{version:1})];
+   for(const s of rows)await db.put('submission',{rubricSnapshot:[q],submittedAt:at,...s});
+   const d=await evidence(ctx,micro.id,work.id);
+   assert.deepEqual(d.focus.distribution,{A:1,B:1,C:1});
+   const ambiguous=await say('给微观20班'+text);
+   assert.ok(ambiguous.choices.length&&!ambiguous.task);
+   assert.ok(!(await say('不用帮我'+text)).task);
+   const id=randomUUID();
+   const made=await say(text,id),receipt=made.task.lecture.receipts[0];
+   assert.equal(receipt.count,1);
+   assert.equal(receipt.items[0].total,2);
+   assert.equal(receipt.items[0].correct,0);
+   assert.equal((await say(text,id)).task.lecture.receipts[0].id,receipt.id);
+   const empty=await say('给宏观二班'+text);
+   assert.equal(empty.task.lecture.receipts.length,0);
+   assert.equal((await db.list('lecture-desk')).length,1);
+   assert.equal((await db.list('submission')).length,rows.length);
+ }finally{await db.pool.end()}
+});

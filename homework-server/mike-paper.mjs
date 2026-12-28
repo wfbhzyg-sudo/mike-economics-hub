@@ -32,10 +32,14 @@ export function parseRule(text,course,units,prior,topic){
  const ids=number?available.filter(u=>u.id.endsWith('-unit-'+number)).map(u=>u.id):
    prior?.course===course?prior.units:available.length===1?[available[0].id]:[];
  const counts=text.replace(/\d+\.\d+\s*(?:至少|不少于|最少|≥|>=)\s*\d+\s*(?:道|题)/g,'');
- const count=Number(counts.match(/(\d+)\s*(?:道|题|个选择)/)?.[1]||prior?.count||5);
+ const mcq=counts.match(/(\d+)\s*(?:道|个|题)?\s*(?:选择题?|mcq)/i);
+ const total=counts.match(/(\d+)\s*(?:道|题|个选择)/);
  const quota=text.match(/(\d+\.\d+)\s*(?:至少|不少于|最少|≥|>=)\s*(\d+)/);
  const limit=tag&&!quota&&(!match||/仅|只考|限于|专项/.test(text));
- const frq=Number(text.match(/(\d+)\s*(?:道|题)?\s*(?:简答|frq)/i)?.[1]||0);
+ const frq=Number(counts.match(/(\d+)\s*(?:道|题|个)?\s*(?:简答|frq)/i)?.[1]||0);
+ const count=mcq?Number(mcq[1])+frq:Number(total?.[1]||frq||prior?.count||5);
+ const stated=counts.match(/(?:一共|总共|共|总计)\s*(\d+)\s*(?:题|道)/);
+ assert(!stated||count===Number(stated[1]),'选择题和简答题数量与总题数不一致，请核对题数');
  const avoid=/避开.*(?:所有|全部)|从未/.test(text)?'all':/允许重复|不去重/.test(text)?'none':'last';
  if(!ids.length)return null;
  return specOf({course,units:ids,count,frq,topics:limit?[tag]:[],topic:quota?.[1]||'',prefer:Number(quota?.[2]||0),
@@ -70,8 +74,22 @@ export async function changeItems(ctx,t,a,input){
    const free=items.filter(q=>!keep.has(q.key));
    const size=items.length-count;
    assert(free.length>=size,'受保护题与材料组无法拆分，请手动调整',409);
-   const ranked=free.reverse().sort((x,y)=>Number(a.rubric.find(q=>draftItemKey(q)===x.key).lessonTopic===t.rule.topic)-Number(a.rubric.find(q=>draftItemKey(q)===y.key).lessonTopic===t.rule.topic));
-   for(const item of ranked.slice(0,size))items.splice(items.indexOf(item),1);
+   // Prefer dropping the last unrelated MCQs. Never silently remove a
+   // requested FRQ or reduce a Topic below the explicit minimum.
+   const byKey=new Map(a.rubric.map(q=>[draftItemKey(q),q]));
+   const focus=item=>Boolean(t.rule.topic&&byKey.get(item.key).lessonTopic===t.rule.topic);
+   const short=item=>byKey.get(item.key).type==='short';
+   let extraFocus=items.filter(focus).length-(t.rule.prefer||0);
+   let extraShort=items.filter(short).length-(t.rule.frq||0);
+   const ranked=free.reverse().sort((x,y)=>Number(focus(x))-Number(focus(y))||Number(short(x))-Number(short(y)));
+   for(const item of ranked){
+     if(items.length===count)break;
+     if((focus(item)&&extraFocus<=0)||(short(item)&&extraShort<=0))continue;
+     if(focus(item))extraFocus--;
+     if(short(item))extraShort--;
+     items.splice(items.indexOf(item),1);
+   }
+   assert(items.length===count&&extraFocus>=0&&extraShort>=0,'缩减后无法保留简答题或重点 Topic 题数，请调整规则',409);
  }else{
    assert(Number.isInteger(index)&&items[index],'题号不在本卷内');
    const key=items[index].key;

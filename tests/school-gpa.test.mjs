@@ -148,3 +148,31 @@ test('补零写入超时，靠回读接管，补交更新同一列且不重放',
   await f.sync();await f.sync();await f.sync();
   assert.equal(f.book.items.length,1);assert.equal(f.puts(),2);assert.equal(f.book.rows[1].records[0].points,9);
 });
+
+test('teacher rule holds inconsistent question identities, maxima and missing individual deadline evidence',async()=>{
+ const {officialScores}=await import('../scripts/school-gpa/grades.mjs');
+ const {policy}=await import('../scripts/school-gpa/advisor-policy.mjs');
+ const rule=policy({source:'official',maximum:10,round:'exact',late:'review',missing:'review',mode:'auto',weight:1,perTen:0,full:0,extra:0});
+ const f=fixture(),config={...f.config,rule};
+ const source=structuredClone(f.source),s=source.submissions[0];
+ s.submittedAt='2026-01-01T10:00:00Z';
+ s.rubricSnapshot=structuredClone(s.rubricSnapshot);
+ const read=()=>officialScores(source,config);
+ assert.equal(read().scores[0].points,7);
+ s.rubricSnapshot.reverse();
+ assert.equal(read().scores[0].points,7);
+ s.rubricSnapshot[0].id='q0';
+ assert.equal(read().scores.length,0);
+ s.rubricSnapshot[0].id='q9';
+ s.rubricSnapshot[0].maxPoints=2;
+ assert.equal(read().held.length,1);
+ s.rubricSnapshot[0].maxPoints=1;
+ source.assignment.rubric[2].id='replaced';
+ assert.equal(read().scores.length,0);
+ source.assignment.rubric[2].id='q2';
+ source.assignment.dueAt=null;
+ source.assignment.accommodations=[{studentId:'a',dueAt:'2026-01-01T09:00:00Z'}];
+ assert.equal(read().scores[0].late,true);
+ delete s.submittedAt;
+ assert.equal(read().held.length,1);
+});

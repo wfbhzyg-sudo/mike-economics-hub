@@ -1,8 +1,9 @@
+import {numberOf} from './mike-intent.mjs';
 import {assert} from './validation.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {lectureItem,deskId,updateLecture,fresh} from './lecture-desk.mjs';
 import {REQUESTS,separateRequests} from './lecture-requests.mjs';
-import {aggregate,memberOf} from './mike-evidence.mjs';
+import {aggregate,memberOf,answerFields} from './mike-evidence.mjs';
 import {hash} from './store.mjs';
 
 const day=86400000;
@@ -11,10 +12,10 @@ export function lectureFilter(raw,at=Date.now()){
  const s=raw.replace(/\s/g,'').replaceAll('％','%');
  const limit=s.match(/(低于|不到|小于|不满|<|不超过|至多|≤|<=)(\d{1,3}(?:\.\d+)?)%/);
  assert(limit&&Number(limit[2])>0&&Number(limit[2])<=100,'请说明正确率门槛，例如“低于 40%”。');
- const recent=s.match(/(?:最近|近|过去)(?:的)?(一|两|二|三|四|\d+)?(天|周|星期|个月)/);
- const multiplier={天:1,周:7,星期:7,个月:30};
- const n=recent?.[1]||1;
- const days=/今天/.test(s)?1:recent?(({一:1,两:2,二:2,三:3,四:4}[n]||Number(n))*multiplier[recent[2]]):0;
+ const recent=s.match(/(?:最近|近|过去)(?:的)?([一二三四五六七八九十两]+|\d+)?(天|日|周|星期|个月)/);
+ const multiplier={天:1,日:1,周:7,星期:7,个月:30};
+ const n=recent?.[1]||'1';
+ const days=/今天/.test(s)?1:recent?(numberOf(n)*multiplier[recent[2]]):0;
  assert(days>=1&&days<=90,'请注明最近几天或几周，最长 90 天。');
  const since=/今天/.test(s)?Math.floor((at+28800000)/day)*day-28800000:at-days*day;
  const inclusive=['不超过','至多','≤','<='].includes(limit[1]);
@@ -53,7 +54,7 @@ export async function collectLectures(ctx,classes,filter){
  if(rows.length){
    const r=await db.query("SELECT id, data->>'studentId' AS \"studentId\",data->>'assignmentId' AS \"assignmentId\",data->>'status' status,"+
    " data->'version' AS version,data->'choices' AS choices, data->>'submittedAt' AS \"submittedAt\",data->>'createdAt' AS \"createdAt\", "+
-   " data->'manualScoreEntry' AS \"manualScoreEntry\",data->'publishedGrade' AS \"publishedGrade\" FROM "+db.table+
+   answerFields+" FROM "+db.table+
    " WHERE kind='submission' AND data->>'assignmentId'=ANY($1::text[]) AND data->>'status'<>'draft' AND data->>'studentId' IS DISTINCT FROM $2",
    [[...work.keys()],db.excludedStudentId||null]);
    for(const sub of r.rows)work.get(sub.assignmentId).subs.push(sub);
