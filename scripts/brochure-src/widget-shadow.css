@@ -2843,3 +2843,17 @@ img { display: block; max-width: 100%; }
 .hf-roles .hf-pill{min-width:48px}
 .hf-chrome .mode-select{font-size:12px}
 }
+
+.mat-expand, .mat-brief {display:none}
+@media (max-width:640px), (max-width:950px) and (max-height:520px) and (pointer:coarse) {
+  .mat-controls .mat-full, .mat-controls small,
+  .mat-grid.is-preview:not(.is-expanded) > :nth-child(n+7) {display:none}
+  .mat-brief {display:inline}
+  .mat-grid.is-preview + .mat-expand {
+    display:block; width:100%; margin-top:10px; min-height:38px; border-radius:20px;
+    color:#16334c; background:#fff; border:1px solid #bbccdc; font:600 13px/1.4 system-ui;
+  }
+  .mat-cat {min-height:36px}
+  .mat-search {min-height:40px;font-size:14px}
+  .mat-search::placeholder {font-size:13px}
+}

@@ -1231,7 +1231,7 @@ html[data-ui-mode="phone"] :is(#bank-filter-anchor .bank-subject, .teacher-subje
 html[data-ui-mode=phone] body[data-student-v2] > .brand #mobile-subject:not([hidden]),
 html[data-ui-mode=phone] body[data-student-v2] #main #assignment-search,
 html[data-ui-mode=phone] body[data-student-v2] #main #v2-filters select {
-  font-size:16px!important;
+  font-size:var(--field-text,14px)!important;
 }
 @media (any-pointer:coarse), (pointer:coarse) {
   html[data-ui-mode=phone] body #homework-main .assignment-management-row :is(.phone-work-status > .work-status-cell,.task-actions > :is(a,button)),
@@ -1296,4 +1296,48 @@ html[data-ui-mode=phone] body[data-student-v2] #main #v2-filters select {
 .assignment-row .badge.ui-flow-status:before,.v3-state:before{content:'';display:inline-block;width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:6px;vertical-align:2px}
 @media(hover:hover){.guide .guide-tile:hover{border-color:#a1b9c1 !important}.guide .gc-pick:hover{background:#f1f7fa !important}.guide a:hover,.assignment-card .work-action a:hover,a.work-status-cell:hover,.row-link:hover{text-decoration:underline !important;text-underline-offset:4px !important}}
 @media(prefers-reduced-motion:reduce){:is(.guide,.workspace-home,.v3-inbox,.roster-paper,.v2-growth) :is(a,button,summary){transition:none !important}}
+}
+
+/* Keep the phone form hierarchy separate from reading, writing and grading. */
+html[data-ui-mode=phone] body[data-phone-shell] {
+  --field-text:14px;
+}
+html[data-ui-mode=phone] body[data-phone-shell] :is(#main,#workspace,#homework-main) :is(
+  #mistake-filters select,#mistake-search,.v2-analytics select,#sp-difficulty,#sp-minutes,
+  #bank-filter-anchor select,#bank-search,#student-search,.lecture-desk .ld-bar select,
+  [data-mock-form] select,[data-mock-form] input:not([type=radio],[type=checkbox]),
+  #new-assignment select,#new-assignment input:not([type=radio],[type=checkbox],[type=file]),
+  #new-assignment textarea[name=title],.pack-scope select
+) {font-size:var(--field-text)!important}
+html[data-ui-mode=phone] body[data-phone-shell] :is(#bank-search,#student-search,#mistake-search,#assignment-search,
+  #new-assignment input,#new-assignment textarea,[data-mock-form] input)::placeholder {
+  font-size:13px; font-weight:400;
+}
+html[data-ui-mode=phone] body[data-section=classes] #workspace #student-search {
+  height:40px;min-height:40px;
+}
+/* iOS uses the native font size on focus to decide whether to zoom. */
+@supports (-webkit-touch-callout:none) {
+  html[data-ui-mode=phone] body[data-phone-shell] :is(input,textarea,select):focus {--field-text:16px}
+}
+
+html[data-ui-mode=phone] body[data-student-v2] #main .v3-inbox [data-filter-more][aria-expanded=true] {
+  background:var(--navy,#16334c)!important;color:#fff!important;
+}
+html[data-ui-mode=phone] body[data-student-v2] #main .v3-focus:has([data-repeat-count]) {
+  padding-block:6px!important;
+}
+html[data-ui-mode=phone] #main .v3-focus [data-repeat-count] {display:none}
+html[data-ui-mode=phone] body[data-student-v2] #main .v3-inbox #mistake-filters {
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+}
+html[data-ui-mode=phone] #main #mistake-filters:has(#clear-mistake-filters:not([hidden])) #mistake-search {
+  width:calc(100% - 83px);grid-area:1/1/2/3;
+}
+html[data-ui-mode=phone] #main #mistake-filters #clear-mistake-filters {
+  grid-area:1/1/2/3;justify-self:end;width:78px;font-size:13px;padding-inline:4px;
+}
+html[data-ui-mode=phone] #main .v3-control {row-gap:5px}
+html[data-ui-mode=phone] body[data-student-v2] #main .v3-inbox :is(.v3-start,.mistake-views,.md-topics) > button {
+  border-block:4px solid transparent!important;background-clip:padding-box!important;
 }
