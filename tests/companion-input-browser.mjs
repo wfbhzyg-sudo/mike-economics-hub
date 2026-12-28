@@ -73,6 +73,11 @@ for(const engine of ['chromium','webkit']){
    assert(await greeting.isVisible(),'restored scroll should not dismiss the greeting');
    assert.match(await greeting.textContent(),/有问题可以问我/);
    await scrollPastButton();
+   const start=await button.boundingBox();
+   for(const height of [1132,1194]){
+     await p.setViewportSize({width:834,height});await p.waitForTimeout(230);
+     assert(Math.abs((await button.boundingBox()).y-start.y)<1,'browser bar moved the portrait');
+   }
    if(!teacher){
      await find('.mike-launcher[data-edge=right]').waitFor({timeout:10500});
      assert(!await greeting.isVisible());
@@ -98,6 +103,38 @@ for(const engine of ['chromium','webkit']){
      assert.equal(boxes.length,3);
      assert(boxes.every(([x,y,w,h,r,b,overflow],i)=>x>=0&&y>=0&&w>=44&&h>=44&&r<=width+1&&b<=height+1&&overflow<2&&(!i||x>=boxes[i-1][4])),JSON.stringify({width,boxes}));
    }
+   await input.fill('草稿');
+   for(const [width,height,offset,room] of [[834,1194,45,655],[1194,834,10,425],[390,844,20,375],[844,390,10,178]]){
+     await p.setViewportSize({width,height});await input.focus();
+     await p.evaluate(([offsetTop,height])=>{
+       if(height===655){
+         const action=document.createElement('button');
+         action.id='page-action';
+         action.style.cssText='position:fixed;top:635px;right:12px;width:68px;height:48px';
+         document.body.append(action);
+       }
+       for(const [k,value] of Object.entries({offsetTop,height}))Object.defineProperty(visualViewport,k,{configurable:true,value});
+       visualViewport.dispatchEvent(new Event('resize'));
+     },[offset,room]);
+     await p.waitForTimeout(250);
+     const panel=find('.mike-chat');
+     const boxes=await find('textarea,[type=submit],[data-action=voice],[data-action=close],.mike-clip summary').evaluateAll(nodes=>nodes.map(el=>{
+       const b=el.getBoundingClientRect();
+       const hit=el.getRootNode().elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+       return [b.x,b.y,b.width,b.height,el.contains(hit)];
+     }));
+     assert.equal(boxes.length,5);
+     assert(boxes.every(([x,y,w,h,hit])=>hit&&x>=0&&y>=offset&&w>=44&&h>=44&&x+w<=width+1&&y+h<=offset+room),JSON.stringify({width,height,boxes}));
+     if(width>600){
+       const a=await orb.boundingBox(),c=await panel.boundingBox();
+       assert(a.y>=offset&&a.y+a.height<=offset+room&&a.x>=c.x+c.width);
+       if(room===655)assert(a.y+a.height<=635,'temporary keyboard position covers a page action');
+     }
+     await p.evaluate(()=>{document.getElementById('page-action')?.remove();delete visualViewport.offsetTop;delete visualViewport.height;visualViewport.dispatchEvent(new Event('resize'));});
+   }
+   await p.setViewportSize({width:834,height:1194});await p.waitForTimeout(350);
+   assert.equal(await input.inputValue(),'草稿');
+   assert(Math.abs((await button.boundingBox()).y-start.y)<1);
    await input.fill('需求');
    await input.evaluate(e=>{
      e.dispatchEvent(new CompositionEvent('compositionstart',{bubbles:true}));
@@ -140,6 +177,24 @@ for(const engine of ['chromium','webkit']){
    }
    await p.evaluate(()=>{window.webkitSpeechRecognition=undefined;});
    await mic.tap();assert.match(await find('.mike-chat-status').textContent(),/键盘听写/);
+   // A drag must never move an open conversation, and rotating the device
+   // while holding the pointer must not save an unfinished position.
+   await p.waitForTimeout(420);
+   const pos=async()=>p.evaluate(()=>localStorage.getItem('mike.launcher.position.v2'));
+   const grab=async()=>{
+     const b=await button.boundingBox();
+     await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();
+   };
+   const before=await find('.mike-chat').boundingBox();
+   await grab();await p.mouse.move(55,280,{steps:8});await p.mouse.up();await p.waitForTimeout(450);
+   assert((await orb.boundingBox()).x<25);
+   assert.deepEqual(await find('.mike-chat').boundingBox(),before);
+   const saved=await pos();assert(saved);
+   await grab();await p.mouse.move(400,430,{steps:5});
+   await p.setViewportSize({width:1194,height:834});await p.waitForTimeout(260);await p.mouse.up();
+   assert.equal(await pos(),saved);
+   await p.setViewportSize({width:834,height:1194});await p.waitForTimeout(350);
+   assert((await orb.boundingBox()).x<25);
    assert.equal(posts.length,2);assert.deepEqual(errors,[]);
    if(teacher)assert(!requests.includes('/api/quest/companion-outfit'));
    await p.close();console.log('PASS',engine,teacher?'teacher':'student','IME, Enter, Shift+Enter, voice finalization, cancel, retry, close, route, policy and fallback');

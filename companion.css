@@ -31,7 +31,7 @@
 .mike-chat{border-color:#aabac9;background:#fff;box-shadow:0 14px 54px #13294038}
 .mike-chat header{background:#142e47;color:white;position:relative;padding:10px 14px;z-index:1}
 .mike-chat header small{color:#d3dfeb}
-.mike-menu>summary,.mike-chat header [data-action=close]{display:grid;place-items:center;list-style:none;width:42px;min-height:44px;background:transparent;border:0;color:white;cursor:pointer;font-size:18px}
+.mike-menu>summary,.mike-chat header [data-action=close]{display:grid;place-items:center;list-style:none;width:44px;min-height:44px;background:transparent;border:0;color:white;cursor:pointer;font-size:18px}
 .mike-menu>summary::-webkit-details-marker,.mike-clip>summary::-webkit-details-marker{display:none}
 .mike-menu[open]>summary,.mike-menu>summary:hover{background:#29445d;border-radius:8px}
 .mike-menu-list,.mike-clip>div{position:absolute;background:white;color:#183047;border:1px solid #c8d3df;border-radius:11px;padding:5px;box-shadow:0 8px 28px #19314726;z-index:2}
@@ -138,7 +138,7 @@
 .mike-orb{display:contents;pointer-events:none}
 :host([data-floating]) .mike-launcher{
  right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));
- width:56px;height:56px;min-height:56px;padding:0;border:0;background:transparent;filter:none;
+ width:56px;height:56px;min-height:56px;padding:0;border:0;background:transparent;filter:none;z-index:101;
  border-radius:50%;overflow:visible;outline:none;-webkit-tap-highlight-color:transparent;
 }
 :host([data-floating]) .mike-orb{
@@ -156,6 +156,7 @@
 }
 :host([data-floating][data-dock=right]) .mike-launcher{left:auto!important;right:max(16px,env(safe-area-inset-right))!important}
 :host([data-floating][data-dock=left]) .mike-launcher{right:auto!important;left:max(16px,env(safe-area-inset-left))!important}
+:host([data-floating]:not([data-dock=left])) .mike-launcher[data-inset]:not([data-edge]){left:auto!important;right:100px!important}
 :host([data-floating]) .mike-launcher[data-edge]{width:44px;min-width:44px;border-radius:0}
 :host([data-floating]) .mike-launcher[data-edge=right]{left:auto!important;right:0!important}
 :host([data-floating]) .mike-launcher[data-edge=left]{right:auto!important;left:0!important}
@@ -163,7 +164,44 @@
 :host([data-floating]) .mike-launcher[data-edge=left] .mike-orb{left:-28px}
 :host([data-floating]:not([data-dock=left])) .mike-launcher.has-news .mike-orb::after{right:auto;left:1px}
 :host([data-floating]) .mike-chat{right:calc(84px + env(safe-area-inset-right));max-width:calc(100vw - 108px)}
-:host([data-floating][data-dock=left]) .mike-chat{left:calc(84px + env(safe-area-inset-left));right:auto}
+:host([data-floating]) .mike-chat[data-inset]:not([data-left]){right:168px;max-width:calc(100vw - 184px)}
+:host([data-floating]) .mike-chat[data-left]{left:calc(84px + env(safe-area-inset-left));right:auto}
+@media(max-width:600px){
+ /* Split view can retain the tablet workspace even at a phone-sized width. */
+ :host([data-floating][data-chat-open]) .mike-launcher{visibility:hidden;pointer-events:none}
+ :host([data-floating][data-chat-open]) .mike-chat[aria-modal]{left:6px;right:auto;width:calc(100% - 12px);max-width:none}
+}
+/* A visual viewport inset can occur at any layout width, including iPad
+   landscape. Keep the composer and the dismiss target above the keyboard. */
+:host([data-keyboard]) .mike-chat{
+ top:calc(var(--mike-top) + max(6px,var(--mike-height) - 666px));bottom:auto;
+ height:min(660px,calc(var(--mike-height) - 12px));box-sizing:border-box;
+}
+/* A browser toolbar can resize the viewport while the page is scrolling.
+   Pin from the top until the layout actually changes. */
+:host([data-floating]) .mike-launcher[data-anchored]:not([data-dragging]){
+ top:clamp(4px,var(--mike-y),calc(100% - 60px))!important;bottom:auto!important;
+}
+:host([data-keyboard][data-floating]) .mike-launcher:not([data-dragging]){
+ top:clamp(calc(var(--mike-top) + 6px),var(--mike-key-y,var(--mike-y)),calc(var(--mike-top) + var(--mike-height) - 68px))!important;bottom:auto!important;
+}
+:host([data-short-keyboard]) .mike-chat header{padding:0 8px;gap:5px}
+:host([data-short-keyboard]) .mike-chat header>div{display:flex;gap:6px;align-items:center}
+:host([data-short-keyboard]) .mike-chat header strong{font-size:14px}
+:host([data-short-keyboard]) .mike-chat header .mike-tier{margin:0;min-height:44px;white-space:nowrap}
+:host([data-short-keyboard]) .mike-chat header>.mike-wear{--wear-size:40px}
+:host([data-short-keyboard]) .mike-sheet-handle{display:none}
+:host([data-short-keyboard]) .mike-mode{padding:2px 8px}
+:host([data-short-keyboard]) .mike-chat-messages{padding:0 10px;min-height:0}
+:host([data-short-keyboard]) .mike-composer{padding:5px 8px;gap:4px;max-height:calc(100% - 50px);overflow:auto}
+:host([data-short-keyboard]) .mike-composer>label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:host([data-short-keyboard]) .mike-composer textarea{padding:8px;min-width:0;min-height:44px;height:44px;resize:none}
+@media(min-width:550px){
+ :host([data-short-keyboard]) .mike-chat{width:min(590px,calc(100vw - 32px))}
+ :host([data-short-keyboard]) .mike-composer{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ :host([data-short-keyboard]) .mike-send-row{grid-column:2;grid-row:1;gap:5px}
+ :host([data-short-keyboard]) .mike-composer>:is(.mike-preview,#mike-context-preview,.mike-chat-status){grid-column:1/-1}
+}
 .mike-greeting{display:none}
 :host([data-floating]) .mike-greeting:not([hidden]){
  display:block;position:absolute;top:50%;left:calc(100% + 12px);transform:translateY(-50%);

@@ -130,10 +130,13 @@ const teacherWorkspace = document.documentElement.dataset.teacherWorkspace === '
 // account/menu entries, even in landscape and when no workspace shell is set.
 const workspace=teacherWorkspace||location.pathname.startsWith('/homework/')||document.body.hasAttribute('data-bento');
 host.toggleAttribute('data-workspace',workspace);
+const accountMike=teacherWorkspace&&document.querySelector('.tw-account [data-open-teacher-mike]');
 function syncLauncher(){
   const mode=document.documentElement.dataset.uiMode;
   const compact=mode?mode==='phone':document.body.hasAttribute('data-phone-shell')||
     matchMedia('(max-width:600px), (pointer:coarse) and (max-height:520px) and (max-width:950px)').matches;
+  // Detail routes may have no bottom navigation on phones.
+  if(accountMike)accountMike.hidden=!compact;
   host.toggleAttribute('data-floating',!compact);
   document.documentElement.toggleAttribute('data-mike-floating',!compact&&!host.hidden&&!examBlocked&&host.hasAttribute('data-ready'));
 }
@@ -158,7 +161,9 @@ const syncPaperSurface=()=>{
   host.toggleAttribute('data-phone-mode',document.documentElement.dataset.uiMode==='phone'||Boolean(document.body.dataset.phoneShell));
 };
 new MutationObserver(syncPaperSurface).observe(document.body,{attributes:true,attributeFilter:['data-mcq-active','data-phone-shell','data-shell-role','class']});
-new MutationObserver(syncPaperSurface).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+// Switching the workspace mode can replace the launcher without a resize event.
+new MutationObserver(()=>{syncPaperSurface();anchorWidth=0;resize();})
+ .observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
 syncPaperSurface();
 
 const $=s=>ui.querySelector(s),launcher=$('.mike-launcher'),panel=$('.mike-chat'),log=$('.mike-chat-messages'),form=$('form'),input=$('textarea'),status=$('.mike-chat-status');let csrf='',user=null,controller=null,requestId=null,captured='',mode='learning',lastFocus=null,motion=null;
@@ -987,6 +992,9 @@ function open(showNews=false){
   if(examBlocked||(!panel.hidden&&!closing))return;
   closing=false;
   stopIdle();dockFace(false);
+  // Keep the reading and typing surface stationary through the entire drag.
+  panel.toggleAttribute('data-left',host.dataset.dock==='left');
+  panel.toggleAttribute('data-inset',launcher.hasAttribute('data-inset'));
   lastFocus=ui.activeElement||document.activeElement;host.dataset.chatOpen='';
   panel.hidden=false;panel.inert=false;launcher.setAttribute('aria-expanded','true');
   launcher.setAttribute('aria-label','收起 Mike 学习伙伴');idleLauncher();
@@ -1012,11 +1020,13 @@ async function close(immediate=false){
 }
 let drag=null,moved=false;
 launcher.addEventListener('pointerdown',e=>{
- if(e.button!==0||drag)return;
+ if(e.button!==0||drag||!e.isPrimary)return;
  stopIdle();
- const b=host.hasAttribute('data-floating')?orb.getBoundingClientRect():launcher.getBoundingClientRect();
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top,
-   style:launcher.style.cssText,dock:host.dataset.dock,edge:launcher.dataset.edge};
+ const floating=host.hasAttribute('data-floating');
+ const b=(floating?orb:launcher).getBoundingClientRect();
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:b.left,top:b.top,floating,
+   width:innerWidth,height:innerHeight,keyboard:host.hasAttribute('data-keyboard'),
+   style:launcher.style.cssText,inset:launcher.hasAttribute('data-inset'),dock:host.dataset.dock,edge:launcher.dataset.edge};
  moved=false;launcher.setPointerCapture(e.pointerId);
 });
 launcher.addEventListener('pointermove',e=>{
@@ -1024,24 +1034,56 @@ launcher.addEventListener('pointermove',e=>{
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!moved&&Math.hypot(dx,dy)<8)return;
  if(!moved){
-   moved=true;stopIdle(true);launcher.style.translate='';
+   if(slide?.playState==='running'){
+     const current=orb.getBoundingClientRect();
+     drag.left=current.left;drag.top=current.top;
+   }
+   moved=true;stopIdle(true);
    host.removeAttribute('data-protect-progress');
-   launcher.style.right=launcher.style.bottom='auto';
-   drag.maxX=innerWidth-launcher.offsetWidth-4;drag.maxY=innerHeight-launcher.offsetHeight-4;
+   const {room,offsetTop}=measureSafeViewport();
+   Object.assign(launcher.style,{right:'auto',bottom:'auto',left:drag.left+'px',top:drag.top+'px'});
+   launcher.dataset.dragging='';launcher.removeAttribute('data-inset');
+   drag.minX=Math.min(4,drag.left);
+   drag.maxX=Math.max(drag.left,innerWidth-launcher.offsetWidth-4);
+   drag.minY=offsetTop+4;
+   drag.maxY=offsetTop+room-launcher.offsetHeight-4;
  }
- launcher.style.left=Math.max(4,Math.min(drag.maxX,drag.left+dx))+'px';
- launcher.style.top=Math.max(4,Math.min(drag.maxY,drag.top+dy))+'px';
+ // Keep the original finger offset, even on the first frame from half exposure.
+ drag.tx=Math.max(drag.minX,Math.min(drag.maxX,drag.left+dx))-drag.left;
+ drag.ty=Math.max(drag.minY,Math.min(drag.maxY,drag.top+dy))-drag.top;
+ launcher.style.transform='translate3d('+drag.tx+'px,'+drag.ty+'px,0)';
 });
-function finishDrag(e){
- if(drag?.id!==e.pointerId)return;
+function cancelDrag(){
+ if(!drag)return;
  const original=drag;drag=null;
- if(moved&&e.type==='pointerup'){
-   rememberPosition();protectProgress();if(!panel.hidden)dockFace(false);
- }else if(moved){
+ if(moved){
    launcher.style.cssText=original.style;
+   delete launcher.dataset.dragging;
+   launcher.toggleAttribute('data-inset',original.inset);
    if(original.dock)host.dataset.dock=original.dock;
    if(original.edge)launcher.dataset.edge=original.edge;
-   resize();
+ }
+ if(launcher.hasPointerCapture(original.id))launcher.releasePointerCapture(original.id);
+}
+function finishDrag(e){
+ if(drag?.id!==e.pointerId)return;
+ if(e.type!=='pointerup'||examBlocked){
+   cancelDrag();resize();return;
+ }
+ const original=drag;drag=null;
+ if(moved){
+   const source=orb.getBoundingClientRect();
+   delete launcher.dataset.dragging;
+   Object.assign(launcher.style,{transform:'',left:(original.left+original.tx)+'px',top:(original.top+original.ty)+'px'});
+   if(original.floating){
+     host.dataset.dock=source.left+source.width/2<innerWidth/2?'left':'right';
+     launcher.removeAttribute('data-anchored');
+     keyboardLayout='';launcher.style.removeProperty('--mike-key-y');
+     launcher.style.setProperty('--mike-y',launcher.style.top);
+     setAnchor(true);
+   }
+   rememberPosition();protectProgress();
+   if(original.floating)slideFrom(source,false);
  }
  queuePlacement();
 }
@@ -1262,6 +1304,7 @@ function invite(){
  greeting.toggleAttribute('data-left',rect.left>innerWidth/2);
  greeting.hidden=false;
  const b=greeting.getBoundingClientRect();
+ if(b.left<4||b.right>innerWidth-4||b.top<4||b.bottom>innerHeight-4){greeting.hidden=true;return;}
  for(let x=b.left+5;x<b.right;x+=18){
    if(controlAt(x,b.top+6)||controlAt(x,b.bottom-6)){greeting.hidden=true;return;}
  }
@@ -1270,7 +1313,7 @@ function invite(){
 }
 // The button and its face have different bounds at rest. Measure the rendered
 // face before interrupting an animation, then move the button using only transform.
-let slide,anchorWidth=0;
+let slide,anchorWidth=0,anchorHeight=0;
 const reduceMotion=()=>$('#mike-motion').checked||matchMedia('(prefers-reduced-motion:reduce)').matches;
 function dockFace(fold){
  if(!host.hasAttribute('data-floating'))return;
@@ -1280,10 +1323,14 @@ function dockFace(fold){
  host.dataset.dock=side;
  if(fold)launcher.dataset.edge=side;
  else launcher.removeAttribute('data-edge');
+ slideFrom(source,fold);
+}
+function slideFrom(source,fold){
  if(!source.width||reduceMotion())return;
- const dx=source.left-orb.getBoundingClientRect().left;
- if(Math.abs(dx)<.5)return;
- const travel='translate3d('+dx+'px,0,0)';
+ const target=orb.getBoundingClientRect();
+ const dx=source.left-target.left,dy=source.top-target.top;
+ if(Math.hypot(dx,dy)<.5)return;
+ const travel='translate3d('+dx+'px,'+dy+'px,0)';
  const frames=fold?[{transform:travel},{transform:'none'}]:[
    {transform:travel,easing:'cubic-bezier(.22,.8,.3,1)'},
    {transform:'translate3d('+(-Math.sign(dx)*Math.min(3,Math.abs(dx)*.08))+'px,0,0)',offset:.68,easing:'ease-in-out'},
@@ -1307,40 +1354,60 @@ launcher.addEventListener('pointerenter',e=>{
  if(e.pointerType==='mouse'&&!drag&&panel.hidden)invite();
 });
 launcher.addEventListener('focus',()=>{if(panel.hidden&&launcher.matches(':focus-visible'))invite();});
-window.addEventListener('pagehide',()=>stopIdle());
-document.addEventListener('visibilitychange',()=>document.hidden?stopIdle():queuePlacement());
+window.addEventListener('pagehide',()=>{cancelDrag();stopIdle();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag();stopIdle();}else queuePlacement();});
 
-// Choose a clear starting height once. Scrolling, content updates and folding
-// must never chase the controls moving underneath the fixed button.
+// Probe only at explicit layout boundaries, never on scroll or during a drag.
+// Check the whole strip used by both the exposed face and the folded hit box.
 let placementTimer=0;
-function setAnchor(){
- if(position||drag||!panel.hidden||host.dataset.dock||anchorWidth===innerWidth)return;
- anchorWidth=innerWidth;
- launcher.style.translate='';launcher.style.removeProperty('right');
- const r=launcher.getBoundingClientRect();
- const x=r.left+r.width/2,y=r.top+r.height/2;
- const probes=[[0,0],[0,26],[0,-23],[22,0],[-22,0],[-17,18],[-17,-18],[17,18],[17,-18]];
- // Dense assignment lists may have no full-height gap along the edge.
- for(const dx of [0,84]){
-   for(const dy of [0,30,-40,40,-76,76,-118,-168,-220,-280]){
-     if(y+dy<32||y+dy>innerHeight-32)continue;
-     if(probes.some(([u,v])=>controlAt(x-dx+u,y+v+dy)))continue;
-     if(dx)launcher.style.right=(innerWidth-r.right+dx)+'px';
-     if(dy)launcher.style.translate='0 '+dy+'px';
-     return;
+function clearHeight(base,top,bottom,left,inset=0,limit=672){
+ const x=left?0:innerWidth,dir=left?1:-1;
+ const probes=inset?[24,128,104,150]:[24,44,66,7];
+ for(let step=0;step<=Math.min(bottom-top,limit);step+=28){
+   for(const y of step?[base-step,base+step]:[base]){
+     if(y<top||y>bottom||probes.some(u=>[28,4,52].some(v=>controlAt(x+dir*u,y+v))))continue;
+     return y;
    }
  }
+}
+function setAnchor(drop=false){
+ if(drag||(!drop&&(anchorWidth===innerWidth||host.hasAttribute('data-keyboard'))))return;
+ anchorWidth=innerWidth;anchorHeight=innerHeight;
+ launcher.removeAttribute('data-anchored');
+ launcher.removeAttribute('data-inset');
+ const r=launcher.getBoundingClientRect();
+ if(!r.width)return;
+ const left=host.dataset.dock?host.dataset.dock==='left':r.left+r.width/2<innerWidth/2;
+ const {room,offsetTop}=measureSafeViewport();
+ const top=offsetTop+4,bottom=offsetTop+room-r.height-4;
+ const base=Math.max(top,Math.min(bottom,r.top));
+ function pin(y){
+   launcher.style.setProperty('--mike-y',y+'px');
+   launcher.dataset.anchored='';
+ }
+ // When a list fills the entire edge, look one button inward for the full
+ // portrait. Its folded counterpart stays flush with the viewport edge.
+ for(const inset of left?[0]:[0,84]){
+   const y=clearHeight(base,top,bottom,left,inset,inset?224:672);
+   if(y===undefined)continue;
+   launcher.toggleAttribute('data-inset',!!inset);
+   return pin(y);
+ }
+ pin(base);
 }
 function queuePlacement(){
  if(placementTimer||!host.hasAttribute('data-ready')||!host.hasAttribute('data-floating'))return;
  placementTimer=setTimeout(()=>{
    placementTimer=0;
    if(!canRest()||loadingWorkspace())return;
+   if(slide?.playState==='running'&&anchorWidth!==innerWidth){queuePlacement();return;}
    setAnchor();idleLauncher();
  },120);
 }
 for(const type of ['wheel','touchmove'])document.addEventListener(type,dismissGreeting,{passive:true,capture:true});
-window.addEventListener('hashchange',dismissGreeting);
+window.addEventListener('hashchange',()=>{
+ dismissGreeting();anchorWidth=0;queuePlacement();
+});
 let position,positionEdited=false;
 try {position=JSON.parse(localStorage.getItem('mike.launcher.position.v2'));} catch {}
 function rememberPosition(){
@@ -1351,27 +1418,47 @@ function rememberPosition(){
   if(csrf)api('companion/position',{method:'POST',keepalive:true,body:JSON.stringify(position)}).catch(()=>{});
 
 }
+// The keyboard can clamp a perfectly clear resting height onto a page button.
+// Keep this adjustment transient; it is not the user's saved position.
+let keyboardLayout='';
+function fitKeyboard(room,offsetTop){
+ const key=[innerWidth,room,offsetTop,host.dataset.dock].join('/');
+ if(key===keyboardLayout)return;
+ keyboardLayout=key;
+ launcher.style.removeProperty('--mike-key-y');
+ const r=launcher.getBoundingClientRect();
+ if(!r.width)return;
+ const y=clearHeight(r.top,offsetTop+6,offsetTop+room-r.height-6,host.dataset.dock==='left',
+   launcher.hasAttribute('data-inset')?84:0,196);
+ if(y!==undefined&&y!==r.top)launcher.style.setProperty('--mike-key-y',y+'px');
+}
 installViewportGuard();
 function resize(){
+  const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
   syncLauncher();dockLibrary();
+  if(drag&&(drag.width!==innerWidth||drag.height!==innerHeight||drag.keyboard!==kbOpen||
+      drag.floating!==host.hasAttribute('data-floating')))cancelDrag();
   if(!host.hasAttribute('data-floating')){
-    stopIdle(true);launcher.style.translate='';anchorWidth=0;
+    stopIdle(true);launcher.removeAttribute('data-anchored');launcher.removeAttribute('data-inset');anchorWidth=0;
     if(!position)launcher.style.removeProperty('right');
   }
-  if(host.dataset.dock&&anchorWidth!==innerWidth){
-    launcher.style.translate='';anchorWidth=innerWidth;
+  if(!kbOpen&&Math.abs(innerHeight-anchorHeight)>120)anchorWidth=0;
+  if(anchorWidth!==innerWidth&&!drag){
+    slide?.cancel();launcher.removeAttribute('data-anchored');
   }
   if(libraryTools)placeLibraryButton();
-  const {room,offsetTop,virtualKeyboardOpen:kbOpen}=measureSafeViewport();
   host.toggleAttribute('data-keyboard',kbOpen);
+  host.toggleAttribute('data-short-keyboard',kbOpen&&room<350);
   if(!drag&&!examBlocked&&position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
-    launcher.style.translate='';
     launcher.style.right=launcher.style.bottom='auto';
     launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,position.x*(innerWidth-launcher.offsetWidth)))+'px';
     launcher.style.top=Math.max(4,Math.min(innerHeight-launcher.offsetHeight-4,position.y*(innerHeight-launcher.offsetHeight)))+'px';
   }
+  if(kbOpen&&!drag&&!launcher.hasAttribute('data-anchored'))launcher.style.setProperty('--mike-y',launcher.style.top||'calc(100% - 144px)');
   host.style.setProperty('--mike-height',room+'px');
   host.style.setProperty('--mike-top',offsetTop+'px');
+  if(kbOpen&&!drag&&!panel.hidden&&host.hasAttribute('data-floating'))fitKeyboard(room,offsetTop);
+  else if(keyboardLayout){keyboardLayout='';launcher.style.removeProperty('--mike-key-y');}
   syncModal();
   positionClip();queuePlacement();
 }
@@ -1382,7 +1469,7 @@ function syncPreferences(){
   if(life.signal.aborted||signingOut())return;
   csrf=saved.csrf;applyProfile(saved.profile);if(saved.profile?.student)window.mikeExam.monitorExam();void refreshOutfit();
   if(positionEdited||drag)return;
-  if(position&&!saved.position)anchorWidth=0;
+  if(position?.x!==saved.position?.x||position?.y!==saved.position?.y)anchorWidth=0;
   position=saved.position;
   if(!position&&!anchorWidth){for(const edge of ['left','right','top','bottom'])launcher.style.removeProperty(edge);}
   resize();
@@ -1522,7 +1609,7 @@ window.mikeExam=createExamMonitor(scopes=>{
   const blocked=scopes===null?Boolean(readerSite||profile?.student||document.querySelector('.sp-run')||document.documentElement.hasAttribute('data-exam-monitor')):scopes.length>0;
   const wasBlocked=examBlocked;
   examBlocked=blocked;syncLauncher();
-  if(blocked){stopIdle(true);cancelSpeech();}
+  if(blocked){cancelDrag();stopIdle(true);cancelSpeech();}
   document.documentElement.toggleAttribute('data-mock-closed',blocked);
   if(blocked&&scopes){
     controller?.abort();++connectionId;log.replaceChildren();sentPictures.clear();
@@ -1548,7 +1635,7 @@ async function loadAppearance(){
   clearTimeout(retryTimer);
   loadingAppearance=true;
   try{
-    const response=await fetch('/companion.css?v=edge-1228',{signal:boundedRead(reads.signal,15000)});
+    const response=await fetch('/companion.css?v=anchor-1228',{signal:boundedRead(reads.signal,15000)});
     if(!response.ok||!response.headers.get('Content-Type')?.startsWith('text/css'))throw Error('Missing companion stylesheet');
     const css=await response.text();
     if(!css.trim())throw Error('Empty companion stylesheet');
