@@ -1022,3 +1022,13 @@ html[data-ui-mode=phone] #homework-main [data-mock-form] > label > :is(input,sel
     html[data-ui-mode=tablet] #workspace .guide-tile {grid-column:auto!important}
   }
 }
+
+/* Reserve only the idle tablet rail. A dragged launcher releases this space. */
+html[data-ui-mode=tablet][data-mike-floating] .tw-shell>.tw-sidebar[data-mike-rail] {
+  max-height:var(--mike-rail-end);min-height:0;overflow-y:auto;
+}
+@media (max-height:810px) {
+  html[data-ui-mode=tablet] .tw-sidebar[data-mike-rail] #teacher-navigation :is(a,#teacher-secondary>summary) {
+    min-height:45px!important;padding-block:2px!important;
+  }
+}
