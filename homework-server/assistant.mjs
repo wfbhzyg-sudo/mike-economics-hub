@@ -13,7 +13,7 @@ import {unitCourse} from '../homework/subject-catalog.js';
 const stale='建议或名单已变化，请刷新后重新核对';
 const tasks=new Map();
 const refreshAge=15*60000;
-const active=(ctx,p)=>p&&p.scope===scopeKey(ctx)&&p.teacherId===ctx.user.id;
+const active=(ctx,p)=>p&&p.plans.every(c=>Array.isArray(c.deferred))&&p.scope===scopeKey(ctx)&&p.teacherId===ctx.user.id;
 export function refresh(ctx){
  const key=planKey(ctx.user.id);
  if(tasks.has(key))return tasks.get(key);
@@ -44,6 +44,12 @@ function deliveryView(ctx,b){
  return {id:b.id,cls:b.cls,at:b.at,due:b.due,undoUntil:b.at+10000,items:b.items.map(i=>({
     title:i.title,aid:i.aid,total:i.ids.length,names:i.ids.map(k=>names.get(k)).filter(Boolean)}))};
 }
+// Membership is resolved against the current authorized roster, not the past paper snapshot.
+function remaining(p,names){
+ const accounted=new Set([...p.missing,...p.deferred,...p.groups.flatMap(g=>g.members.map(m=>m.sid))]);
+ return {unobserved:p.missing.map(id=>names.get(id)),deferred:p.deferred.map(id=>names.get(id)),
+   independent:[...names].filter(([id])=>!accounted.has(id)).map(([,name])=>name)};
+}
 function describe(ctx,p,logs,detail){
  const cls=own(ctx,p.id),names=namesFor(ctx,cls);
  const count=ctx.prefs.count,now=Date.now();
@@ -59,7 +65,7 @@ function describe(ctx,p,logs,detail){
  const past=logs.filter(b=>b.cls===cls.id).map(b=>deliveryView(ctx,b));
  const cycle=stamp([version,groups.map(g=>g.count),past.map(b=>b.id)]);
  return {id:cls.id,name:cls.name,size:p.size,version,cycle,total,groups,results:p.results,held:p.held,
-   missing:p.missing.length,history:detail?past:past.slice(0,1),...(detail?{unobserved:p.missing.map(id=>names.get(id))}:{})};
+   missing:p.missing.length,history:detail?past:past.slice(0,1),...(detail?remaining(p,names):{})};
 }
 async function checkedBank(ctx,plan,refs,c){
  const {db,user}=ctx,ids=[...new Set(refs.map(q=>q.id))];

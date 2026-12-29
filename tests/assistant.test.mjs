@@ -17,6 +17,14 @@ test('two independent misses, correction and recovery, even split without single
  const nine=Array.from({length:9},(_,i)=>['s'+i,xs.slice(0,2)]);
  assert.deepEqual(divide(nine,{groups:[]},'T',8).map(g=>g.members.length),[5,4]);
 });
+test('group evidence excludes unrelated choices and corrected work, including cross-skill patterns',()=>{
+ const rows=['A','A','B','C'].map((skill,i)=>({skill,qid:'q'+i,choice:'B',time:i,fixed:i===3}));
+ const [fallback]=divide([['s',rows]],{groups:[]},'T',8);
+ assert.deepEqual(fallback.members[0].rows.map(r=>r.basis),[true,true,false,false]);
+ const [mixed]=divide([['s',rows]],{groups:[{title:'T',codes:['q0|B','q2|B','q3|B']}]},'T',8);
+ assert.equal(mixed.skill,'');
+ assert.deepEqual(mixed.members[0].rows.map(r=>r.basis),[true,false,true,false]);
+});
 const url=process.env.TEST_DATABASE_URL;
 test('coach: real SQL, anonymous clustering, transactional targeted delivery, replay, expiry and cancellation',{skip:!url},async()=>{
  assert.match(new URL(url).searchParams.get('host'),/^\/tmp\/(mike-hw-qa-|ai-mike-)/);
@@ -46,10 +54,24 @@ test('coach: real SQL, anonymous clustering, transactional targeted delivery, re
      await db.put('submission',{id:'sub'+i,assignmentId:'work',version:1,studentId:s.id,status:'published',publishedGrade:{total:0},
        choices:{1:selected,2:selected},submittedAt:at,rubricSnapshot:rubric});
    }
+   students.push({id:'unobserved',name:'缺测',classIds:['c1']});
+   await db.put('coach-delivery',{id:'coach-log:previous',cls:cls.id,teacherId:user.id,at:Date.now(),
+     due:new Date(Date.now()+1e6).toISOString(),items:[{aid:'prev',title:'上次练习',ids:['learner8'],qids:['unused']}]});
    const start=performance.now();await refresh(await scope(ctx));
    const read=performance.now(),summary=await coach(ctx);
    assert.equal(summary.classes[0].total,7);assert.equal(modelCalls,1);assert(!leak);
    const view=(await coach(ctx,{cls:cls.id})).classes[0];
+   assert.equal(summary.classes[0].independent,undefined);
+   assert.equal(summary.classes[0].groups[0].members,undefined);
+   assert.deepEqual(view.independent,['同学7']);
+   assert.deepEqual(view.deferred,['同学8']);
+   assert.deepEqual(view.unobserved,['缺测']);
+   const members=view.groups.flatMap(g=>g.members);
+   assert.ok(members.every(m=>m.rows.filter(r=>r.basis).length===2));
+   const roster=[...members.map(m=>m.name),...view.independent,...view.deferred,...view.unobserved];
+   assert.equal(new Set(roster).size,view.size);
+   assert.equal(roster.length,view.size);
+   assert(!roster.includes('同学9'));
    assert.deepEqual(view.groups.map(g=>g.count),[4,3]);assert(view.groups.every(g=>g.ai));
    assert.ok(view.groups.every(g=>g.options.every(k=>!['q00','q01'].includes(k))));
    await assert.rejects(()=>coach(ctx,{cls:'other'}));

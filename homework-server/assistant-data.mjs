@@ -118,6 +118,7 @@ export async function prepare(ctx){
    const free=new Set(available.map(s=>s.id));
    const observed=new Set([...Map.groupBy(recent,x=>x.sid)].filter(([,rs])=>rs.length>=2).map(([id])=>id));
    return {cls,course,needs:collect(recent.filter(r=>free.has(r.sid))),results:results(rows,logs,cls),
+     deferred:members.filter(s=>observed.has(s.id)&&!free.has(s.id)).map(s=>s.id),
      size:members.length,missing:members.filter(s=>!observed.has(s.id)).map(s=>s.id),held:members.length-available.length};
  });
  const targets=entries.flatMap(e=>[...e.needs.values()].map(v=>v[0][1][0]));
@@ -135,7 +136,7 @@ export async function prepare(ctx){
    for(const row of work.get(sub.assignmentId)?.rubric||[])seen.get(sub.studentId).add(row.libraryQuestionId);
  }
  const plans=[];
- for(const {cls,course,needs,results,size,missing,held} of entries){
+ for(const {cls,course,needs,results,size,missing,held,deferred} of entries){
    const groups=[];
    for(const learners of [...needs.values()].sort((a,b)=>b.length-a.length)){
      const {unit,topic}=learners[0][1][0],u=allowed.get(unit);
@@ -151,7 +152,7 @@ export async function prepare(ctx){
    }
    groups.sort((a,b)=>b.members.length-a.members.length);
    const version=stamp([scopeKey(ctx),cls.id,groups.map(g=>[g.title,g.members.map(m=>[m.sid,m.rows.map(r=>[r.qid,r.choice,r.time])]),g.options.map(x=>x.version)])]);
-   plans.push({id:cls.id,course,version,groups,size,missing,held,results});
+   plans.push({id:cls.id,course,version,groups,size,missing,held,deferred,results});
  }
  return {id:planKey(user.id),teacherId:user.id,at,scope:scopeKey(ctx),plans,retry:ctx.retry||false,eligible:ctx.consent&&targets.length>0};
 }
