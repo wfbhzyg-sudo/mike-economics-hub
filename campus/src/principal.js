@@ -1277,7 +1277,7 @@ function toggleView(){
  desk.focus(!desk.clear)
  view.hover(null)
 }
-displayControls(show)
+displayControls(show,()=>!!guest)
 $('#clearView').onclick=toggleView
 window.addEventListener('keydown',e=>{
  if(locked())return

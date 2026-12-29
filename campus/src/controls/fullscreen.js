@@ -1,8 +1,8 @@
 // Keep iOS browser chrome and the home indicator out of the layout.
 // Do not change canvas scale or scroll the page to force toolbars away.
-export function displayControls(show){
+export function displayControls(show,isGuest){
  const doc=document,root=doc.documentElement,v=window.visualViewport
- const installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone
+ // A standalone launch does not imply document fullscreen. Keep both entry points.
  const buttons=doc.querySelectorAll('[data-screen]')
  const active=()=>doc.fullscreenElement||doc.webkitFullscreenElement
  let frame=0,last='',pending=false
@@ -23,8 +23,8 @@ export function displayControls(show){
  function schedule(){if(!frame)frame=requestAnimationFrame(layout)}
  function sync(){
   const on=!!active()
+  if(on)pending=false
   for(const b of buttons){
-   b.hidden=!!installed&&!on
    b.setAttribute('aria-pressed',String(on))
    b.title=b.textContent=on?'退出全屏':'全屏'
    b.setAttribute('aria-label',b.title)
@@ -35,10 +35,10 @@ export function displayControls(show){
   if(!pending||active())return
   pending=false
   show('fullscreen','全屏游玩',
-   '<p>当前浏览器未允许全屏。用系统浏览器打开游戏，或从主屏幕启动。</p>'+
-   '<p><b>iPhone / iPad</b>　Safari → 分享 → 添加到主屏幕。如有「作为网页 App 打开」，请开启。</p>'+
-   '<p><b>Android</b>　Chrome → 菜单 → 添加到主屏幕，选择安装。</p>'+
-   '<p>游客进度只在当前浏览器内保存，主屏幕版可能使用独立存储。换入口前，可在校长手册导出备份。</p>')
+   '<p>浏览器没有允许网页全屏。你可以关闭提示继续玩，或从主屏幕启动游戏。</p>'+
+   '<p><b>iPhone / iPad</b>　如果右上角有指南针，点它用 Safari 打开。点「共享」→「添加到主屏幕」，如有「作为网页 App 打开」请开启，再点「添加」。</p>'+
+   '<p><b>Android</b>　Chrome 菜单 → 添加到主屏幕 → 安装。</p>'+
+   (isGuest()?'<p>主屏幕版可能无法读取游客进度。换入口前，建议先在校长手册导出存档。</p>':''))
  }
  async function toggle(){
   if(active()){
