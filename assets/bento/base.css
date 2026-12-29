@@ -185,26 +185,6 @@ header {
   border-radius: 28px;
   padding: 0 14px;
 }
-#app .campus-link {
-  gap: 7px;
-  padding-inline: 9px 14px;
-  color: #194d41;
-  font-weight: 600;
-  white-space: nowrap;
-  touch-action: manipulation;
-}
-.campus-link svg {
-  width: 27px;
-  height: 27px;
-  stroke-width: 1.3;
-}
-#app .campus-link:is(:hover, :focus-visible) {
-  background: #edf4e6;
-  border-color: #638679;
-}
-#app .campus-link:active {
-  background: #dce9d2;
-}
 .account,
 .buddy {
   padding-left: 6px;
@@ -3244,63 +3224,218 @@ body #app{height:auto; min-height:100%; padding-bottom:28px}
   .account-menu .row { padding: 8px; min-height: 44px; font-size: 15px; }
 }
 
-/* Allow room for both destinations before the floating companion is ready. */
-#tools .court {
-  color: #81252b;
-  border-color: #d4b787;
-  background: #fffaea;
-  white-space: nowrap;
-  flex: none;
+/* The campus and court share the right edge on desktop and a shelf on smaller screens. */
+.activities {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: inherit;
+  min-height: 170px;
 }
-@media (min-width: 700px) and (max-width: 1079px) {
-  #tools .buddy span {display: none}
-  #tools .buddy {padding-inline: 5px}
-  header:has(.court) {gap: 10px}
-  #tools .actions {gap: 7px}
-}
-@media (max-width: 940px) {
-  #tools .court-name {display: none}
-  header:has(.court) .account span {max-width: 5em}
-}
-@media (max-width: 829px) {
-  #tools .welcome {display: none}
-  #tools .court {gap: 4px; padding-inline: 9px}
-}
-@media (max-width: 559px) {
-  #app .campus-link {
-    padding-inline: 6px;
-    gap: 4px;
-    font-size: 12px;
-    line-height: 1.2;
-    white-space: normal;
-    text-align: center;
+@media (min-width: 1181px) {
+  .activities {display: contents}
+  .grid, .grid.few {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    grid-template-areas:
+      'h h h h h h l l l l l l l l l'
+      'h h h h h h b b b q q q s s s'
+      'p p p p m m m m r r r r n n n';
   }
-  .campus-link span {width: 5em}
-}
-@media (max-width: 489px) {
-  #tools .court {padding-inline: 7px}
-  #tools .court svg,
-  #tools:has(.court) .campus-link svg {display: none}
-  #tools .actions {gap: 4px}
-}
-@media (max-width: 419px) {
-  header:has(.court) .brand {width: clamp(90px, calc(100vw - 283px), 121px)}
-  #tools:has(.court) .account {padding: 0 5px}
-  #tools:has(.court) .account svg {display: none}
-}
-@media (max-width: 389px) {
-  .campus-link svg {display: none}
-}
-@media (max-width: 374px) {
-  /* Show the book mark from the existing AP wordmark. */
-  header:has(.court) .brand {
-    width: 43px;
-    height: 34px;
-    object-fit: cover;
-    object-position: left center;
+  .grid.with-court {
+    grid-template-areas:
+      'h h h h h h l l l l l l l l l'
+      'h h h h h h b b b q q q s s s'
+      'p p p m m m r r r n n n c c c';
   }
-  #tools .actions {gap: 3px}
+  .grid.few.with-court {
+    grid-template-areas:
+      'h h h h h h l l l l l l l l l'
+      'h h h h h h b b b s s s c c c'
+      'p p p p p p r r r r r r r r r';
+  }
+  .grid.few:not(.with-court) {
+    grid-template-areas:
+      'h h h h h h l l l l l l l l l'
+      'h h h h h h b b b b b b s s s'
+      'p p p p p p r r r r r r r r r';
+  }
+  .campus {grid-area: s}
+  .court {grid-area: c}
+  .grid .hero .shortcuts {max-width: 100%}
+  .grid .hero .paperclip {width: 74%}
+  .grid .hero .mid .art {width: 30%}
+  .grid .idle .art.diorama {width: min(20%, 16dvh); right: 40%}
+  .grid .activity {container-type: inline-size}
+  .grid .activity strong {font-size: clamp(18px, 11.5cqw, 24px)}
+  .grid .activity .miniature {max-height: calc(100% - 88px)}
+  .grid .material .sheet {max-width: 100%}
+  .grid.with-court .chips:has(.chip:nth-child(2)) {width: 100%; max-width: 100%; gap: 5px}
+  .grid.with-court .chips:has(.chip:nth-child(2)) .chip {padding-inline: 4px}
+  .grid.with-court .material .art {width: 29%}
+  .grid.with-court .sheet {padding-inline: 7px}
+  .grid.with-court .packs .art {width: 32%; max-height: 35%}
+  .grid.with-court .chips {width: 100%; max-width: 100%}
+  .grid.with-court button.nebs .ttext strong:after {content: ' 股票大赛'}
 }
-@media (max-width: 349px) {
-  #app header .brand {max-width: calc(100vw - 235px)}
+#app .activity {
+  --trim: #dbbd77;
+  --edge: 14px;
+  --cut: polygon(var(--edge) 0,calc(100% - var(--edge)) 0,100% var(--edge),100% calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,var(--edge) 100%,0 calc(100% - var(--edge)),0 var(--edge));
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(17px, 1.55vw, 27px);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: #fff6dc;
+  font-weight: 400;
+  touch-action: manipulation;
+  filter: drop-shadow(1px 4px 4px #47270d21);
+}
+.activity::before, .activity::after {
+  z-index: -2;
+  inset: 0;
+  clip-path: var(--cut);
+  background: linear-gradient(118deg,#a67b42,#e6c789 21%,#b18549 45%,#f2d899 70%,#a67b42);
+}
+.activity::after {
+  inset: 3px;
+  --edge: 12px;
+  z-index: -1;
+  background:
+    linear-gradient(20deg,#0d3a34 4%,transparent 68%),
+    repeating-linear-gradient(#ffe9aa19 0 1px,transparent 1px 17px),
+    repeating-linear-gradient(90deg,#ffe9aa19 0 1px,transparent 1px 17px),
+    linear-gradient(145deg,#295d53ed,#103e37f7),var(--paper-image);
+}
+.activity .inlay {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid #dfcb895e;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.activity .inlay::before, .activity .inlay::after {
+  position: absolute;
+  content: '';
+  width: 7px;
+  height: 7px;
+  left: 7px;
+  top: 7px;
+  transform: rotate(45deg);
+  background: var(--trim);
+  box-shadow: 0 0 0 2px #0001, 0 0 0 3px #c7a66577;
+}
+.activity .inlay::after {inset: auto 7px 7px auto}
+.activity .engraving {
+  pointer-events: none;
+  position: absolute;
+  width: 39%;
+  max-height: 47%;
+  height: auto;
+  left: 4%;
+  top: 10%;
+  stroke: var(--trim);
+  stroke-width: 1;
+  opacity: .52;
+}
+#app .court {
+  --trim: #9a5a2d;
+  color: #582c22;
+  --edge: 8px;
+}
+.court::before {background: #805036}
+.court::after {
+  --edge: 7px;
+  inset: 2px;
+  background:
+    linear-gradient(30deg,#f5e6c9e8, #fff6dfcc 68%,#eed9b8dc),
+    var(--paper-image);
+}
+.court .inlay {
+  border: 3px double #ac774db3;
+  border-radius: 1px;
+  inset: 6px;
+}
+.court .inlay::before, .court .inlay::after {border-radius: 50%; width: 5px; height: 5px}
+.court .engraving {width: 31%; top: 15%; left: 8%; opacity: .6; stroke-width: 1.5}
+.activity .miniature {
+  position: absolute;
+  pointer-events: none;
+  right: -3%;
+  top: -4%;
+  width: 81%;
+  height: 67%;
+  object-fit: contain;
+  object-position: right top;
+  filter: saturate(.82) drop-shadow(2px 6px 4px #20130b36);
+}
+.court .miniature {width: 73%; height: 63%; top: -2%}
+.activity strong {
+  font: 500 clamp(19px,1.52vw,26px)/1.15 var(--serif);
+  position: relative;
+}
+.activity .start {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffe1a4;
+  border-bottom: 1px solid var(--trim);
+  padding-bottom: 2px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.court .start {color: #773a21}
+.activity:focus-visible {outline-offset: 4px}
+@media (prefers-reduced-motion:no-preference) {
+  .activity .miniature, .activity .start svg {transition: transform .3s ease-out}
+  .activity:is(:hover,:focus-visible) .start svg {transform: translateX(4px)}
+  .campus:is(:hover,:focus-visible) .miniature {transform: translateY(-4px) rotate(-2deg)}
+  .court:is(:hover,:focus-visible) .miniature {transform: rotate(5deg); transform-origin: 65% 68%}
+  .activity:active .miniature {transform: scale(.96)}
+}
+@media (max-width: 1180px) {
+  #app .activity {padding: 21px 24px; min-height: 164px}
+  .activity .miniature {height: 105%; width: 49%; top: -6%; right: 0}
+  .activity .engraving {height: 44%; width: auto; top: 8%; left: 7%}
+  .activity strong {font-size: 21px}
+  .with-court .activity .miniature {width: 43%}
+  .with-court .activity strong {font-size: clamp(17px, 2.2vw, 21px)}
+  .grid:not(.with-court) .campus .engraving {left: 30%; height: 80%; max-height: none}
+}
+@media (min-width: 700px) and (max-width: 999px) {
+  .grid .idle .art.diorama {width: min(20%, 122px); right: 41%}
+  .grid:not(.few) {
+    grid-template-areas: 'h h' 'l l' 'b q' 'a a' 'p m' 'r n';
+    grid-template-rows: auto auto minmax(204px, 1fr) auto auto minmax(175px, .8fr);
+  }
+  .grid:not(.few) .activities {grid-area: a}
+}
+@media (max-width: 699px) {
+  .grid:not(.few) {
+    grid-template-areas: 'l l' 'h h' 'p p' 'b q' 'a a' 'm m' 'r n';
+    grid-template-rows: auto auto auto minmax(150px,auto) auto auto minmax(135px,auto);
+  }
+  .grid:not(.few) .activities {grid-area: a}
+  .activities {min-height: 0}
+  #app .activity {min-height: 135px}
+  #app .with-court .activity {
+    min-height: clamp(176px,46vw,215px);
+    padding: 15px;
+    gap: 7px;
+  }
+  .with-court .activity .miniature {height: 58%; width: 74%; right: -2%; top: -2%}
+  .with-court .activity .engraving {top: 15%; width: 31%; left: 9%; height: auto}
+  #app .activity strong {font-size: clamp(16px,4.2vw,20px)}
+  .grid:not(.with-court) .campus .miniature {width: 41%; object-position: right center}
+  .activity .start {font-size: 13px}
+  .grid:not(.with-court) .campus .engraving {left: 8%; height: 42%; top: 8%}
+}
+@media (max-width: 370px) {
+  .with-court .campus strong {max-width: 6em}
+  .with-court .campus .miniature {height: 49%}
 }

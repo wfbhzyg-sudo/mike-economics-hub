@@ -89,6 +89,30 @@ const nebs = tile(
   'nebs',
   '<span class="bond"></span><span class="open-stock">查看行情 ' + icon('arrow') + '</span>',
 );
+// Signed-in activities stay independent of subject enrolment and course refreshes.
+function activities(role) {
+  const emblem = (drawing) =>
+    '<svg class="engraving" viewBox="0 0 100 100" aria-hidden="true">' + drawing + '</svg>';
+  const plan = emblem(
+    '<circle cx="44" cy="51" r="29"/><circle cx="44" cy="51" r="36" stroke-dasharray="1 4"/>' +
+    '<path d="M3 51H95M44 6v89M11 83l70-70M15 20l65 67M26 84l18-53 18 53M38 33l6-7 6 7-6 5Z"/>',
+  );
+  const scales = emblem(
+    '<path d="M50 13v66m-8-60 8-11 8 11-8 5ZM17 30q7-6 15-3t18-3q9 6 18 3t15 3M17 30 4 58h26ZM83 30 70 58h26ZM4 58q13 17 26 0M70 58q13 17 26 0M47 34l-2 39-10 7h30l-10-7-2-39M31 84h38M25 88h50"/>' +
+    '<circle cx="50" cy="28" r="4"/>',
+  );
+  const cover = (title, action, artwork, motif) =>
+    '<span class="inlay" aria-hidden="true"></span>' + motif +
+    '<img class="miniature" src="/assets/bento/' + artwork + '.webp" width="380" height="380" alt="" decoding="async" loading="lazy" fetchpriority="low">' +
+    '<strong>' + title + '</strong><span class="start">' + action + icon('arrow') + '</span>';
+  const campus = '<a class="tile activity campus" href="/campus/" aria-label="NEBS Simulator">' +
+    cover('NEBS Simulator', '经营校园', 'campus-model', plan) + '</a>';
+  const court = role === 'student'
+    ? btn('court', cover('NEBS 小法庭', '进入法庭', 'court-gavel', scales),
+        'tile activity court', 'aria-label="NEBS 小法庭"')
+    : '';
+  return '<nav class="activities" aria-label="校园活动">' + campus + court + '</nav>';
+}
 const reduced = matchMedia('(prefers-reduced-motion:reduce)');
 const mouse = matchMedia('(hover:hover) and (pointer:fine)');
 let transit = [],
@@ -172,4 +196,4 @@ app.addEventListener('pointerout', (e) => {
 });
 
 resetMotion();
-export { btn, art, icon, book, quest, library, nebs, welcome };
+export { btn, art, icon, book, quest, library, nebs, activities, welcome };
