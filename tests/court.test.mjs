@@ -6,13 +6,13 @@ import {courtBridge} from '../auth/court.mjs';
 
 test('court: session-bound form and single-use server redemption', async t => {
   let now = Date.now();
-  const student = {id:'example-id', role:'student', expires_at:new Date(now+120000)};
+  const student = {id:'example-id', name:'测试法官', role:'student', expires_at:new Date(now+120000)};
   let actor = student;
   const auth = {
     token:()=> 'test-only',revoke:async()=>actor.id,session:async()=>actor, csrf:()=> 'fake-csrf',
     redirect:res=>res.writeHead(303,{Location:'/'}).end(),
   };
-  const handle = courtBridge(auth, {now:()=>now});
+  const handle = courtBridge(auth, {game:'https://econbymike.com/court',now:()=>now});
   const server = http.createServer((req,res)=>handle(req,res,req.url)).listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>server.close());
@@ -27,9 +27,9 @@ test('court: session-bound form and single-use server redemption', async t => {
     const response=await issue();
     assert.equal(response.status,200);
     assert.match(response.headers.get('cache-control'),/no-store/);
-    assert.match(response.headers.get('content-security-policy'),/form-action https:\/\/nebs-court-production.up.railway.app;/);
+    assert.match(response.headers.get('content-security-policy'),/form-action https:\/\/econbymike.com;/);
     const html=await response.text();
-    assert(!html.includes(student.id));
+    assert(!html.includes(student.id));assert(!html.includes(student.name));assert(html.includes('https://econbymike.com/court/sso/portal'));
     assert(!html.includes('fake-csrf'));
     return html.match(/value="([\w-]{43})"/)[1];
   };
@@ -47,7 +47,7 @@ test('court: session-bound form and single-use server redemption', async t => {
   const results=await Promise.all([redeem(code),redeem(code)]);
   assert.deepEqual(results.map(r=>r.status).sort(),[200,401]);
   const {lease,...identity}=await results.find(r=>r.ok).json();
-  assert.deepEqual(identity,{id:student.id,role:'student',expires:student.expires_at.getTime()});
+  assert.deepEqual(identity,{id:student.id,name:student.name,role:'student',expires:student.expires_at.getTime()});
   const check=(wait=false)=>fetch(origin+'/api/nebs-court/lease',{
     method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:lease,wait})
   });

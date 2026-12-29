@@ -1,3 +1,4 @@
+import {routeCourt} from './auth/court-route.mjs';
 import {permitsDeck} from './homework-server/demo-access.mjs';
 import {workspaceAssets,workspaceFileResolver} from './auth/workspace-assets.mjs';
 import http from 'node:http';
@@ -139,6 +140,9 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/health'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"mode":"unified-portal"}');return;}
   // This header only selects the canonical URL; authentication never trusts it.
   if(process.env.NODE_ENV==='production'&&['/','/login','/login/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
+  if(path==='/court'||path.startsWith('/court/')){
+    await routeCourt(req,res,u,auth);return;
+  }
   if(path==='/enter/nebs-court'||path.startsWith('/api/nebs-court/')){
     await auth.enterCourt(req,res,path);return;
   }
