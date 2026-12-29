@@ -24,7 +24,9 @@ export function initNavigation() {
     if(!target)return;
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       const edge=header.getBoundingClientRect().bottom;
-      const inset=target.getBoundingClientRect().top-edge;
+      // On tall tablets the last anchor stops at the end of the document.
+      const remaining=document.documentElement.scrollHeight-innerHeight-scrollY;
+      const inset=Math.min(target.getBoundingClientRect().top-edge,remaining);
       if(inset>2 && inset<=edge+1)target.scrollIntoView({block:'start',behavior:'instant'});
       schedule();
     }));
