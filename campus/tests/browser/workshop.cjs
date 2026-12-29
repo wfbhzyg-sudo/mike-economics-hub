@@ -30,7 +30,7 @@ async function practice(p,{width,wk,photo}){
  await stroke(8,15,20,24);await check('shell')
  assert.match(await p.locator('#funds').innerText(),/80,000/)
  await click('confirm');await check('class')
- assert.match(await p.locator('#funds').innerText(),/46,200/)
+ assert.match(await p.locator('#funds').innerText(),/48,200/)
  await photo('class');await click('flat');await click('tool-class')
  await stroke(6,17,10,19);await check('class')
  assert(await button('confirm').isDisabled());await photo('invalid')

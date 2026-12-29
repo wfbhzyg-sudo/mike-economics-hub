@@ -1,6 +1,7 @@
 import {assetLine} from './school-calendar.js'
 import {plan as dailyPlan} from '../game/calendar.js'
 import {money,schoolDay} from '../game/architect.js'
+import {progress} from '../game/growth.js'
 import {applications,books,campusPerks,review,fees,groupSize,groups,maxLoad,openings,payroll,periods,subjects,subCost,teacher,teachers,timetable} from '../game/management.js'
 
 const tabs={plan:'课程表',staff:'教师招聘',fee:'招生学费',cash:'学校收支'}
@@ -15,7 +16,7 @@ const skill=t=>t.skills.map(k=>subjects[k]).join(' · ')
 export const courseName=r=>subjects[r.subject]+(r.assigned?' · '+(teacher(r.assigned)?.name??'代课'):'')
 export function officePage(s,net,tab,g,locked,message){
  const o=books(s),table=timetable(s,net.totals),forecast=schoolDay(s,net)?.report
- const sections={plan:()=>plan(s,g,table,locked),staff:()=>roster(s,net.totals,table,locked),fee:()=>enrollment(s,net,table,locked),cash:()=>ledger(s,forecast)}
+ const sections={plan:()=>plan(s,g,table,locked),staff:()=>roster(s,net.totals,table,locked),fee:()=>enrollment(s,net,table,locked),cash:()=>ledger(s,forecast,net)}
  const event=dailyPlan(s)
  const nav=Object.entries(tabs).map(([id,name])=>btn('office-'+id,name,tab===id?'active':'')).join('')
  const summary=stat('在校 · 教师',s.count+' 人 / '+o.staff.length+' 人')+stat('教学 / 成果',forecast?table.quality+' / '+forecast.learning:'—')+stat('预计经营净额',forecast?signed(forecast.income-forecast.upkeep):'—')
@@ -67,6 +68,7 @@ function enrollment(s,net,table,locked){
  const offers=fees.map(f=>btn('fee-'+f,money(f)+'<small>'+applications(s,f)+' 人</small>',o.fee===f?'active':'',locked||applications(s,f)<o.admitted)).join('')
  let html=label('每人每日学费 · 各档报名意愿')+'<div class="prices">'+offers+'</div>'+
  (s.history.at(-1)?.event?.demand?note('昨日活动带来的报名变化为 '+s.history.at(-1).event.demand+' 人，已计入各档。'):'')+
+ (s.appeal?note('微景和钟楼带来 '+s.appeal+' 个额外报名。'):'')+
  (campusPerks(s).demand?note('校园地标与社团摊位额外提升报名意愿 +'+campusPerks(s).demand+' 人，已计入各档。'):'')+
  note('每节实授收取日学费的 ¼。满意度和上次学习成果影响报名。今日已录取 '+o.admitted+' 人。')+
  '<div class="sheet">'+line('今日预计学费',money(table.taught*o.fee/4))+line('尚未录取',Math.max(0,applications(s)-o.admitted)+' 人')+line('可达教室总学位',seats+' 个')+line('现在可招',free+' 人')+'</div>'
@@ -78,11 +80,12 @@ function enrollment(s,net,table,locked){
  if(fees.some(f=>applications(s,f)<o.admitted))html+=note('灰色档位的报名人数少于今天已录取人数，下个校日可重新定价。')
  return html+'<small class="policytext">每班 12 人。满意度低于 35，或 ¥800 档学习成果低于 60 分、¥1,000 档低于 70 分，放学时约一成学生转学，至少保留 1 人。</small>'
 }
-export function statement(r){
+export function statement(r,projected=0){
  const {revenue:a,costs:b,cash:c}=r
  if(!a)return ''
  return '<div class="accounts"><section>'+label('收入　'+money(r.income))+line('拨款',money(a.grant))+line('学费 · '+r.taught+' 人次',money(a.tuition))+line('住宿',money(a.boarding))+line('工坊义卖',money(a.fair))+(a.club?line('社团展卖',money(a.club)):'')+(a.event?line('活动收入',money(a.event)):'')+'</section><section>'+label('支出　'+money(r.upkeep))+line('工资 · '+r.staff+' 人',money(b.wages))+line('代课 · '+r.subs+' 节',money(b.substitute))+line('校舍与道路',money(b.maintenance))+line('餐费与错峰',money(b.food+b.shift))+(b.event?line('活动支出',money(b.event)):'')+'</section></div>'+
- '<div class="sheet">'+line('期初余额',money(c.opening))+line('建设与拆除',signed(-c.construction))+(c.discount?line('其中已计折旧',money(c.discount)):'')+line('教师签约',signed(-c.signing))+line('经营净额',signed(r.income-r.upkeep))+line('期末余额',money(c.closing))+'</div>'
+ '<div class="sheet">'+line('期初余额',money(c.opening))+(c.bonus?line('建校补助与微景',signed(c.bonus)):'')+line('建设与拆除',signed(-c.construction))+(c.discount?line('其中已计折旧',money(c.discount)):'')+line('教师签约',signed(-c.signing))+line('经营净额',signed(r.income-r.upkeep))+line('期末余额',money(c.closing))+
+ (projected?line('放学后领取补助',signed(projected))+line('明日可用',money(c.closing+projected)):'')+'</div>'
 }
 export function reviewBlock(history,day){
  const r=review(history,day)
@@ -90,12 +93,17 @@ export function reviewBlock(history,day){
  return '<div class="week">第 '+r.number+' 周 · '+(r.passed?'达成经营目标':'经营回顾')+
   '<small>经营净额 '+signed(r.net)+'　教学均分 '+r.quality+'</small><small>学生净增 '+(r.growth>0?'+':'')+r.growth+' 人　转学 '+r.exits+' 人</small></div>'
 }
-function ledger(s,r){
+function ledger(s,r,net){
  const hist=s.history.slice(-10)
- let html=r?statement(r):'<div class="sheet">'+line('可用余额',money(s.funds))+line('已付签约费',money(books(s).signing))+line('每日固定工资',money(payroll(s)))+'</div>'+note(s.count?'恢复教室通路或补足学位后可预估收支。':'招生后即可预估完整校日收支。')+btn('office-fee','查看招生','mini yes')
+ let projected=0
+ if(r&&s.grants){
+  const next={...s,day:s.day+1,history:[...s.history,r],count:s.count-r.leaving}
+  projected=progress(next,net).reduce((v,b)=>v+b.award,0)
+ }
+ let html=r?statement(r,projected):'<div class="sheet">'+line('可用余额',money(s.funds))+line('已付签约费',money(books(s).signing))+line('每日固定工资',money(payroll(s)))+'</div>'+note(s.count?'恢复教室通路或补足学位后可预估收支。':'招生后即可预估完整校日收支。')+btn('office-fee','查看招生','mini yes')
  html+=assetLine(s)
  html+='<small>全校实授达到一半方可领取 ¥2,400 和每人 ¥150 的拨款。建设与签约即时结算，日终只结转经营净额。</small>'
- const days=s.history.filter(d=>d.cash).length
+ const days=s.day-1
  html+='<div class="week">第 '+(1+Math.floor(days/5))+' 周 · 已结算 '+days%5+' / 5 天<small>本周目标为教学均分达到 75、经营不亏损、无人转学。</small></div>'
  if(hist.length){
   const peak=Math.max(1,...hist.map(h=>Math.abs(h.income-h.upkeep)))

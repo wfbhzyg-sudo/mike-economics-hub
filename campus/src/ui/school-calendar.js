@@ -1,3 +1,4 @@
+import {festival} from '../game/growth.js'
 import {agenda,choice,decide,plan,weather} from '../game/calendar.js'
 import {money,schoolDay,xy,property,N,rise} from '../game/architect.js'
 import {svg} from '../assets/icons.js'
@@ -12,7 +13,7 @@ export function calendarPage(s,net,locked){
  const e=agenda(s.day),today=plan(s),active=choice(s).id
  const forecast=Array.from({length:5},(_,i)=>{
   const w=weather(s.day+i)
-  return '<div><small>'+(i?'第 '+(s.day+i)+' 天':'今天')+'</small>'+icon(w)+w.name+'</div>'
+  return '<div><small>'+(i?'第 '+(s.day+i)+' 天':'今天')+'</small>'+icon(w)+w.name+(festival(s.day+i)?'<small>'+((s.day+i)%20?'文化节':'校运会')+'</small>':'')+'</div>'
  }).join('')
  let selectedReport
  const options=e.choices.map(c=>{
@@ -26,7 +27,9 @@ export function calendarPage(s,net,locked){
  const need=selectedReport?.cash.closing<0?'<small class="minus">预计余额 '+signed(selectedReport.cash.closing)+'，留意运营支出。</small>':''
  const note=locked?'仅可在筹备期间、完成当前草稿后改选。':s.count&&net.totals.class>=s.count?'点选后立即保存，开课前可改选。金额在放学时结算。':'录取学生并备齐可用学位后，各方案会显示当日预估。'
  const rain=today.rain?'室外步行耗时增加 '+Math.round(weather(s.day).slow*100)+'%，楼内和雨棚下照常通行。':''
- return '<div class="outlook">'+forecast+'</div><p>'+rain+e.story+'</p>'+options+need+
+ const next=Math.ceil(s.day/10)*10
+ const notice=next-s.day<5?'<p class="bonusline">第 '+next+' 天 · '+festival(next)+'　义卖与社团展卖收入翻倍。'+(next%20?'启用下沉广场，次日报名再加 2 人。':'全员参加体育活动，次日报名再加 3 人。')+'</p>':''
+ return '<div class="outlook">'+forecast+'</div>'+notice+'<p>'+rain+e.story+'</p>'+options+need+
   '<small>'+note+'</small><div class="line calendarfoot">'+(!locked?'<button class="mini" data-a="canopy">规划雨棚</button>':'')+(!locked&&net.totals.class?'<button class="mini" data-a="routes">查看避雨路线</button>':'')+'<button class="mini yes" data-a="close">完成</button></div>'
 }
 

@@ -29,8 +29,8 @@ export const books=s=>s.office??newOffice(s.funds)
 export const groups=s=>Math.max(1,Math.ceil(s.count/classSize))
 export const groupSize=(s,g)=>Math.min(classSize,Math.max(0,s.count-g*classSize))
 export const payroll=s=>books(s).staff.reduce((sum,id)=>sum+teacher(id).wage,0)
-const landmarkJoy={plaza:3,stage:2,pavilion:1,artbooth:1,astrobooth:1,booth:1}
-const landmarkDemand={plaza:2,stage:2,artbooth:1,astrobooth:1}
+const landmarkJoy={plaza:3,stage:2,pavilion:1,artbooth:1,astrobooth:1,booth:1,playground:2,sandbox:2,tennis:1}
+const landmarkDemand={plaza:2,stage:2,artbooth:1,astrobooth:1,playground:2,sandbox:1,tennis:2}
 export function campusPerks(s,activeKinds=null){
  const kinds=activeKinds?new Set(activeKinds):new Set((s.items||[]).map(b=>b.kind))
  let joy=0,demand=0,club=0
@@ -44,9 +44,18 @@ export function campusPerks(s,activeKinds=null){
  }
  return {joy:Math.min(6,joy),demand:Math.min(5,demand),club,kinds:built}
 }
+const decoSet=new Set(['planter','bikeshed','lampsign','deck','locker'])
+export function decoPerks(s,activeDecos=null){
+ const kinds=activeDecos?new Set(activeDecos):new Set((s.items||[]).map(b=>b.kind))
+ const built=[...kinds].filter(k=>decoSet.has(k))
+ const joy=built.length>=3?2:built.length>=1?1:0
+ const demand=built.includes('bikeshed')?1:0
+ return {joy,demand,kinds:built}
+}
 export function applications(s,fee=books(s).fee){
  const last=s.history.at(-1),quality=last?.learning??last?.quality??65
- return Math.max(1,Math.round(16+campusPerks(s).demand+(last?.event?.demand||0)+(s.joy-65)*.26+(quality-65)*.16+(600-fee)*.033))
+ const artBoost=(s.items||[]).some(b=>b.kind==='artroom')?1:0
+ return Math.max(1,Math.round(16+(s.appeal||0)+campusPerks(s).demand+decoPerks(s).demand+artBoost+(last?.event?.demand||0)+(s.joy-65)*.26+(quality-65)*.16+(600-fee)*.033))
 }
 export function openings(s,seats){
  return Math.max(0,Math.min(72-s.count,seats-s.count,applications(s)-books(s).admitted))
@@ -134,11 +143,12 @@ export function manage(s,totals,op){
  return {state:n}
 }
 
-export function financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait,totals,landmarks}){
+export function financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait,totals,landmarks,decos,spots={}}){
  const o=books(s),n=s.count,{subs,quality,taught}=table
  const priceStress=(o.fee-600)/100
  const learning=Math.round(quality*conditions.efficiency/100)
  const perks=campusPerks(s,landmarks)
+ const dperks=decoPerks(s,decos)
  // Integer contributions can be reconciled exactly, including either cap.
  const mood={
   teaching:Math.round((quality-62)/4),fee:-priceStress*2,
@@ -148,11 +158,18 @@ export function financials(s,table,{meals,slept,work,maintenance,travel,played,c
   noise:-Math.round(Math.max(0,conditions.noise-22)/14),rest:-Math.round(Math.max(0,conditions.bedNoise-30)*slept/(20*n)),
   travel:-Math.round(Math.max(0,travel-wait-22)/5),stairs:-Math.round(wait/4)
  }
- if(totals?.restroom){
-  const bonus=Math.min(3,Math.max(1,Math.round(3*Math.min(n,totals.restroom)/Math.max(1,n))))
-  mood.facility=bonus
+ if(totals?.restroom||totals?.clinic){
+  const restBonus=totals?.restroom?Math.min(3,Math.max(1,Math.round(3*Math.min(n,totals.restroom)/Math.max(1,n)))):0
+  const clinicBonus=totals?.clinic?Math.min(2,Math.max(1,Math.round(2*Math.min(n,totals.clinic)/Math.max(1,n)))):0
+  mood.facility=Math.min(4,restBonus+clinicBonus)
  }
+ if(totals?.artroom){
+  mood.arts=Math.min(3,Math.max(1,Math.round(3*Math.min(n,totals.artroom)/Math.max(1,n))))
+ }
+ if(spots.joy)mood.combo=spots.joy
+ if(spots.clock)mood.clock=spots.clock
  if(perks.joy)mood.campus=perks.joy
+ if(dperks.joy)mood.deco=dperks.joy
  if(event.rain)mood.weather=-event.wetPenalty
  if(event.joy)mood.event=event.joy
  const raw=s.joy+Object.values(mood).reduce((a,b)=>a+b,0)
@@ -160,14 +177,15 @@ export function financials(s,table,{meals,slept,work,maintenance,travel,played,c
  if(raw!==joy)mood.cap=joy-raw
  const loss=joy<35||o.fee>=800&&learning<60+(o.fee-800)/10
  const leaving=loss?Math.min(n-1,Math.ceil(n*.1)):0
- const revenue={grant:taught>=2*n?2400+n*150:0,tuition:o.fee*taught/4,boarding:slept*170,fair:work*210}
- if(perks.club)revenue.club=perks.club
+ const fairRate=((totals?.artroom?245:210)+(spots.fair||0))*(event.festival?2:1)
+ const revenue={grant:taught>=2*n?2400+n*150:0,tuition:o.fee*taught/4,boarding:slept*170,fair:work*fairRate}
+ if(perks.club)revenue.club=(perks.club+(spots.club||0))*(event.festival?2:1)
  const costs={wages:payroll(s),substitute:subs*subCost,maintenance,food:meals*75,shift:s.shift?800:0}
  if(event.income)revenue.event=event.income
  if(event.cost)costs.event=event.cost
  const sum=obj=>Object.values(obj).reduce((a,b)=>a+b,0)
  const income=sum(revenue),upkeep=sum(costs),closing=s.funds+income-upkeep
- const cash={discount:s.disposal||0,opening:o.opening,construction:o.opening-s.funds-o.signing,signing:o.signing,closing}
+ const cash={discount:s.disposal||0,opening:o.opening,bonus:s.bonus||0,construction:o.opening+(s.bonus||0)-s.funds-o.signing,signing:o.signing,closing}
  return {event,revenue,costs,cash,income,upkeep,quality,taught,subs,conditions,learning,mood,previousJoy:s.joy,joy,leaving,fee:o.fee,staff:o.staff.length,admitted:o.admitted}
 }
 

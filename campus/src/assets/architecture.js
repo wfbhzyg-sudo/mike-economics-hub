@@ -1,3 +1,7 @@
+import {addArchArcade,addClockDormer} from './facade-models.js'
+import {addBasketballCourt,addTennisCourt,addPlayground,addSandbox,addArtMusic,addClinicUnit,addSkylightWell,addBuildingGableRoof} from './assets-batch3.js'
+import {addSeasonalTree,addBenchPlanter,addBikeShed,addFenceWall,addLampSign,addRiverEdge,addIndoorLocker,addWallIvy,addSillFlowers,addTrophyCabinet,addPottedPlant,addTeacherPodium} from './assets-batch4.js'
+const treeKinds=['camphor','ginkgo','sakura','pine']
 import {addBook} from './living.js'
 import {profile} from '../game/stairs.js'
 import * as T from 'three'
@@ -20,6 +24,13 @@ export function terrain(){
   for(let [dx,dz] of dirs){
    if(dx+dz===1||!inMap(x+dx,z+dz)||river(x+dx,z+dz))
     grid.box(X+dx*1.5,.159,Z+dz*1.5,dx?.04:3,.016,dz?.04:3,0x899957)
+   if(inMap(x+dx,z+dz)&&river(x+dx,z+dz)){
+    k.at(X+dx*1.5,0,Z+dz*1.5,Math.atan2(dx,dz),()=>{
+     k.box(0,-.34,.02,3,.88,.36,stone,false,'ashlar')
+     k.box(0,-.14,.18,3,.42,.12,stoneDark)
+     k.box(0,.02,.02,3,.10,.42,cream)
+    })
+   }
    if(!inMap(x+dx,z+dz)){
     if(!(x===2&&dx===-1&&Math.abs(z-35)<=2))k.box(X+dx*1.52,.07,Z+dz*1.52,dx?.23:3,.26,dz?.23:3,0x638c46)
     if((x+z)%3===1&&Math.abs(z-35)>2)tree(k,X+dx*2.65,Z+dz*2.65,.68+noise(z,x)*.3,noise(x,z)>.48)
@@ -96,6 +107,7 @@ function exteriorWindow(k,ground,openAir,lv,u,v,j){
    k.box(0,2.52,.93,2.14,.045,.075,awningHem)
    for(const t of [-1,1])k.box(t*.96,2.7,.5,.045,.045,.76,iron,false,'base',-.22)
   }
+  if(lv<=1&&noise(u*2.3+lv*7.1,v*4.1+j*1.9)>.72)addSillFlowers(k,0,.96,.26)
  }
 }
 function exteriorTrim(k,ground,openAir,hasAbove,rightIn,rightConcave,u,v,wallColor,wallMat){
@@ -136,6 +148,8 @@ function exteriorTrim(k,ground,openAir,hasAbove,rightIn,rightConcave,u,v,wallCol
     k.box(1.5,1.92,.05,.26,3.8,.26,red,false,'brick')
     k.box(1.5,3.74,.08,.32,.14,.3,cream)
    }
+  }else if(ground&&noise(u*5.13,v*3.71)>.76){
+   addWallIvy(k,1.38,.36,.18)
   }
  }else{
   k.box(0,3.98,0,3,.26,.26,cream)
@@ -149,7 +163,7 @@ function roofParapet(k,x,z,a,ground,openAir,rightIn){
  })
 }
 function rooftopProps(roof,b,l,net){
- const exposed=cells(b).filter(i=>!net.shell[i+N])
+ const exposed=cells(b).filter(i=>!net.shell[i+N]&&!net.skylights?.has(i))
  if(!exposed.length)return
  const set=new Set(exposed)
  const isInner=i=>{const [x,z]=xy(i);return dirs.every(([dx,dz])=>inMap(x+dx,z+dz)&&set.has(index(x+dx,z+dz,l)))}
@@ -243,12 +257,15 @@ function wall(k,x,z,a,door,outer,low,j,window,opt={}){
 }
 function furniture(k,b,i){
  const [x,z]=mid(i)
- if(['library','office','science','restroom'].includes(b.kind)){
+ if(['library','office','science','restroom','artroom','clinic'].includes(b.kind)){
+  const [cx,cz]=xy(i)
   k.at(x,.07,z,b.rot?pi/2:0,()=>{
    if(b.kind==='library')addLibrarySet(k,false)
    else if(b.kind==='office')addStaffOffice(k,false)
    else if(b.kind==='science')addScienceLab(k,false)
-   else addRestroomUnit(k,false)
+   else if(b.kind==='restroom')addRestroomUnit(k,false)
+   else if(b.kind==='artroom')addArtMusic(k,false,(cx+cz)%2?'music':'art')
+   else addClinicUnit(k,false)
   })
   return
  }
@@ -357,10 +374,24 @@ function staircase(k,b){
   })
  }
 }
-export function architecture(s,net,l,exteriorOnly=false){
+export function architecture(s,net,l,exteriorOnly=false,roads=false){
  const floors=new Kit(),high=new Kit(),low=new Kit(),roof=new Kit(),stairs=new Kit()
- if(!l){
+ if(roads){
+  const decks=new Set(s.items.filter(b=>b.kind==='deck').map(b=>index(b.x,b.z)))
   const roadSet=new Set(s.roads)
+  for(let z=10;z<=44;z++)for(let x=4;x<=35;x++){
+   const i=index(x,z)
+   if(roadSet.has(i)||net.shell[i]||decks.has(i)||river(x,z)||!inMap(x,z))continue
+   for(const [dx,dz] of dirs)if(river(x+dx,z+dz)&&!roadSet.has(index(x+dx,z+dz))){
+    floors.at((x+.5+dx*.5)*3,0,(z+.5+dz*.5)*3,Math.atan2(dx,dz),()=>{
+     floors.box(0,.78,.02,2.4,.06,.06,iron)
+     for(const t of [-1.2,1.2]){
+      floors.cyl(t,.44,.02,.14,.78,.14,ink)
+      floors.ball(t,.89,.02,.16,.16,.16,cream)
+     }
+    })
+   }
+  }
   for(const i of s.roads){
    const [cx,cz]=xy(i),[x,z]=mid(i),wet=river(cx,cz)
    if(!wet){
@@ -388,13 +419,60 @@ export function architecture(s,net,l,exteriorOnly=false){
  const seen=new Set()
  for(const b of s.items.filter(a=>level(a)===l)){
   const w=b.w*3,d=b.d*3,x=b.x*3+w/2,z=b.z*3+d/2
-  if(b.kind==='tree'){tree(floors,x,z,.75);continue}
+  if(b.kind==='tree'){
+   if(exteriorOnly){tree(floors,x,z,.75);continue}
+   const tk=treeKinds[b.style??((b.x*7+b.z*13)&3)]
+   floors.at(x,-.01,z,0,()=>addSeasonalTree(floors,false,tk))
+   continue
+  }
+  if(b.kind==='planter'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addBenchPlanter(floors,true));continue}
+  if(b.kind==='bikeshed'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addBikeShed(floors,true));continue}
+  if(b.kind==='lampsign'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addLampSign(floors,true));continue}
+  if(b.kind==='deck'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addRiverEdge(floors,false,true));continue}
+  if(b.kind==='fence'){
+   for(const i of cells(b)){
+    const [cx,cz]=xy(i),[u,v]=mid(i)
+    let mask=0
+    if(cz>0&&net.fences?.has(i-W))mask|=1
+    if(cx+1<W&&net.fences?.has(i+1))mask|=2
+    if(cz+1<H&&net.fences?.has(i+W))mask|=4
+    if(cx>0&&net.fences?.has(i-1))mask|=8
+    floors.at(u,-.01,v,0,()=>addFenceWall(floors,false,mask))
+   }
+   continue
+  }
+  if(b.kind==='locker'){
+   for(const i of cells(b)){
+    const [u,v]=mid(i)
+    floors.box(u,.091,v,3,.12,3,types.locker.color,false,'stone')
+    floors.box(u,.17,v,.37,.024,.37,0x427f72,false,'base',0,pi/4)
+    floors.at(u,.07,v,(b.rot||0)*pi/2,()=>addIndoorLocker(floors,false))
+   }
+   continue
+  }
   if(b.kind==='plaza'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addSunkenPlaza(floors,false));continue}
   if(b.kind==='stage'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addFlagStage(floors,true));continue}
   if(b.kind==='pavilion'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addPavilion(floors,false));continue}
   if(b.kind==='artbooth'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addClubArt(floors,true));continue}
   if(b.kind==='astrobooth'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addClubAstro(floors,true));continue}
   if(b.kind==='booth'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addPhoneBooth(floors,true));continue}
+  if(b.kind==='court'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addBasketballCourt(floors,false));continue}
+  if(b.kind==='tennis'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addTennisCourt(floors,false));continue}
+  if(b.kind==='playground'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addPlayground(floors,false));continue}
+  if(b.kind==='sandbox'){floors.at(x,-.01,z,(b.rot||0)*pi/2,()=>addSandbox(floors,false));continue}
+  if(b.kind==='arcade'){floors.at(x,0,z,(b.rot||0)*pi/2,()=>addArchArcade(floors));continue}
+  if(b.kind==='clocktower'){
+   const host=s.items.find(a=>a.id===b.parent)
+   roof.at(x,host?.pitched?5.5:4.17,z,(b.rot||0)*pi/2,()=>addClockDormer(roof))
+   low.at(x,.23,z,(b.rot||0)*pi/2,()=>low.cyl(0,0,0,1.5,.06,1.5,0xfecb6a))
+   continue
+  }
+  if(b.kind==='skylight'){
+   const host=s.items.find(a=>a.id===b.parent)
+   floors.box(x,.155,z,2.30,.016,2.30,0xfff3c4,false,'light')
+   if(!host?.pitched)roof.at(x,4.17,z,0,()=>addSkylightWell(roof,false,false))
+   continue
+  }
   if(b.kind==='hedge'){
    for(const i of cells(b)){
     const [cx,cz]=xy(i),[u,v]=mid(i)
@@ -438,7 +516,8 @@ export function architecture(s,net,l,exteriorOnly=false){
      roof.box(u,4.1,v,3,.14,3,roofSlate,false,'roof')
     }
    }
-   rooftopProps(roof,b,l,net)
+   if(b.pitched)addBuildingGableRoof(roof,b,l,net)
+   else rooftopProps(roof,b,l,net)
   }else{
    for(const i of cells(b)){
     const [u,v]=mid(i)
@@ -460,6 +539,14 @@ export function architecture(s,net,l,exteriorOnly=false){
      for(const piece of [low,high]){
       piece.at((p.x+.5)*3+dx*1.27,0,(p.z+.5)*3+dz*1.27,p.side*pi/2,()=>{
        piece.box(0,piece===low?.32:2.16,0,2.52,piece===low?.32:1.42,.15,teal,true)
+       if(piece===high)piece.box(0,1.43,0,2.58,.08,.24,wood,true)
+      })
+     }
+     if(!layout(b).includes(p.a)){
+      floors.at((p.x+.5)*3+dx*1.27,.07,(p.z+.5)*3+dz*1.27,-p.side*pi/2,()=>{
+       addTeacherPodium(floors,0,0,.78)
+       addPottedPlant(floors,-1.08,0,.40)
+       if(b.kind==='class'&&b.w>=3)addTrophyCabinet(floors,1.02,0,.34)
       })
      }
     }
@@ -484,7 +571,7 @@ export function architecture(s,net,l,exteriorOnly=false){
     opt={lv:l,openAir,hasAbove,rightIn,rightConcave,u,v,side:j}
     // Shared boundaries are visited only once. Check both sides so the
     // lower roof does not run a parapet through the adjoining upper wall.
-    if(!hasAbove&&(openAir||!net.shell[neighbor+N]))roofParapet(roof,wx,wz,wa,l===0,openAir,rightIn)
+    if(!b.pitched&&!hasAbove&&(openAir||!net.shell[neighbor+N]))roofParapet(roof,wx,wz,wa,l===0,openAir,rightIn)
     if(l===0&&openAir)floors.at(wx,0,wz,wa,()=>floors.shade(0,.38,3.6,1.15,.046))
    }
    if(!exteriorOnly)wall(low,...args,true,i,net.windows.has(key),opt)

@@ -1,6 +1,10 @@
 // The browser must receive a real interaction before it may start the recording.
 // Keep this preference on the device, outside both school and account data.
 export function music(track){
+ if(!track.dataset.file){
+  for(const b of document.querySelectorAll('[data-music]'))b.hidden=true
+  return
+ }
  const key='nebs.music.v1'
  let allowed=true,started=false,hidden=document.hidden
  try{allowed=localStorage.getItem(key)!=='off'}catch{}

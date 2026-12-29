@@ -15,9 +15,16 @@ function page(template,css,js,filename){
   fs.copyFileSync('src/assets/audio/bwv846.mp3','dist/bwv846.mp3')
   fs.writeFileSync('dist/index.html',html.replace('@@music@@','/nebs/bwv846.mp3').replaceAll('@@campus@@','/assets/bento/campus-model.webp').replace('<script>/*JS*/</script>','<script src="/nebs/game.js"></script>'))
  }
+ if(filename==='横屏校长版'&&!process.argv.includes('--web')){
+  // Retain the local Web Audio effects in the compact edition. Only the
+  // high-fidelity piano recording is omitted. No requests in either edition.
+  const lite=html.replace('@@music@@','').replaceAll('@@campus@@',()=> 'data:image/webp;base64,'+fs.readFileSync('src/assets/ui/campus-model.webp').toString('base64')).replace('<link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script>','').replace('/*JS*/',()=>js.replaceAll('</script','<\\/script'))
+  if(Buffer.byteLength(lite)>1100000)throw Error('Compact edition exceeds 1.1 MB')
+  fs.writeFileSync('../NEBS Simulator-轻量版.html',lite)
+ }
  if(!process.argv.includes('--web'))fs.writeFileSync('../NEBS Simulator-'+filename+'.html',html.replace('@@music@@',()=> 'data:audio/mpeg;base64,'+fs.readFileSync('src/assets/audio/bwv846.mp3').toString('base64')).replaceAll('@@campus@@',()=> 'data:image/webp;base64,'+fs.readFileSync('src/assets/ui/campus-model.webp').toString('base64')).replace('<link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script>','').replace('/*JS*/',()=>js.replaceAll('</script','<\\/script')))
 }
-page('src/principal.html',styles('paper','principal','office','environment','calendar','panels','landscape','menu','showcase'),bundle('src/principal.js'),'横屏校长版')
+page('src/principal.html',styles('paper','principal','office','environment','calendar','panels','landscape','menu','showcase','growth'),bundle('src/principal.js'),'横屏校长版')
 if(process.argv.includes('--legacy')){
  page('legacy/index.html',styles('ui'),bundle('legacy/main.js'),'双院Demo')
  page('legacy/founder.html',styles('ui')+read('legacy/founder.css'),bundle('legacy/founder.js'),'固定地块旧版')

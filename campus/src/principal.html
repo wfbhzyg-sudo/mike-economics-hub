@@ -52,7 +52,8 @@
 <canvas id="weather" hidden aria-hidden="true"></canvas>
 <canvas id="heatmap" aria-hidden="true" hidden></canvas>
 <section id="heatTools" class="card" aria-label="环境热力图" hidden></section>
-<div id="notes"></div>
+<div class="card" id="toolTip" hidden></div>
+<div id="notes"></div><div id="bubbles"></div>
 <header>
 <div class="identity"><button data-a="lobby" class="card icon" title="主菜单" aria-label="主菜单"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button><button class="card" id="school" title="修改校名" aria-label="修改校名" data-a="name"><i data-i="school"></i><b id="name"></b></button></div>
 <div class="card" id="meter"><button data-a="ledger" title="财务报表"><i data-i="cash"></i><b id="funds"></b></button><button data-a="admit" title="在校学生 / 可用学位"><i data-i="person"></i><b id="count"></b></button><button data-a="mood" title="满意度明细"><i data-i="heart"></i><b id="joy"></b></button></div>
@@ -61,7 +62,9 @@
 <div class="card" id="levels" hidden></div>
 <aside class="card" id="planner" aria-label="校园规划">
  <button id="fold" aria-controls="toolset" aria-expanded="true"><span>校园规划</span><i aria-hidden="true"></i></button>
+ <button id="grant" data-a="grant" aria-expanded="true" hidden></button>
  <div id="toolset">
+  <div id="pinned" class="tools"></div>
   <nav id="categories" aria-label="工具分类"></nav>
   <div id="palette"></div>
   <div class="line" id="switch"><button data-a="reference">原图参考</button><button data-a="grid" class="on">网格</button></div>
@@ -70,6 +73,7 @@
 <div id="context" class="card"></div>
 <button id="clearView" class="card icon" aria-label="净屏浏览" title="净屏浏览 · F" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.9" aria-hidden="true"><path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/></svg></button>
 <div id="lens">
+<button data-a="album" class="card icon" title="校园微景与荣誉">微景</button>
 <button data-a="heat" class="card icon" title="环境热力图">环境</button>
 <button data-a="home" class="card icon" data-i="house" title="全校 H"></button>
 <button data-a="flat" class="card icon" data-i="layers" title="正俯视"></button>
@@ -77,6 +81,8 @@
 <button data-a="in" class="card icon" title="放大">＋</button>
 <button data-a="out" class="card icon" title="缩小">−</button>
 <button data-a="roof" class="card icon" title="剖视或屋顶">屋顶</button>
+<button id="sound" class="card icon" aria-label="音效">声</button>
+<button data-a="photo" class="card icon" title="拍摄明信片" data-i="camera"></button>
 <button data-a="tags" class="card icon" title="房间名称" data-i="tag"></button>
 </div>
 <div id="flash" class="card" role="status" hidden></div>

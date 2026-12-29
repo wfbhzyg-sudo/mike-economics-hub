@@ -86,3 +86,42 @@ export function modelCampus(){
  s.used=inventory(s)
  return s
 }
+
+// Temporary playable campus. Keep the real campus and the stairs lesson intact.
+export function showcaseExample(){
+ let s=modelCampus()
+ const apply=op=>{
+  const r=edit(s,op)
+  if(!r.state)throw Error(r.error+' '+JSON.stringify(op))
+  s=r.state
+ }
+ function place(kind,x,z,w=1,d=1,level=0,other={}){
+  apply({type:'add',box:{kind,x,z,w,d,level,...other}})
+ }
+ function replace(b,kind,w=b.w,d=b.d){
+  apply({type:'remove',id:b.id});place(kind,b.x,b.z,w,d,b.level)
+ }
+ for(const b of s.items.filter(b=>b.court))replace(b,b.x===36?'court':'tennis',4,6)
+ replace(s.items.find(b=>b.kind==='office'&&b.x===6&&b.level===0),'artroom')
+ replace(s.items.find(b=>b.kind==='class'&&b.x===12&&b.z===25&&b.level===1),'clinic')
+ replace(s.items.find(b=>b.kind==='science'&&b.x===6&&b.level===1),'artroom')
+ for(const b of s.items.filter(b=>b.kind==='shell'&&b.level===2&&b.x===3))apply({type:'update',id:b.id,box:{pitched:true}})
+ place('clocktower',9,25,2,1,1)
+ place('skylight',7,26,1,1,1)
+ place('locker',9,2);place('nook',10,2)
+ for(const b of s.items.filter(b=>b.kind==='tree'&&[6,7,13].includes(b.x)&&b.z===7))apply({type:'remove',id:b.id})
+ place('tree',8,6);place('playground',6,7,3,3);place('sandbox',11,7,3,3)
+ place('artbooth',19,13,2,1);place('astrobooth',21,13,2,1)
+ place('bikeshed',6,34,2);place('lampsign',8,34)
+ for(let x=11;x<=15;x++)place('tree',x,34,1,1,0,{style:2})
+ for(let x=18;x<=19;x++)place('tree',x,17,1,1,0,{style:1})
+ place('tree',15,21);place('hedge',24,28,5)
+ place('fence',37,16,3)
+ for(let x=12;x<=16;x++)place('arcade',x,5)
+ apply({type:'road',a:[32,18],b:[35,18]})
+ place('deck',31,18,1,1,0,{rot:1});place('planter',30,18)
+ for(const [u,v,side] of [[6,17,2],[6,6,3],[7,6,1]])apply({type:'opening',id:s.items[0].id,segment:{u,v,side},mode:'door'})
+ s.name='双院 · 樱溪学园'
+ s.funds=120000;s.office.opening=s.funds;s.used=inventory(s)
+ return s
+}

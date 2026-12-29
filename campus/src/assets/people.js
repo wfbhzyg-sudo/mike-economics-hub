@@ -134,7 +134,10 @@ export function crowd(scene){
    stand.scale.setScalar(scale);stand.updateMatrix()
    let swing=a.walking?Math.sin(a.walk)*.53:0
    for(const p of shapes){
-    if(p.mesh===umbrella&&!rain)continue
+    if(p.mesh===umbrella){
+     if(!rain)continue
+     if(visitors&&!a.umbrella){umbrella.setMatrixAt(i,tmp.makeScale(0,0,0));continue}
+    }
     // Retain a pupil's appearance as classmates enter buildings.
     if(visitors&&p.palette){
      const dst=p.mesh.instanceColor.array,src=p.palette,j=a.i*3

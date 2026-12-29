@@ -1,3 +1,5 @@
+import {clubs} from './students.js'
+import {scenery,festival} from './growth.js'
 import {plan,outcome} from './calendar.js'
 import {environment,experience} from './environment.js'
 import {newOffice,books,timetable,subjects,financials,classSize,periods,manage} from './management.js'
@@ -20,6 +22,11 @@ export const types={
  office:{label:'教研室',min:[2,2],rate:160,color:0xe8d8b8,unit:'教研位',seat:'办公桌',gain:1},
  science:{label:'实验室',min:[2,2],rate:175,color:0xdce4e6,unit:'实验位',seat:'实验台',gain:2},
  restroom:{label:'卫生间',min:[2,2],rate:135,color:0xdfebe9,unit:'厕位',seat:'隔间组',gain:2},
+ artroom:{label:'艺音室',min:[2,2],rate:165,color:0xecd9bb,unit:'艺音位',seat:'艺音组',gain:2},
+ clinic:{label:'校医室',min:[2,2],rate:165,color:0xe6f2ef,unit:'医护位',seat:'护理床',gain:2},
+ clocktower:{label:'钟楼',min:[2,1],size:[2,1],rate:860,color:0xc37456,turn:true},
+ arcade:{label:'红砖拱廊',min:[1,1],size:[1,1],rate:240,color:0xc2734a,turn:true},
+ skylight:{label:'采光窗',min:[1,1],size:[1,1],rate:220,color:0x76adc4},
  nook:{label:'休憩角',min:[1,1],rate:160,color:0x91c8b3},
  hedge:{label:'绿篱',min:[1,1],rate:130,color:0x4b8948},
  plaza:{label:'下沉广场',min:[3,3],size:[3,3],rate:165,color:0xebd6b4},
@@ -28,10 +35,23 @@ export const types={
  artbooth:{label:'美术摊',min:[2,1],size:[2,1],rate:170,color:0xe56a49,turn:true},
  astrobooth:{label:'天文摊',min:[2,1],size:[2,1],rate:170,color:0x357ca8,turn:true},
  booth:{label:'电话亭',min:[1,1],size:[1,1],rate:180,color:0x1a88ad,turn:true},
+ court:{label:'篮球场',min:[4,6],size:[4,6],rate:115,color:0xd86b49,unit:'运动名额',turn:true},
+ tennis:{label:'网球场',min:[4,6],size:[4,6],rate:125,color:0x4d9b6a,unit:'运动名额',turn:true},
+ playground:{label:'滑梯院',min:[3,3],size:[3,3],rate:165,color:0x63b1bf},
+ sandbox:{label:'沙池院',min:[3,3],size:[3,3],rate:155,color:0xf4db9c},
+ planter:{label:'花箱椅',min:[1,1],size:[1,1],rate:115,color:0xebd6b4,turn:true},
+ bikeshed:{label:'车棚',min:[2,1],size:[2,1],rate:155,color:0x246b55,turn:true},
+ fence:{label:'围墙',min:[1,1],rate:95,color:0xc1593f},
+ lampsign:{label:'灯牌组',min:[1,1],size:[1,1],rate:110,color:0xffe296,turn:true},
+ deck:{label:'亲水台',min:[1,1],size:[1,1],rate:145,color:0xd9a164,turn:true},
+ locker:{label:'储物柜',min:[1,1],size:[1,1],rate:150,color:0x91c8b3,turn:true},
  field:{label:'操场',min:[4,4],rate:85,color:0x72be91,unit:'运动名额'},
  road:{label:'道路',rate:45},tree:{label:'景观树',min:[1,1],rate:120}
 }
-export const landmarkKinds=['plaza','stage','pavilion','artbooth','astrobooth','booth']
+export const sportsKinds=['field','court','tennis']
+export const roofFixture=k=>k==='skylight'||k==='clocktower'
+export const landmarkKinds=['plaza','stage','pavilion','artbooth','astrobooth','booth','playground','sandbox','tennis']
+export const decoKinds=['planter','bikeshed','lampsign','deck','locker']
 export const fixedFootprint=(kind,rot=0)=>{
  const s=types[kind]?.size
  return s?((rot||0)%2?[s[1],s[0]]:[s[0],s[1]]):null
@@ -58,12 +78,12 @@ export const level=b=>b?.level||0,story=i=>Math.floor(i/N)
 export const rise=4.2
 export const top=s=>Math.max(0,...s.items.map(level))
 export const spans=(b,l)=>level(b)===l||b.kind==='stair'&&level(b)+1===l
-export const interior=b=>room(b.kind)||b.kind==='hall'||b.kind==='stair'||b.kind==='nook'
+export const interior=b=>room(b.kind)||b.kind==='hall'||b.kind==='stair'||b.kind==='nook'||b.kind==='locker'
 export const tiles=r=>r.tiles||Array.from({length:r.w*r.d},(_,k)=>k%r.w+W*Math.floor(k/r.w))
 export const area=b=>b.tiles?.length??b.w*b.d
 export const inside=(r,x,z)=>x>=r.x&&z>=r.z&&x<r.x+r.w&&z<r.z+r.d&&(!r.tiles||r.tiles.includes(index(x-r.x,z-r.z)))
 export const cells=(r,l=level(r))=>tiles(r).map(i=>index(r.x,r.z,l)+i)
-export const hit=(s,x,z,l=0)=>s.items.filter(b=>spans(b,l)&&inside(b,x,z)).sort((a,b)=>Number(interior(b))-Number(interior(a)))[0]
+export const hit=(s,x,z,l=0)=>s.items.filter(b=>spans(b,l)&&inside(b,x,z)).sort((a,b)=>(roofFixture(b.kind)?2:interior(b)?1:0)-(roofFixture(a.kind)?2:interior(a)?1:0))[0]
 export function stairsAt(...args){
  const {outline,...b}=stairBox(...args)
  const pts=outline.map(([x,z])=>[x+b.x,z+b.z])
@@ -103,6 +123,8 @@ export function layout(b){
 }
 export function capacity(b){
  if(b.kind==='field')return Math.floor(b.w*b.d*.75)
+ if(b.kind==='court')return 16
+ if(b.kind==='tennis')return 12
  return layout(b).length*(types[b.kind].gain||0)
 }
 export const price=b=>area(b)*types[b.kind].rate+layout(b).length*70+(b.counter?counterPrice:0)
@@ -127,6 +149,7 @@ function validate(n,b,prior,op){
  const want=fixedFootprint(b.kind,b.rot)
  if(want){if(b.w!==want[0]||b.d!==want[1])return t.label+'固定占地 '+want[0]+' × '+want[1]+' 格'}
  else if(!t?.min||b.w<t.min[0]||b.d<t.min[1])return '最小尺寸 '+t.min.join(' × ')+' 格'
+ if(b.kind==='shell'&&l&&n.items.some(a=>level(a)===l-1&&roofFixture(a.kind)&&touches(a,b)))return '请先移除下层此处的采光窗或钟楼'
  if(b.kind==='tree'&&(b.w!==1||b.d!==1))return '每棵树占一格'
  if(b.kind==='nook'&&(b.w!==1||b.d!==1))return '每处休憩角占一格'
  if(b.kind==='cafe'&&b.counter&&!counterSlot(b))b.counter=false
@@ -136,7 +159,13 @@ function validate(n,b,prior,op){
  }
  if(b.x<0||b.z<0||b.x+b.w>W||b.z+b.d>H)return '请在校园范围内规划'
  if(b.tiles&&!connected(b))return t.label+'必须通过格边相连'
- if(interior(b)){
+ if(roofFixture(b.kind)){
+  const block=n.items.find(a=>a.kind==='shell'&&level(a)===l&&contains(a,b))
+  if(!block)return t.label+'需装在顶层楼体内'
+  const upper=above(n,block)
+  if(upper&&touches(upper,b))return '上方已有楼层，请改放在顶层屋面'
+  b.parent=block.id
+ }else if(interior(b)){
   const block=n.items.find(a=>a.kind==='shell'&&level(a)===l&&contains(a,b))
   if(!block)return '请完整画在同层楼体内'
   b.parent=block.id
@@ -150,6 +179,7 @@ function validate(n,b,prior,op){
   const base=n.items.find(a=>a.kind==='shell'&&level(a)===l-1&&contains(a,b))
   if(!base||base.id!==(b.below??base.id))return '本层不能超出下层轮廓'
   if(n.items.some(a=>a.below===base.id&&a.id!==b.id))return '请选中已有楼层修改轮廓'
+  if(n.items.some(a=>a.parent===base.id&&roofFixture(a.kind)&&touches(a,b)))return '请先移除下层此处的采光窗'
   b.below=base.id
  }else{
   for(const i of cells(b)){
@@ -161,7 +191,7 @@ function validate(n,b,prior,op){
   }
  }
  for(const a of n.items){
-  if(a.id===b.id||interior(a)!==interior(b)||!(spans(a,l)||spans(b,level(a))))continue
+  if(a.id===b.id||roofFixture(a.kind)!==roofFixture(b.kind)||interior(a)!==interior(b)||!(spans(a,l)||spans(b,level(a))))continue
   if(touches(a,b))return '与'+types[a.kind].label+'重叠'
  }
  if(shell&&prior){
@@ -331,16 +361,22 @@ export function network(s){
   const [x,z]=xy(i)
   weight[i]=!inMap(x,z)?0:roads.has(i)?.55:river(x,z)?0:1.28
  }
- const flights=new Map(),stairs=[],voids=new Set(),halls=new Set(),hedges=new Set(),nooks=new Set(),pavilions=new Set()
- const solid=new Set(['tree','hedge','stage','artbooth','astrobooth','booth'])
- for(const b of s.items)for(const i of cells(b)){
-  if(b.kind==='shell')shell[i]=b.id
-  if(room(b.kind))rooms[i]=b.id
-  if(b.kind==='hall')halls.add(i)
-  if(b.kind==='nook'){halls.add(i);nooks.add(i)}
-  if(b.kind==='hedge')hedges.add(i)
-  if(b.kind==='pavilion'){pavilions.add(i);nooks.add(i)}
-  weight[i]=solid.has(b.kind)?0:b.kind==='field'?1:b.kind==='plaza'?.70:b.kind==='pavilion'?.65:.85
+ const flights=new Map(),stairs=[],voids=new Set(),halls=new Set(),hedges=new Set(),fences=new Set(),nooks=new Set(),lockers=new Set(),pavilions=new Set(),skylights=new Set()
+ const solid=new Set(['tree','hedge','fence','stage','artbooth','astrobooth','booth','bikeshed'])
+ for(const b of s.items){
+  if(roofFixture(b.kind)){if(b.kind==='skylight')for(const i of cells(b))skylights.add(i);continue}
+  for(const i of cells(b)){
+   if(b.kind==='shell')shell[i]=b.id
+   if(room(b.kind))rooms[i]=b.id
+   if(b.kind==='hall')halls.add(i)
+   if(b.kind==='nook'){halls.add(i);nooks.add(i)}
+   if(b.kind==='locker'){halls.add(i);lockers.add(i)}
+   if(b.kind==='hedge')hedges.add(i)
+   if(b.kind==='fence')fences.add(i)
+   if(b.kind==='arcade'){pavilions.add(i);halls.add(i)}
+   if(b.kind==='pavilion'){pavilions.add(i);nooks.add(i)}
+   weight[i]=solid.has(b.kind)?0:sportsKinds.includes(b.kind)?1:b.kind==='plaza'?.70:b.kind==='pavilion'?.65:b.kind==='playground'||b.kind==='deck'?.72:b.kind==='sandbox'?.75:b.kind==='planter'?.78:b.kind==='lampsign'?.82:.85
+  }
  }
  for(const i of halls)weight[i]=.55
  for(const b of s.items.filter(b=>b.kind==='stair')){
@@ -432,24 +468,35 @@ export function network(s){
   for(let i=to;i!==-1;i=prev[i])out.push(i)
   return out.reverse()
  }
- const totals={class:0,cafe:0,dorm:0,lab:0,field:0,library:0,office:0,science:0,restroom:0},facilities=[],blocked=[],landmarks=new Set()
+ const totals={class:0,cafe:0,dorm:0,lab:0,field:0,library:0,office:0,science:0,restroom:0,artroom:0,clinic:0},facilities=[],blocked=[],landmarks=new Set(),decos=new Set()
+ const walkableLandmark=new Set(['plaza','pavilion','playground','sandbox','tennis'])
  for(const b of s.items){
+  if(decoKinds.includes(b.kind)){
+   const ok=b.kind==='bikeshed'
+    ?boundary(b).some(p=>p.b>=0&&isFinite(reachable[p.b]))
+    :cells(b).some(i=>isFinite(reachable[i]))
+   if(ok)decos.add(b.kind)
+   continue
+  }
   if(landmarkKinds.includes(b.kind)){
-   const ok=b.kind==='plaza'||b.kind==='pavilion'
+   const ok=walkableLandmark.has(b.kind)
     ?cells(b).some(i=>isFinite(reachable[i]))
     :boundary(b).some(p=>p.b>=0&&isFinite(reachable[p.b]))
    if(ok)landmarks.add(b.kind)
-   else blocked.push(b.id)
-   continue
+   else if(!sportsKinds.includes(b.kind))blocked.push(b.id)
+   if(!sportsKinds.includes(b.kind))continue
   }
-  if(!(b.kind in totals))continue
-  const targets=(b.kind==='field'?cells(b):layout(b)).filter(i=>isFinite(reachable[i]))
+  const bucket=sportsKinds.includes(b.kind)?'field':b.kind
+  if(!(bucket in totals))continue
+  const targets=(sportsKinds.includes(b.kind)?cells(b):layout(b)).filter(i=>isFinite(reachable[i]))
   if(!targets.length){blocked.push(b.id);continue}
   const cap=capacity(b)
-  totals[b.kind]+=cap
+  totals[bucket]+=cap
   facilities.push({...b,cap,targets})
  }
- return {slow,covered,hedges,nooks,landmarks,windows,stairs,flights,voids,duration,adjacency,weight,route,distances,rooms,shell,doors,entries,totals,facilities,blocked,reachable}
+ const net={slow,covered,hedges,fences,nooks,lockers,skylights,landmarks,decos,windows,stairs,flights,voids,duration,adjacency,weight,route,distances,rooms,shell,doors,entries,totals,facilities,blocked,reachable}
+ net.spots=scenery(s,net)
+ return net
 }
 // Reserve each direction by arrival order. Spread a delay over the approach
 // so pupils keep their spacing instead of occupying one point at the landing.
@@ -487,7 +534,7 @@ export function schoolDay(s,net){
  if(net.slow!==today.slow)net=network(s)
  if(!n||net.totals.class<n)return null
  function assign(kind,sources,allowed=null){
-  const pool=net.facilities.filter(b=>b.kind===kind).map(b=>({...b,used:0}))
+  const pool=net.facilities.filter(b=>kind==='field'?sportsKinds.includes(b.kind):b.kind===kind).map(b=>({...b,used:0}))
   return sources.map((src,i)=>{
    if(allowed&&!allowed(i))return null
    let best=null,cost=Infinity
@@ -536,6 +583,11 @@ export function schoolDay(s,net){
    stopsByStage.push(desk.map((d,i)=>food[i]?.i??d))
   }
  }
+ const activity=clubs(s,net,stopsByStage.at(-1))
+ if(activity){
+  stopsByStage.push(activity.destinations)
+  sessions.splice(-1,0,{time:'16:50',title:festival(s.day)||'课后社团',tracks:[],names:activity.names,end:0})
+ }
  stopsByStage.push(sleep.map(r=>r?.i??gate))
  let steps=0,climbs=0,legs=0,totalTravel=0,uncovered=0,sheltered=0
  const line=[]
@@ -579,14 +631,18 @@ export function schoolDay(s,net){
   if(served<=deadline)meals++
  }
  sessions[1].end=Math.max(sessions[1].end,Math.min(deadline,Math.max(0,...windows.values())))
- for(const stage of sessions)stage.end+=1.6
+ for(const stage of sessions)stage.end+=stage.names?3:1.6
  const played=sport.size,work=workshop.size,slept=sleep.filter(Boolean).length
  const distance=Math.round(steps*3/n),travel=totalTravel/n
  const maintenance=Math.round((s.items.reduce((a,b)=>a+price(b),0)*.017+s.roads.length*4+(s.covers?.length||0)*2)/10)*10
  const env=environment(s,net,sessions)
  const event=outcome(s,work,uncovered,sheltered)
+ if(festival(s.day)){
+  event.festival=festival(s.day)
+  event.demand+=Math.max(0,event.demand)+(s.day%20?(net.landmarks.has('plaza')?2:0):(played===n?3:0))
+ }
  const conditions=experience(env,sessions,sleep,event.focus,net)
- const accounts=financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait:delay/n,totals:net.totals,landmarks:net.landmarks})
+ const accounts=financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait:delay/n,totals:net.totals,landmarks:net.landmarks,decos:net.decos,spots:net.spots})
  const win=n>=36&&meals===n&&played===n&&slept===n&&accounts.joy>=80
  return {env,sessions,beds:sleep,report:{day:s.day,n,meals,played,slept,work,distance,climbs,walk:Math.round((totalTravel-delay)/n*10)/10,wait:Math.round(delay/n*10)/10,legs,...accounts,travel:Math.round(travel),win}}
 }
@@ -594,7 +650,7 @@ export function settle(s,day){
  const r=day.report
  if(r.day!==s.day)return
  s.funds+=r.income-r.upkeep;s.joy=r.joy;s.history.push(r);s.day++
- s.used=inventory(s);s.disposal=0;delete s.decision
+ s.used=inventory(s);s.disposal=0;delete s.decision;delete s.bonus
  s.count-=r.leaving||0
  s.office={...books(s),opening:s.funds,admitted:0,signing:0}
  for(const key of Object.keys(s.office.plans))if(+key>=Math.ceil(s.count/classSize))delete s.office.plans[key]

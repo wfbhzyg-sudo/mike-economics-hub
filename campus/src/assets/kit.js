@@ -98,3 +98,6 @@ export function release(group){
  group.removeFromParent()
  group.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isLineSegments)o.geometry.dispose()})
 }
+export function setLampGlow(t){
+ materials.light.color.setRGB(.91+1.6*t,.91+.44*t,1.06-.48*t)
+}
