@@ -13,7 +13,7 @@ for(let [i,a] of list.entries()){
 html+='<script>document.querySelectorAll("button").forEach(b=>b.onclick=async()=>{let s=b.parentNode,p=s.querySelector("pre");try{await navigator.clipboard.writeText(p.textContent);b.textContent="已复制"}catch{ s.querySelector("details").open=true;let r=document.createRange();r.selectNodeContents(p);let t=getSelection();t.removeAllRanges();t.addRange(r);b.textContent=document.execCommand("copy")?"已复制":"请手动复制选区"}setTimeout(()=>b.textContent="复制完整提示词",2200)})</script></html>'
 fs.writeFileSync('../'+filename+'.html',html)
 }
-const brief=`你是《铃响之前》校园模拟经营游戏的三维美术。只制作本单列出的一个原创资产或一组变体。参考本次 Demo 截图的模型比例与结构。目标是适合 Three.js 正交俯视的手绘微缩建筑，哑光低多边形、清楚剪影、暖褐细边、浅色高光。阳光在左上方，实机控制光照、投影和轮廓，不把高光、阴影或描线烘进贴图。红砖 #C75D42、浅石 #FFEDCD、深灰屋顶 #50526A、墨绿 #247358、蜂蜜黄 #FFC541、制服 #243458。远景仍需读得清，不做写实高频材质。避免品牌、校徽、可读文字、真实学生肖像、其他游戏的模型或图标。
+const brief=`你是《NEBS Simulator》校园模拟经营游戏的三维美术。只制作本单列出的一个原创资产或一组变体。参考本次 Demo 截图的模型比例与结构。目标是适合 Three.js 正交俯视的手绘微缩建筑，哑光低多边形、清楚剪影、暖褐细边、浅色高光。阳光在左上方，实机控制光照、投影和轮廓，不把高光、阴影或描线烘进贴图。红砖 #C75D42、浅石 #FFEDCD、深灰屋顶 #50526A、墨绿 #247358、蜂蜜黄 #FFC541、制服 #243458。远景仍需读得清，不做写实高频材质。避免品牌、校徽、可读文字、真实学生肖像、其他游戏的模型或图标。
 场景单位米，Y 朝上，正面 +Z，物件原点在底面中心，变换归一。尺寸一律宽 × 深 × 高。对齐 2 m 放置格，内部细节可以小于一格。碰撞和导航由程序负责。材质尽量 1–2 种，优先顶点色或共享 1024² 图集。每件按任务 ID 命名。
 若支持三维交付，请输出可编辑源文件、独立 GLB 2.0、正交预览图和含尺寸、三角面数、材质、挂点、动画与授权来源的清单。若只能生成图片，请交一张无透视的正面、背面、右侧、顶部四视图设计板，浅暖灰纯底，四视图严格一致，另附一张俯角 42° 的三分之四预览。不要声称图片是可导入的模型。`
 const list=[

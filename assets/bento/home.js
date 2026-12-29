@@ -1,5 +1,5 @@
 import { observeLesson, classroomCodeButton } from '/assets/live/entry.js?v=bento51';
-import { btn, art, icon, book, quest, library, nebs, welcome } from './illustrations.js?v=52';
+import { btn, art, icon, book, quest, library, nebs, activities, welcome } from './illustrations.js?v=53';
 
 const $ = (s) => document.querySelector(s);
 const grid = $('.grid'),
@@ -70,11 +70,6 @@ function header() {
     '<div class="welcome">' +
     (teacher ? '教师' : '学生') +
     '</div><div class="actions">' +
-    (session.user.role === 'student'
-      ? btn('court',
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 13 7 7M8 3l8 8m-12-4 8 8M5 8l4-4m2 10 4-4M3 21h10M8 3l2-2 8 8-2 2M4 7l-2 2 8 8 2-2"/></svg>' +
-          '<span><span class="court-name">NEBS </span>小法庭</span>', 'pill court', 'aria-label="NEBS 小法庭"')
-      : '') +
     (session.platformManager ? btn('manage', icon('settings') + '平台管理', 'pill manage') : '') +
     btn(
       'mike',
@@ -424,7 +419,10 @@ async function refresh() {
       routes.set('work', '/teacher/');
       routes.set('correction', '/teacher/#corrections/todo');
     }
-    if (initial) header();
+    if (initial) {
+      header();
+      grid.classList.toggle('with-court', session.user.role === 'student');
+    }
     const catalog = window
       .readClassroomApps({ signal: AbortSignal.timeout(9000), strict: true })
       .catch(() => null);
@@ -435,7 +433,8 @@ async function refresh() {
     if (!grid.querySelector('.live')) {
       grid.innerHTML =
         hero(undefined) +
-        '<section class="tile live idle" aria-label="实时课堂"><div class="blackboard"><h2>正在同步课堂…</h2></div></section>';
+        '<section class="tile live idle" aria-label="实时课堂"><div class="blackboard"><h2>正在同步课堂…</h2></div></section>' +
+        activities(session.user.role);
       listen();
     }
     function preserveFocus(change) {
@@ -451,7 +450,7 @@ async function refresh() {
         if (courseHTML === html) return;
         if (panel.open && opener?.dataset.act === 'courses') panel.close();
         preserveFocus(() => {
-          grid.querySelectorAll(':scope > :not(.hero,.live)').forEach((el) => el.remove());
+          grid.querySelectorAll(':scope > :not(.hero,.live,.activities)').forEach((el) => el.remove());
           grid.insertAdjacentHTML('beforeend', html);
         });
         courseHTML = html;

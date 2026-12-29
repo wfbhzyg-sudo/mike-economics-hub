@@ -1,6 +1,6 @@
-# 铃响之前 · NEBS 校长模式
+# NEBS Simulator · 校长模式
 
-学生以校长身份从空地规划学校，在 3 米网格绘制楼层和房间，管理师资、课程和收支。 [在线入口](https://econbymike.com/campus/) 复用一页通的登录会话。主菜单可进入 13 步独立练习，或只读参观新纪元校园。示范校按校区平面图与照片简化，室内布置和经营数据为游戏设定。
+学生以校长身份从空地规划学校，在 3 米网格绘制楼层和房间，管理师资、课程和收支。 登录一页通后，学生和教师都可从首页顶部点击「NEBS Simulator」。在学生作业页和教师工作台，也可从账户菜单打开游戏。[在线入口](https://econbymike.com/campus/) 复用一页通的登录会话。主菜单可进入 13 步独立练习，或只读参观新纪元校园。示范校按校区平面图与照片简化，室内布置和经营数据为游戏设定。
 
 ## 运行和验证
 
@@ -13,7 +13,7 @@ npm test
 npm run check
 ```
 
-- 双击上一级的「铃响之前-横屏校长版.html」即可离线建校。旧版离线存档沿用 nebs.principal.v1，浏览器会按文件路径或来源隔离存储。在线学校单独保存，不能将本机存档直接导入排行榜。
+- 双击上一级的「NEBS Simulator-横屏校长版.html」即可离线建校。旧版离线存档沿用 nebs.principal.v1，浏览器会按文件路径或来源隔离存储。在线学校单独保存，不能将本机存档直接导入排行榜。
 - npm run web 只构建线上 dist。由 Portal 同源提供，普通静态服务器缺少登录与存档接口。npm run build -- --legacy 可同时重建早期双院和固定地块版。
 - npm test 执行规则与服务端用例。集成用例需要完全独立的临时 PostgreSQL，端口 57953，Unix 套接字目录通过 NEBS_TEST_SOCKET 传递，须匹配 /tmp/nebsdb.*。缺少时自动跳过数据库用例。禁止在正式数据库执行测试。
 - 浏览器用例需要本机 Chrome 和可解析的 Playwright。未安装时可用 npm install --no-save --package-lock=false playwright。可选安装 WebKit 并用 npm run check -- --webkit 验证。tests/browser 中七组 *-check.cjs 回归可加 --touch，facade-check 同时需要两份旧版构建。截图在 checks。

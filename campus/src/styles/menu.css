@@ -1,11 +1,11 @@
 body[data-mode=menu]>:not(#menu,#view,#dialog,#rotate,#syncState){display:none}
 #menu{position:fixed;z-index:6;inset:0;overflow:hidden;display:flex;align-items:center;color:#163f38;background:radial-gradient(ellipse at 66% 41%,transparent 36%,#3d71682a)}
 #menu:before{content:'';position:absolute;inset:0 62% 0 0;background:radial-gradient(#ad814224 .8px,transparent .9px) 0 0/6px 6px,#fcf4df;clip-path:polygon(0 0,99% 0,86% 100%,0 100%)}
-.folio{position:relative;margin-left:max(5.1vw,env(safe-area-inset-left));width:26vw;display:grid;justify-items:start;gap:3.1vh}
+.folio{position:relative;margin-left:max(5.1vw,env(safe-area-inset-left));width:26vw;display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:3.1vh}
 .imprint{display:flex;gap:10px;align-items:center;font:800 clamp(11px,1.2vw,18px) system-ui;letter-spacing:.15em}
 .imprint svg{width:clamp(33px,4vw,75px);height:auto;filter:drop-shadow(0 2px 0 #ba866d55)}
-h1{white-space:nowrap;font:900 5.7vw/1.17 'Songti SC','STSong',serif;letter-spacing:.02em;margin:0;text-shadow:0 3px #e6c79f}
-h1 span{color:#d3603f;font-size:.64em}
+h1{white-space:nowrap;font:900 3.14vw/1.16 Georgia,'Times New Roman',serif;letter-spacing:-.045em;margin:0;text-shadow:0 3px #e6c79f}
+h1 span{color:#ab452c;font-style:italic;letter-spacing:-.035em}
 #resume{font-size:clamp(12px,1.18vw,17px);color:#635f4f;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 .choices{display:grid;gap:1.1vh;width:100%}
 .choices button,.next{display:flex;align-items:center;justify-content:space-between;font-size:clamp(14px,1.42vw,23px);border-radius:11px;min-height:clamp(41px,6.6vh,77px);padding:0 1.18em;border:1px solid #33584342;background:#fffdfa99}
@@ -39,7 +39,7 @@ h1 span{color:#d3603f;font-size:.64em}
 @media(max-height:540px),(max-width:849px){
  .folio{gap:2.4vh;margin-left:max(4vw,env(safe-area-inset-left));width:27vw}
  .imprint svg{width:29px}.imprint{font-size:11px;gap:5px}
- h1{font-size:min(5.8vw,12vh)}
+ h1{font-size:min(3.27vw,8.8vh)}
  .choices{gap:1vh}.choices button{min-height:clamp(32px,10.5vh,47px);border-radius:7px;font-size:13px}
  #portal,#resume{font-size:11px}
  .mapkey{font-size:10px;right:max(10px,env(safe-area-inset-right));padding:6px 10px}
