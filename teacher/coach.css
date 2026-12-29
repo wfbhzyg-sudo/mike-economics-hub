@@ -111,3 +111,5 @@
  .ca-dialog .ca-reportbar small{font-size:11px}
  .ca-dialog .ca-actions{flex-direction:column-reverse;gap:1px}
 }
+.ca-dialog :is(.ca-picker,.ca-reportbar) select{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ca-person [data-ca=source]{margin-inline-start:6px;text-decoration:underline;text-underline-offset:3px}
