@@ -5,7 +5,7 @@ const label=b=>types[b.kind].label
 const ratio=value=>value+'%'
 const metric=(env,i,key)=>key==='efficiency'?ratio(env[key][i]):key==='flow'?env[key][i]+' 人':env[key][i]
 const signed=n=>n>0?'+'+n:String(n)
-const teaching=b=>['class','lab','library','science'].includes(b?.kind)
+const teaching=b=>['class','lab','library','science','artroom'].includes(b?.kind)
 const suggestion=(k,d)=>{
  if(k==='flow')return '按 2 秒内经过同一格的最多人数统计，可增开门或错峰排课。'
  if(k==='light'||k==='efficiency'&&d.light<50)return d.outer?'靠窗安排课桌，或减少窗外遮挡。':'试试沿外墙布置房间，或朝有外窗的走廊开内窗。'
@@ -96,8 +96,11 @@ export function moodSheet(r){
   travel:['步行疲劳',r.walk+' 秒'],stairs:['楼梯等候',r.wait+' 秒'],
   teaching:['教学质量',r.quality+' 分'],fee:['每日学费','¥'+r.fee],
   lunch:['热餐',r.meals+'/'+r.n],sport:['体育',r.played+'/'+r.n],craft:['工坊',r.work+'/'+r.n],boarding:['住宿',r.slept+'/'+r.n],
-  facility:['卫生与配套','已达标'],
+  facility:['卫生与校医','健康保障'],
+  combo:['校园微景','相邻设施'],clock:['钟楼','校史地标'],
+  arts:['艺音氛围','美术与音乐'],
   campus:['校园地标与社团','庭院氛围'],
+  deco:['生活小品与整洁','校园细节'],
   cap:['分数边界','0 – 100']
  }
  const line=Object.entries(rows).filter(([k])=>k in r.mood).map(([k,[name,v]])=>{

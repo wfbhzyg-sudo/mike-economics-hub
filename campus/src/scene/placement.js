@@ -36,5 +36,5 @@ export function placement(scene){
   if(now-start>630)points=[]
   return true
  }
- return {trigger,frame}
+ return {sparks,trigger,frame}
 }

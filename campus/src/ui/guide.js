@@ -63,9 +63,9 @@ export function lessonCard({id,s,net,tool,draft,focus,paused,layer,folded,basic}
    note=draw[id]
    if(id==='road'&&s.roads.length)note='还没连通。检查校门和楼门外是否少了一格路，也可以继续分段铺。'
   }else{
-   target=folded?'#fold':!basic?'[data-group="0"]':'#palette [data-a=tool-'+id+']'
+   target=folded?'#fold':!basic?'[data-group="'+({class:1,cafe:2}[id]||0)+'"]':'#palette [data-a=tool-'+id+']'
    const label=id==='road'?'铺路':types[id].label
-   note=(folded?'展开左侧「建造」，':!basic?'回到「基础」，':'')+'选「'+label+'」。'+({shell:'在空地拖出约 10 × 7 格。',class:'在楼内拖画，试试 3 × 3 格。',cafe:'已有 '+net.totals.class+' 个学位，另留 3 × 3 格用餐。',road:'从校门连到楼门外。'})[id]
+   note=(folded?'展开左侧「建造」，':!basic?'点「'+({class:'教学',cafe:'生活'}[id]||'基础')+'」，':'')+'选「'+label+'」。'+({shell:'在空地拖出约 10 × 7 格。',class:'在楼内拖画，试试 3 × 3 格。',cafe:'已有 '+net.totals.class+' 个学位，另留 3 × 3 格用餐。',road:'从校门连到楼门外。'})[id]
   }
   if(blocked){note='已建但未启用。检查门、家具和楼梯，或撤销重画。';target='[data-a=undo]'}
   else if(id==='class'&&s.count>net.totals.class)note='可用学位不足。再画教室，或检查通路和家具。'

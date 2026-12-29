@@ -1,8 +1,14 @@
+import {archive,readArchive} from './game/archive.js'
+import {download,postcard} from './ui/postcard.js'
+import {student,walk,strolls,outside as exposedAt} from './game/students.js'
+import {bubbles} from './ui/bubbles.js'
+import {progress,accepted,endDay,grants,catalog,festival,honors,targets} from './game/growth.js'
+import {sound} from './ui/effects.js'
 import {showcase} from './ui/showcase.js'
 import {music} from './ui/music.js'
 import {workspace} from './ui/workspace.js'
 import {bindPointer} from './controls/pointer.js'
-import {modelCampus} from './game/nebs.js'
+import {modelCampus,showcaseExample} from './game/nebs.js'
 import {points,score} from './game/ranking.js'
 import {connect,online,publicCampuses} from './online/client.js'
 import {guestSlot} from './online/guest.js'
@@ -19,7 +25,7 @@ import {officePage,statement,courseName,reviewBlock} from './ui/office.js'
 import {stairNames,stairPosition,stairPath} from './game/stairs.js'
 import {svg} from './assets/icons.js'
 import {studio} from './scene/drafting.js'
-import {W,H,drawable,stairsAt,edge,boundary,dirs,example,level,top,spans,rise,story,shape,interior,above,area,cells,fresh,types,money,room,layout,capacity,index,xy,gate,hit,inside,pathCells,edit,network,schoolDay,settle,counterPrice,counterSlot,fixedFootprint} from './game/architect.js'
+import {W,H,drawable,stairsAt,edge,boundary,dirs,example,level,top,spans,rise,story,shape,interior,above,area,cells,fresh,types,money,room,layout,capacity,index,xy,gate,hit,inside,pathCells,edit,network,schoolDay,settle,counterPrice,counterSlot,fixedFootprint,roofFixture} from './game/architect.js'
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 const canvas=$('#view'),dialog=$('#dialog'),bar=$('#bar'),key='nebs.principal.v1'
 const weatherLayer=weatherView($('#weather'))
@@ -29,12 +35,24 @@ try{view=studio(canvas)}catch(e){document.body.innerHTML='<div class="card" styl
 const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 const poster=showcase($('#menu'),view,reduced)
 music($('#music'))
+const moodBubbles=bubbles($('#bubbles'),view)
+let walks=[],walkNet,walkCount
+function campusLife(){
+ if(run||mode==='menu')return
+ if(walkNet!==net||walkCount!==s.count){
+  walkNet=net;walkCount=s.count;walks=strolls(s,net)
+ }
+ view.students(floor||draft||drag?.draw||layer?[]:walks.map((path,i)=>walk(path,i,sceneryTime,net,weather(s.day).rain)))
+}
+const sfx=sound($('#sound'))
 let s=fresh(),storage=true
 if(!online)try{const old=JSON.parse(localStorage.getItem(key));if(old?.items&&old.roads)s=old}catch{storage=false}
 s.office=books(s)
 let officeTab='plan',group=0
 let net,undo=[],selected=null,tool='shell',draft=null,drag=null,grid=true,ref=false,labels=true,notes=[],timer,modal='',run=null,zoom=1,paused=false,focus=null,people=[],stage=0,clock=0
-const palette={select:['选择','hand'],shell:['楼体','school'],class:['教室','seat'],hall:['走廊','hall'],stair:['楼梯','stair'],cafe:['食堂','art'],dorm:['宿舍','house'],lab:['工坊','lab'],field:['操场','sun'],tree:['树木','tree'],road:['铺路','layers'],erase:['擦路','undo'],library:['图书馆','book'],office:['教研室','desk'],science:['实验室','flask'],restroom:['卫生间','bath'],nook:['休憩角','bench'],hedge:['绿篱','hedge'],plaza:['广场','plaza'],stage:['升旗台','flag'],pavilion:['读书亭','tent'],artbooth:['美术摊','easel'],astrobooth:['天文摊','star'],booth:['电话亭','booth']}
+let sampled=null
+const treeNames=['香樟','金秋银杏','春樱粉树','塔形松柏']
+const palette={pick:['吸管','pick'],arcade:['拱廊','arcade'],clocktower:['钟楼','clocktower'],select:['选择','hand'],shell:['楼体','school'],class:['教室','seat'],hall:['走廊','hall'],stair:['楼梯','stair'],cafe:['食堂','art'],dorm:['宿舍','house'],lab:['工坊','lab'],field:['操场','sun'],tree:['树木','tree'],road:['铺路','layers'],erase:['擦路','undo'],library:['图书馆','book'],office:['教研室','desk'],science:['实验室','flask'],restroom:['卫生间','bath'],artroom:['艺音室','music'],clinic:['校医室','clinic'],nook:['休憩角','bench'],hedge:['绿篱','hedge'],plaza:['广场','plaza'],stage:['升旗台','flag'],pavilion:['读书亭','tent'],artbooth:['美术摊','easel'],astrobooth:['天文摊','star'],booth:['电话亭','booth'],court:['篮球场','court'],tennis:['网球场','tennis'],playground:['滑梯院','slide'],sandbox:['沙池院','sand'],skylight:['采光窗','skylight'],planter:['花箱椅','planter'],bikeshed:['车棚','bike'],fence:['围墙','fence'],lampsign:['灯牌组','lamp'],deck:['亲水台','deck'],locker:['储物柜','locker']}
 const desk=workspace(palette)
 const button=(a,text,cl='mini',disabled=false)=>'<button data-a="'+a+'" class="'+cl+'" '+(disabled?'disabled':'')+'>'+text+'</button>'
 const yes=(a,t,dis=false)=>button(a,t,'mini yes',dis)
@@ -214,7 +232,7 @@ function putOpening(segment,mode){
  view.hover(null);commit(r.state,{id:selected,type:'opening',segment,mode})
  if(net.blocked.includes(selected))signal('房间已停用，检查门和通路')
 }
-function toggleExample(){
+function toggleExample(sample){
  if(run&& !original)return
  close()
  run=null;focus=null;people=[];paused=false;brush=false
@@ -224,11 +242,11 @@ function toggleExample(){
   ;({s,undo,floor}=original);original=null
  }else{
   original={s,undo,floor}
-  s=example();floor=1;undo=[]
+  s=sample||example();floor=sample?0:1;undo=[]
  }
  switchTo(floor);rebuild()
  if(original){
-  view.detail(s.items.find(a=>a.kind==='shell'));position()
+  if(sample){full();view.walls(false);render()}else{view.detail(s.items.find(a=>a.kind==='shell'));position()}
   signal('临时示例 · 点「开始上课」，再点「跟随学生」')
  }else{full();signal('已返回自己的学校')}
 }
@@ -236,7 +254,7 @@ let offlineError=false
 let mode='menu',cloud=null,guest=null,slot=null,loaded=false,freeze=false
 const locked=()=>mode==='menu'||matchMedia('(orientation:portrait)').matches||freeze
 const freeLook=()=>{if(focus!==null){focus=null;toolbar()}position()}
-const keyFrame=keyboard(view,()=>locked()||dialog.open||drag,freeLook)
+const keyFrame=keyboard(view,()=>locked()||dialog.open||drag,freeLook,()=>!run&&!layer&&mode!=='visit'&&!desk.clear)
 let request=0
 function syncState(note,action){
  const e=$('#syncState')
@@ -294,7 +312,7 @@ function enter(next,school){
  view.students([]);view.grid(true);view.reference(false);view.outline(null);view.dots([]);view.mark(null)
  view.storyView(0);view.walls(true)
  if(next==='menu'){
-  updateMenu()
+  sfx.rain(0);updateMenu()
   $('#weather').hidden=true
   const campus=modelCampus()
   view.sync(campus,network(campus),true);view.grid(false);poster.show()
@@ -345,7 +363,7 @@ function objective(){
 function instruction(){
  if(mode!=='learn')return
  const id=objective()
- const info=lessonCard({id,s,net,tool,draft,focus,paused,layer,folded:$('#toolset').hidden,basic:!$('[data-set="0"]').hidden})
+ const info=lessonCard({id,s,net,tool,draft,focus,paused,layer,folded:$('#toolset').hidden,basic:desk.visible(id)})
  coach.dataset.goal=id
  const write=(sel,t)=>{const el=coach.querySelector(sel);if(el.textContent!==t)el.textContent=t}
  write('small','实习 '+info.step)
@@ -384,10 +402,26 @@ async function boot(){
  }
  loaded=true;updateMenu()
 }
+function reward(list){
+ if(!list?.length)return
+ const total=list.reduce((n,item)=>n+item.award,0)
+ const named=list.find(x=>x.id.startsWith('c'))
+ if(named)sfx.combo()
+ else sfx.cash()
+ const card=$('#grant')
+ card.classList.remove('won')
+ requestAnimationFrame(()=>card.classList.add('won'))
+ signal((named?'发现「'+named.name+'」':list[0].name)+' · +'+money(total))
+}
 function commit(n,op){
  undo.push(s);if(undo.length>(cloud?12:55))undo.shift()
- s=n;save(op.type==='shift'?op:{type:'edit',op});rebuild()
+ const nextNet=op.type==='shift'?net:network(n)
+ const earned=op.type==='shift'?[]:accepted(s,n,nextNet)
+ s=n;save(op.type==='shift'?op:{type:'edit',op});rebuild(nextNet)
+ reward(earned)
+ if(op.type!=='shift')sfx.place(op.box?.kind||op.type)
  if(op.type!=='shift')view.placed(op,s.items.find(v=>v.id===(op.id??s.seq-1)&&op.box))
+ return earned.length
 }
 function fitWorkspace(){
  const docked=dialog.open&&(mode==='play'||mode==='learn')&&dialog.offsetLeft>(innerWidth-dialog.offsetWidth)*.65
@@ -420,11 +454,13 @@ dialog.oncancel=e=>{e.preventDefault();command('close')}
 $$('[data-i]').forEach(b=>{b.innerHTML=svg(b.dataset.i);if(b.title)b.setAttribute('aria-label',b.title)})
 
 function full(flat=false){view.home(flat);position()}
-function rebuild(){
- net=network(s);view.sync(s,net);view.storyView(floor=Math.min(floor,top(s)))
+function rebuild(graph){
+ net=graph||network(s)
+ if(mode==='play'&&!s.grants&&s.items.length)progress(s,net,true)
+ view.sync(s,net);view.atmosphere(-1,weather(s.day).rain);sfx.rain(weather(s.day).rain);view.storyView(floor=Math.min(floor,top(s)))
  $('#notes').replaceChildren();notes=[]
  for(const b of s.items){
-  if(['tree','hall','hedge','nook','booth'].includes(b.kind))continue
+  if(['tree','hall','hedge','fence','nook','locker','booth','skylight','planter','lampsign','deck'].includes(b.kind))continue
   const tag=document.createElement('div');tag.className='note'
   const blocked=net.blocked.includes(b.id)
   if(blocked)tag.classList.add('bad')
@@ -455,12 +491,25 @@ function position(){
   }
  }
 }
+function growthHUD(){
+ const g=$('#grant'),next=grants.find(item=>!s.grants?.includes(item.id))
+ g.hidden=mode!=='play'||original&&s.name==='三层示例'||!!run
+ const award=next?next.name+' · +'+money(next.award):'★'.repeat(s.stars||0)+' '+honors[s.stars||0]
+ const blurb=next?.hint||(s.stars===3?'查看校史荣誉奖状':'查看下一星的条件')
+ const html='<b>'+award+'</b><small>'+blurb+'</small>'
+ if(g.innerHTML!==html)g.innerHTML=html
+ g.title='建校补助 · '+blurb
+ const album=$('[data-a=album]')
+ album.innerHTML='微景<small>'+(s.combos?.length||0)+'/12</small>'
+ $('#school').classList.toggle('gold',s.stars===3)
+}
 function hud(){
+ growthHUD()
  floorPanel()
  canvas.classList.toggle('build',!run&&tool!=='select')
  $('#funds').classList.toggle('minus',s.funds<0)
  $('#name').textContent=s.name;$('#funds').textContent=money(s.funds);$('#count').textContent=s.count+' / '+net.totals.class;$('#joy').textContent=s.joy
- $('#day').innerHTML=dateLabel(s,run?.sessions[stage].time)
+ $('#day').innerHTML=(!run&&festival(s.day))||dateLabel(s,run?.sessions[stage].time)
  $('#day').classList.toggle('wet',!!weather(s.day).rain)
  $('[data-a=undo]').disabled=!undo.length&&!sketch
  $('#go').dataset.a=run?'faster':!s.count?(net.totals.class?'admit':'help'):'start'
@@ -497,23 +546,24 @@ function toolbar(){
   html=text({move:'点选新的左上角',resize:'点击或拖到新右下角',equip:'点击格子增减'+types[b.kind].seat}[tool],tool==='resize'?'左上角保持不变':types[b.kind].label)+yes('done','完成')
  }else if(b&&tool==='select'){
   html=text((b.kind==='stair'?stairNames[b.style||'straight']:types[b.kind].label)+' · '+(b.tiles?area(b)+' 格':b.w+'×'+b.d),net.blocked.includes(b.id)?'检查通路和家具':types[b.kind].unit?capacity(b)+' '+types[b.kind].unit:b.kind==='shell'?'可划分房间':'')
-  if(b.kind==='shell')html+=yes('interior','室内')
+  if(b.kind==='tree')html+=button('treestyle',treeNames[b.style??((b.x*7+b.z*13)&3)]+' · 换树种')
+  if(b.kind==='shell')html+=yes('interior','室内')+(!above(s,b)?button('roofstyle',b.pitched?'改平屋顶':'换坡屋顶'):'')
   if(drawable(b.kind))html+=button('reshape','改轮廓')
   if(room(b.kind)){
    const d=prediction().env.byRoom.get(b.id)
    html+=yes('equip','家具')+(b.kind==='cafe'&&counterSlot(b)?button('counter',b.counter?'拆取餐窗':'加取餐窗 '+money(counterPrice),b.counter?'on':''):'')+button('map','采光 '+d.light+' · 噪音 '+d.noise,'roomscore')
   }
   if(b.kind==='nook'||types[b.kind]?.turn)html+=button('turnprop','转向')
-  if(interior(b))html+=button('parent','本层楼体')
+  if(interior(b)||roofFixture(b.kind))html+=button('parent','本层楼体')
   if(b.kind!=='shell'||!floor)html+=button('move','移动')
   if(!b.tiles&&!types[b.kind]?.size&&!['tree','stair','nook'].includes(b.kind))html+=button('resize','改尺寸')
   if(room(b.kind)||b.kind==='shell')html+=button('door','门窗')
   if(b.kind==='stair')html+=button('restyle','改梯型')+button('reverse','反向')
   html+=button('more','更多')
  }else{
-  const hint={select:'点选建筑，拖动平移',shell:floor?'在下层屋顶拖出轮廓':'拖画楼体，可拼接或挖空',hall:'在楼内拖画走廊',road:'拖出道路，跨河自动架桥',erase:'沿道路拖动移除',tree:'点空地种树',hedge:'在空地拖画降噪绿篱带',nook:'在楼内空地或走廊旁放置休憩角',plaza:'点空地放置 3×3 可通行下沉广场',stage:'点空地放置 3×2 升旗台与主席台',pavilion:'点空地放置 2×2 避雨读书凉亭',artbooth:'点空地放置 2×1 美术社画展摊',astrobooth:'点空地放置 2×1 天文社观测摊',booth:'点空地放置 1×1 复古蓝色电话亭',field:'在空地拖出操场'}
+  const hint={pick:'点已有设施，取用同款工具',arcade:'点空地铺设可通行的红砖拱廊',clocktower:'在顶层安放钟楼',select:'点选房间或楼体，拖动平移',shell:floor?'在下层屋顶拖出轮廓':'拖出楼体，可多笔拼接或挖空',hall:'在楼内拖画走廊',road:'拖出道路，跨河自动架桥',erase:'沿道路拖动移除',tree:'点空地种四季乔木，选中可换树种',hedge:'在空地拖画降噪绿篱带',fence:'在空地拖画红砖铁艺围墙（自动转角）',nook:'在楼内空地或走廊旁放置休憩角',locker:'在楼内走廊贴墙放置储物柜与吸音板',skylight:'点顶层室内格子安放屋顶采光天窗',plaza:'点空地放置 3×3 可通行下沉广场',stage:'点空地放置 3×2 升旗台与主席台',pavilion:'点空地放置 2×2 避雨读书凉亭',artbooth:'点空地放置 2×1 美术社画展摊',astrobooth:'点空地放置 2×1 天文社观测摊',booth:'点空地放置 1×1 复古蓝色电话亭',court:'点空地放置 4×6 户外标准篮球场',tennis:'点空地放置 4×6 户外网球场',playground:'点空地放置 3×3 活动院滑梯组合',sandbox:'点空地放置 3×3 花园院原木沙池',planter:'点空地放置 1×1 花箱长椅与盆景',bikeshed:'点空地放置 2×1 校园自行车棚',lampsign:'点空地放置 1×1 双头路灯与海报栏',deck:'点空地或河岸放置 1×1 亲水木平台',field:'在空地拖出操场'}
   const t=types[tool],limit=t?.size?'固定 '+t.size.join('×')+' 格　':t?.min?'最小 '+t.min.join('×')+' 格　':''
-  const extra={library:'提升语文/英语/自习效率 · ',office:'提升在职教师教学质量 · ',science:'科学课程专属实验加成 · ',restroom:'提升校园卫生满意度 · ',nook:'缓解跨楼步行疲劳 · ',hedge:'衰减操场/食堂室外噪音 · ',plaza:'满意度 +3、报名 +2 · ',stage:'满意度 +2、报名 +2 · ',pavilion:'避雨减疲劳、满意度 +1 · ',artbooth:'日收 +¥120、满意 +1、报名 +1 · ',astrobooth:'日收 +¥120、满意 +1、报名 +1 · ',booth:'经典校园地标、满意度 +1 · '}[tool]||''
+  const extra={library:'提升语文/英语/自习效率 · ',office:'提升在职教师教学质量 · ',science:'科学课程专属实验加成 · ',restroom:'提升校园卫生满意度 · ',artroom:'提升艺音满意度、工坊义卖与报名 · ',clinic:'缓解通勤/体育疲劳、增强健康保障 · ',skylight:'向深进深房间注入顶部自然采光 · ',nook:'缓解跨楼步行疲劳 · ',locker:'吸收 45% 走廊人流噪声、提升整洁 · ',hedge:'衰减操场/食堂室外噪音 · ',fence:'自动转角隔断、衰减 +8 室外噪音 · ',plaza:'满意度 +3、报名 +2 · ',stage:'满意度 +2、报名 +2 · ',pavilion:'避雨减疲劳、满意度 +1 · ',artbooth:'日收 +¥120、满意 +1、报名 +1 · ',astrobooth:'日收 +¥120、满意 +1、报名 +1 · ',booth:'经典校园地标、满意度 +1 · ',court:'提供 16 个运动名额 · ',tennis:'提供 12 个低噪运动名额、报名 +2 · ',playground:'活动院核心、满意 +2、报名 +2 · ',sandbox:'零噪音花园院、满意 +2、报名 +1 · ',planter:'可通行花箱长椅、提升微缩氛围 · ',bikeshed:'通学减疲劳、报名 +1 · ',lampsign:'双头暖灯海报栏、提升街景氛围 · ',deck:'亲水木观景平台、自动衔接河岸 · '}[tool]||''
   const sub=tool==='hall'?'通行加速 · ¥35 / 格':tool==='road'?'¥45 / 格 · 桥面 ¥360 / 格':tool==='erase'?'连同雨棚拆除':t?extra+limit+money(t.rate)+' / 格'+(room(tool)?'，家具另计':''):matchMedia('(any-pointer:coarse)').matches?'双指缩放与旋转':'右键拖动旋转视角'
   html=text(hint[tool]||'在楼内拖出'+types[tool].label,sub)+(drawable(tool)?button('brush',brush?'画笔':'矩形',brush?'on':''):'')+button('capacity','容量')+button('admit','招生')+button('policy','午餐')
  }
@@ -523,7 +573,7 @@ function toolbar(){
  if(barMarkup!==html){bar.innerHTML=html;barMarkup=html;bar.scrollLeft=0}
  instruction()
 }
-function render(){hud();if(layer){refreshMap();instruction()}else toolbar();position()}
+function render(){campusLife();hud();if(layer){refreshMap();instruction()}else toolbar();position()}
 function clearDraft(){
  if(adding!==null){switchTo(adding);adding=null}
  sketch=null;draft=null;view.hover(null);view.mark(null);view.dots([])
@@ -535,15 +585,16 @@ function select(b=null){
 function setTool(id){
  $('#flash').hidden=true
  clearDraft();selected=null;view.outline(null)
- tool=id;brush=false
+ sampled=null;desk.reveal(id);tool=id;brush=false
  if(id==='road')paving='road'
- if(['field','tree','hedge','road','erase','plaza','stage','pavilion','artbooth','astrobooth','booth'].includes(id)&&floor)switchTo(0)
+ if(['arcade','field','court','tennis','playground','sandbox','tree','hedge','fence','road','erase','plaza','stage','pavilion','artbooth','astrobooth','booth','planter','bikeshed','lampsign','deck'].includes(id)&&floor)switchTo(0)
  if(id==='stair'&&!top(s))signal(s.items.some(a=>a.kind==='shell')?'先用顶部的「＋ 加层」建好二楼':'请先建一栋两层楼')
  if(id!=='select')view.walls(true)
  if(room(id)&&!s.items.some(b=>b.kind==='shell'))signal('请先用楼体工具拖出一栋楼')
  render()
 }
 function preview(op){
+ if(s.count)view.students([])
  let result=edit(s,op)
  if(cloud&&mode==='play'&&!original&&op.type==='add'){
   if(s.items.length>=420)result={error:'云端每校最多放置 420 个设施'}
@@ -562,11 +613,11 @@ function confirm(){
  const first=op.type==='add'&&b?.kind==='shell'
  if(first){
   brush=false;tool=floor?'stair':mode==='learn'?'select':'class';view.detail(b);view.walls(true)
- }else if(!['road','erase','tree','hedge','nook'].includes(tool)){
+ }else if(!['road','erase','tree','hedge','fence','nook','locker','skylight'].includes(tool)){
   selected=b?.id??null;tool='select';view.outline(b)
  }
- commit(result.state,op)
- if(first&&(mode!=='learn'||floor))signal(floor?'在上下层都空着的位置拖放楼梯':'拖出教室，或点上方「＋ 加层」')
+ const awarded=commit(result.state,op)
+ if(first&&!awarded&&(mode!=='learn'||floor))signal(floor?'在上下层都空着的位置拖放楼梯':'拖出教室，或点上方「＋ 加层」')
  else if(b&&net.blocked.includes(b.id))signal('房间未启用，检查门、道路和家具')
 }
 function modify(b,props){
@@ -575,10 +626,64 @@ function modify(b,props){
  commit(res.state,{type:'update',id:b.id,box:props})
  if(res.discount)signal('已计折旧 '+money(res.discount)+' · '+(res.cost>0?'支出 ':'返还 ')+money(Math.abs(res.cost)))
 }
+function album(){
+ const {spots}=net,rank=s.stars||0,test=targets(s)[rank]
+ const badge='<section class="award '+(rank===3?'gold':'')+'"><b>'+('★'.repeat(rank)||'◇')+' '+honors[rank]+'</b>'+
+  (test?'<small>下一星 · '+honors[rank+1]+'，每天放学评定</small>'+test.map(([goal,ok])=>'<span>'+(ok?'✓ ':'○ ')+goal+'</span>').join(''):
+  '<p>校史荣誉奖状 · 第 '+s.honors?.[2]+' 天</p><strong id="laureate"></strong><p>十日相伴，无人离校。感谢你让每一位学生在这里长大。</p>')+'</section>'
+ const goals=grants.map(item=>row((s.grants?.includes(item.id)?'✓ ':'○ ')+item.hint,money(item.award))).join('')
+ const cards=catalog.map(({id,name,hint,benefit,award})=>{
+  const active=spots.all[id],found=s.combos?.includes(id)
+  return '<article class="'+(active?'found':'')+'"><b>'+name+'</b><small>'+hint+'</small><strong>'+benefit+'</strong>'+
+   (active&&!run&&!draft&&!sketch?button('spot-'+id,'定位 ›'):active?'生效中':found?'已收藏 · 待恢复':'首发现奖 '+money(award))+'</article>'
+ }).join('')
+ show('album','校园微景 · '+(s.combos?.length||0)+' / 12',badge+'<details><summary>建校补助 · '+(s.grants?.length||0)+' / 5</summary>'+totals(goals)+'</details>'+
+ '<p>同层可达，彼此相距 3 格以内。拆开后保留收藏，恢复布局可重新激活效果。</p>'+
+ '<div class="bonusline">生效 '+Object.keys(spots.all).length+' 组　满意 +'+spots.joy+'/4　报名 +'+spots.demand+'/3　室内效率 +'+spots.efficiency+'</div><section class="collection">'+cards+'</section>')
+ if($('#laureate'))$('#laureate').textContent=s.name
+}
+function diagnose(r){
+ if(run||draft||sketch)return ''
+ const list=[]
+ if(net.blocked.length)list.push(button('fix-block','未启用 '+net.blocked.length+' 处 ›'))
+ if(net.totals.class){
+  list.push(button('fix-light',(r?.conditions?.light!=null&&r.conditions.light<45?'采光偏低':'最暗房间')+' ›'))
+  list.push(button('fix-noise',(r?.conditions?.noise>22?'噪音偏高':'最吵房间')+' ›'))
+ }
+ if(net.stairs.length)list.push(button('fix-flow','楼梯人流 ›'))
+ if(r?.event?.rain||weather(s.day).rain)list.push(button('fix-shelter','淋雨与避雨 ›'))
+ return list.length?'<div class="repairs">'+list.join('')+'</div>':''
+}
+function locate(kind,id){
+ if(run||draft||sketch)return
+ close();if(layer)dismissMap()
+ let b=s.items.find(a=>a.id===id)
+ if(kind==='block')b=s.items.find(a=>net.blocked.includes(a.id))
+ if(kind==='spot'||kind==='block'){
+  if(!b)return signal('设施已变更')
+  switchTo(level(b));select(b);view.detail(b,true);position();return
+ }
+ const env=prediction().env
+ let i
+ if(kind==='flow'){
+  i=net.stairs.flat().sort((a,b)=>env.flow[b]-env.flow[a])[0]
+  b=s.items.find(a=>a.kind==='stair'&&cells(a).some(c=>i===c||c+W*H===i))
+ }else if(kind!=='shelter'){
+  const value=a=>env.byRoom.get(a.id)[kind]
+  b=s.items.filter(a=>env.academic.has(a.id)).sort((a,b)=>(value(a)-value(b))*(kind==='light'?1:-1))[0]
+  if(b)i=(layout(b).length?layout(b):cells(b)).sort((a,b)=>(env[kind][a]-env[kind][b])*(kind==='light'?1:-1))[0]
+ }
+ switchTo(i!=null?story(i):0);select(b);openMap()
+ if(!layer)return
+ layer=kind;pin=i??null
+ if(b)view.detail(b,true)
+ else full(true)
+ render()
+}
 function capacityPanel(){
  const t=net.totals
  const core=['class','cafe','dorm','lab','field']
- const extra=['library','office','science','restroom'].filter(k=>t[k]>0)
+ const extra=['library','office','science','restroom','artroom','clinic'].filter(k=>t[k]>0)
  const perks=campusPerks(s,net.landmarks)
  const nookCount=s.items.filter(a=>a.kind==='nook').length
  const amenities=[
@@ -591,7 +696,7 @@ function capacityPanel(){
  show('capacity','全校容量',totals(core.map(k=>row(types[k].label+' · '+types[k].unit,t[k]+' 人')).join('')+row('在校学生',s.count+' 人'))+
  (amenities.length?totals(amenities.join('')):'')+
  (net.blocked.length?'<p class="warn">有 '+net.blocked.length+' 处设施无法从校门到达或缺少家具，暂不计入容量。</p>':'')+
- '<p>以 36 名学生为首个办学目标，争取让他们同一天吃到热饭、参加体育课并住校，满意度达到 80。达成后可继续扩建，最多模拟 72 人。</p>'+(!run?cta('admit','安排招生'):''))
+ diagnose(s.history.at(-1))+button('album','微景与星级 · '+(s.combos?.length||0)+'/12')+'<p>每班 12 人，最多 72 人。通过每周经营、学生生活与教学表现争取三星。</p>'+(!run?cta('admit','安排招生'):''))
 }
 function admit(){if(run)return capacityPanel();office('fee')}
 function office(tab=officeTab,message='',preserve=false){
@@ -615,11 +720,13 @@ function administer(op){
  if(result.error)return office(officeTab,result.error)
  // Personnel and tuition edits leave the scene and navigation graph unchanged.
  undo.push(s);if(undo.length>(cloud?12:55))undo.shift()
+ const earned=op.type==='admit'?accepted(s,result.state,net):[]
  s=result.state;save({type:'office',op});render()
  if(op.type==='admit'){
   close();select();full()
   const {subs}=timetable(s,net.totals)
   signal('招收 '+op.count+' 人'+(subs?' · '+subs+' 节代课，可到「校务」招聘教师':''))
+  reward(earned)
  }else office(officeTab,'',op.type==='plan'||op.type==='fee')
 }
 dialog.addEventListener('change',e=>{
@@ -639,12 +746,15 @@ function policy(){
  button('lunch-0','同时下课 · 免费<small>供餐 14 秒</small>','option '+(!s.shift?'current':''))+
  button('lunch-1','分班错峰 · 每天 ¥800<small>每 12 人错开 1.6 秒，供餐 21 秒</small>','option '+(s.shift?'current':'')))
 }
-function report(r){
+function report(r,awards=[]){
  const prev=s.history.find(h=>h.day===r.day-1)
  const delta=prev?r.distance-prev.distance:0
  const change=prev?row('比前一天',delta===0?'人均步行不变':'人均'+(delta>0?'多走':'少走')+Math.abs(delta)+' m'):''
 
- show('report',r.win?'达成办学目标！':'第 '+r.day+' 天校务报告',reviewBlock(s.history,r.day)+dailyNote(r)+totals(row('学生 / 步行人次',r.n+' 人 / '+r.legs+' 人次')+(r.climbs?row('上下楼 / 人均缓行',r.climbs+' 人次 · '+r.wait+' 秒'):'')+row('人均步行',r.distance+' m · '+r.travel+' 秒')+change+row('热餐 / 体育',r.meals+' 人 / '+r.played+' 人')+row('工坊 / 住宿',r.work+' 人 / '+r.slept+' 人')+row('满意度',r.mood?button('mood-'+s.history.indexOf(r),r.previousJoy+' → '+r.joy+'　查看明细','mini yes'):r.joy)+(r.conditions?row('效率 / 学习成果',r.conditions.efficiency+'% / '+r.learning+' 分')+row('室内采光 / 噪音',(r.conditions.light??'—')+' / '+r.conditions.noise):''))+
+ show('report','第 '+r.day+' 天校务报告',
+ (s.honors?.includes(r.day)?'<div class="award gold">★ 荣获「'+honors[s.honors.indexOf(r.day)+1]+'」</div>':'')+
+ (r.event?.festival?'<p class="bonusline">'+r.event.festival+' · 展卖和义卖双倍</p>':'')+
+ awards.map(x=>'<p class="bonusline">'+x.name+' · 下期筹备金 +'+money(x.award)+'</p>').join('')+diagnose(r)+button('album','校史与微景 ›')+reviewBlock(s.history,r.day)+dailyNote(r)+totals(row('学生 / 步行人次',r.n+' 人 / '+r.legs+' 人次')+(r.climbs?row('上下楼 / 人均缓行',r.climbs+' 人次 · '+r.wait+' 秒'):'')+row('人均步行',r.distance+' m · '+r.travel+' 秒')+change+row('热餐 / 体育',r.meals+' 人 / '+r.played+' 人')+row('工坊 / 住宿',r.work+' 人 / '+r.slept+' 人')+row('满意度',r.mood?button('mood-'+s.history.indexOf(r),r.previousJoy+' → '+r.joy+'　查看明细','mini yes'):r.joy)+(r.conditions?row('效率 / 学习成果',r.conditions.efficiency+'% / '+r.learning+' 分')+row('室内采光 / 噪音',(r.conditions.light??'—')+' / '+r.conditions.noise):''))+
  (r.cash?totals(row('教学质量 / 代课',r.quality+' 分 / '+r.subs+' 节')+row('实收学费',money(r.revenue.tuition))+row('经营净额',money(r.income-r.upkeep))+row('日终余额',money(r.cash.closing)))+
  (r.leaving?'<p class="warn">'+r.leaving+' 人转学。'+(r.joy<35?'满意度过低，检查课表和校园服务。':'学习成果未达当前学费要求，检查教室环境、师资或定价。')+'</p>':'')+
  '<details class="reportdetail"><summary>查看收支明细</summary>'+statement(r)+'</details>':
@@ -653,8 +763,26 @@ function report(r){
  (r.taught<4*r.n?'<p>共 '+(4*r.n-r.taught)+' 人次自习，未收学费。可在「校务」调整课程或扩建场地。</p>':'')+
  '<p>'+(r.wait>8?'楼梯较拥挤，试试在不同教室旁增设楼梯。':r.meals<r.n?'试试把食堂移近教室、增添餐桌、铺设捷径或安排错峰。':r.played<r.n?'扩大操场，让更多同学参加训练。':r.slept<r.n?'增加床位，让更多学生住校。':'试试调整入口或铺路，缩短通勤时间。')+'</p>'+(r.day===s.day-1&&!run?button('agenda','今日 · '+weather(s.day).name+' · '+agenda(s.day).name+' ›','mini yes'):'')+cta('close','返回校园'))
 }
+function sharing(){
+ if(mode!=='play'||run||draft||sketch)return ''
+ return '<div class="actions">'+button('export','导出存档')+(original?'':button('import','导入试玩')+'<input id="sharedFile" type="file" hidden accept=".json,application/json">')+button('sunny','晴天明信片')+button('photo','黄昏明信片')+'</div><small>导入仅供临时游玩，不覆盖原校、不计排名。退出前可再导出进度。</small>'
+}
+dialog.addEventListener('change',async e=>{
+ if(e.target.id!=='sharedFile')return
+ const file=e.target.files[0],ticket=request
+ if(!file)return
+ try{
+  if(file.size>1600000)throw Error()
+  const sample=readArchive(await file.text())
+  if(ticket!==request||mode!=='play'||modal!=='help'||original||!dialog.open||!e.target.isConnected)return
+  toggleExample(sample)
+  signal('已导入临时校园 · 退出前可从手册导出')
+ }catch{
+  if(ticket===request&&modal==='help')show('importError','未导入校园','<p>请选择 NEBS Simulator 导出的 JSON 文件，原校已保留。</p>'+yes('help','返回手册'))
+ }
+})
 function manual(){
- show('help','校长手册',(mode==='learn'?yes('hint','实习提示'):original?yes('example','退出示例，返回自己的学校'):!run?yes('example','试玩三层示例 · 保留我的学校'):'')+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':storage?'本机自动存档。上课中刷新会回到当天开课前。':'当前浏览器存储不可用。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
+ show('help','校长手册',(mode==='learn'?yes('hint','实习提示'):original?yes('example','退出示例，返回自己的学校'):!run?yes('showcase','试玩精品双院示范校')+button('example','试玩三层示例 · 保留我的学校'):'')+sharing()+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。1–5 选分类，Q 吸管，B 切换画笔，R 转向，Enter 确认，Delete 拆除。Z / E 旋转，H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':storage?'本机自动存档。上课中刷新会回到当天开课前。':'当前浏览器存储不可用。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
 }
 function more(){
  const b=chosen()
@@ -718,7 +846,7 @@ function command(a){
  if(a==='play')return loaded?enter('play'):location.reload()
  if(a==='learn')return enter('learn',fresh())
  if(a==='model')return explore('model')
- if(a==='keys')return show('keys','操作说明','<p>首页拖动校园或按左右方向键旋转，点春夏秋冬切换季节。点音符或按 M 开关音乐。</p><p>电脑　WASD 或方向键平移，Q / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
+ if(a==='keys')return show('keys','操作说明','<p>首页拖动校园或按左右方向键旋转，点春夏秋冬切换季节。点音符或按 M 开关音乐。</p><p>电脑　WASD 或方向键平移，Z / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
  if(a==='leaders')return community()
  if(a==='profile'&&mode==='menu'&&(cloud||guest))return profile()
  if(a.startsWith('board-'))return community(Number(a.slice(6)))
@@ -739,9 +867,24 @@ function command(a){
  if(a==='close')return close()
  if(locked())return
  const [op,v]=a.split('-'),b=chosen()
- if(mode==='visit'&&!['home','flat','spin','in','out','floor','tags','roof'].includes(op))return
+ if(mode==='visit'&&!['photo','home','flat','spin','in','out','floor','tags','roof'].includes(op))return
  if(drag?.draw&&op!=='close')return
  if(op==='close')return close()
+ if(op==='export'&&mode==='play'&&!run)return download(new Blob([archive(s)],{type:'application/json'}),'NEBS-'+s.day+'.json')
+ if(op==='import'&&!original&&mode==='play')return $('#sharedFile')?.click()
+ if(op==='photo'||op==='sunny'){
+  if(dialog.open)close()
+  try{postcard(view,s,op==='photo')}catch{signal('无法拍摄，请重试')}
+  return
+ }
+ if(op==='album')return album()
+ if(op==='grant'){
+  if(s.grants?.length===5)return album()
+  const g=$('#grant')
+  return g.setAttribute('aria-expanded',g.getAttribute('aria-expanded')!=='true')
+ }
+ if(op==='fix')return locate(v)
+ if(op==='spot')return locate('spot',net.spots.all[v]?.[0])
  if(op==='mood')return satisfaction(v)
  if(op==='map')return openMap()
  if(op==='routes'&&!run&&!draft&&!sketch){
@@ -783,6 +926,12 @@ function command(a){
  if(op==='pave'&&!run&&!draft&&tool==='road'){paving=v;toolbar();return}
  if(op==='help')return manual()
  if(op==='example')return toggleExample()
+ if(op==='showcase'&&!original&&mode==='play'&&!run){
+  if(draft||sketch)return show('help','保留当前草稿','<p>请先确认或取消草稿，再进入示范校。</p>')
+  const sample=showcaseExample()
+  progress(sample,network(sample),true)
+  return toggleExample(sample)
+ }
  if(op==='ledger')return office('cash')
  if(op==='office')return office(v)
  if(op==='hire'||op==='release'){
@@ -885,6 +1034,8 @@ function command(a){
   signal(chosen()?.counter?'已加装食堂取餐窗，午间取餐速度 +50%':'已拆除食堂取餐窗')
   return
  }
+ if(op==='treestyle'&&b.kind==='tree')return modify(b,{style:((b.style??((b.x*7+b.z*13)&3))+1)%4})
+ if(op==='roofstyle'&&b.kind==='shell'&&!above(s,b))return modify(b,{pitched:!b.pitched})
  if(op==='turnprop'&&(b.kind==='nook'||types[b.kind]?.turn)){
   const rot=((b.rot||0)+1)%4,sz=fixedFootprint(b.kind,rot)
   return modify(b,sz?{rot,w:sz[0],d:sz[1]}:{rot})
@@ -927,6 +1078,7 @@ function trail(){
  view.dots([...new Set(paths)].filter(i=>story(i)===floor).map(xy))
 }
 function phase(){
+ if([0,1,2,run.sessions.length-1].includes(stage))sfx.bell()
  const now=run.sessions[stage]
  if(now.courses){
   const roster=[]
@@ -942,6 +1094,8 @@ function phase(){
 }
 function paintDay(){
  const session=run.sessions[stage]
+ const rain=weather(s.day).rain
+ view.atmosphere(session.names?4.8:stage===run.sessions.length-1?5:Math.min(4.8,stage+clock/session.end),rain)
  let walking=0,served=0,waiting=0
  const occupied=new Map()
  people=session.tracks.map(({i,path,timeline,arrive,served:meal})=>{
@@ -978,7 +1132,8 @@ function paintDay(){
   }else if(!moving&&session.courses?.[i].venue==='field'){
    dx=Math.sin(clock*3+i)*.84;dz=Math.cos(clock*3+i)*.8;dir=Math.PI/2+clock*3+i
   }
-  return {i,x:(x+.5+(X-x)*f)*3+dx,z:(z+.5+(Z-z)*f)*3+dz,
+  const at=f<.5?cell:path[k+1]
+  return {i,umbrella:exposedAt(net,at,rain),x:(x+.5+(X-x)*f)*3+dx,z:(z+.5+(Z-z)*f)*3+dz,
    y:from*rise+.22,level:from,scale:focus===i?1.22:1.05,walking:moving,dir,walk:clock*10+i}
  })
  if(focus!==null&&people[focus].level!==floor){
@@ -998,17 +1153,20 @@ function paintDay(){
   if(run.report.event.rain&&session.tracks[focus].exposed)info+='<p>本段露天 '+Math.round(session.tracks[focus].exposed)+' m</p>'
   view.follow(a.x,a.z,a.y)
   if(a.onStairs)info+='<p>'+(a.from+1)+'F → '+(a.to+1)+'F · '+(a.from<a.to?'上楼':'下楼')+'</p>'
-  info+='<strong>学生 '+(focus+1)+' · '+(a.walking?'前往':'目的地 ')+(story(dest)?(story(dest)+1)+'F ':'')+(dest===gate?'校门':net.rooms[dest]?infoTitle(net.rooms[dest]):'操场')+'</strong>'
+  const pupil=student(focus)
+  info+='<strong>'+pupil.name+' · '+pupil.trait+'</strong><p>'+(a.walking?'前往':'目的地 ')+(story(dest)?(story(dest)+1)+'F ':'')+(session.names?.[focus]||(dest===gate?'校门':net.rooms[dest]?infoTitle(net.rooms[dest]):'运动场'))+'</p>'
   position()
  }
+ moodBubbles(people,session,run.env,net,floor)
  if($('#context').innerHTML!==info)$('#context').innerHTML=info
 }
 function finish(){
  desk.focus(false)
  const r=run.report
- settle(s,run);s.history=s.history.slice(-100);run=null;undo=[];focus=null;people=[]
+ if(r.income>r.upkeep)sfx.cash()
+ settle(s,run);const awards=endDay(s,net);s.history=s.history.slice(-100);run=null;undo=[];focus=null;people=[]
  document.body.classList.remove('live')
- view.students([]);view.dots([]);view.grid(grid);view.reference(ref);switchTo(0);full();save({type:'settle',day:r.day});rebuild();report(r)
+ view.students([]);view.dots([]);view.grid(grid);view.reference(ref);switchTo(0);full();save({type:'settle',day:r.day});rebuild();report(r,awards)
  if(mode==='learn'){
   dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<div class="lesson-note"><b>实习第 '+r.day+' 天 · '+r.n+' 人中有 '+r.meals+' 人吃到热餐</b><p>学习成果 '+r.learning+' 分，满意度 '+r.previousJoy+' → '+r.joy+'。点下方满意度看原因。可以继续练习，退出后不保存。</p>'+button('mood-'+(s.history.length-1),'满意度明细')+button('close','继续练习')+yes('leave','结束实习')+'</div>')
  }else dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<p class="points">今日 +'+points(r)+' 分　·　近五日 '+score(s)+' 分</p>')
@@ -1024,7 +1182,7 @@ function tick(now){
   ambientStep+=Math.min(.1,dt)
   if(ambientStep>=(title?1/30:1/12)-.001){
    if(title)poster.frame(ambientStep)
-   if(!reduced.matches){sceneryTime+=ambientStep;view.animate(sceneryTime)}
+   if(!reduced.matches){sceneryTime+=ambientStep;view.animate(sceneryTime);if(!title&&!run&&s.count)campusLife()}
    ambientStep=0
   }
  }
@@ -1061,6 +1219,14 @@ window.addEventListener('keydown',e=>{
   else if(e.code==='KeyH')command('home')
   return
  }
+ if(!run&&!layer&&mode!=='visit'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&!drag){
+  if(/^Digit[1-5]$/.test(e.code)){desk.tab(Number(e.code.at(-1))-1);instruction();return}
+  const b=chosen()
+  const action=e.code==='KeyQ'?'tool-pick':e.code==='KeyB'&&drawable(tool)?'brush':
+   e.code==='KeyR'?(draft?(tool==='stair'?'turn':types[tool]?.turn?'turnnew':null):tool==='select'&&(types[b?.kind]?.turn||b?.kind==='nook')?'turnprop':null):
+   e.key==='Enter'&&draft?'confirm':['Delete','Backspace'].includes(e.key)&&b&&tool==='select'&&!draft?'remove':null
+  if(action){e.preventDefault();return command(action)}
+ }
  if(e.key==='PageUp'||e.key==='PageDown')return gotoFloor(Math.max(0,Math.min(top(s),floor+(e.key==='PageUp'?1:-1))))
  if(e.key==='Escape'){
   if(layer)return command('heat')
@@ -1092,9 +1258,10 @@ function drawAt(x,z){
  }else if(tool==='resize'&&b){
   preview({type:tool,id:b.id,box:{...b,w:Math.max(1,x-b.x+1),d:Math.max(1,z-b.z+1)}})
  }else{
-  const fixed=fixedFootprint(tool,draft?.op?.box?.kind===tool?draft.op.box.rot||0:0)
-  const rot=fixed&&draft?.op?.box?.kind===tool?draft.op.box.rot||0:0
+  const rot=(draft?.op?.box?.kind===tool?draft.op.box.rot:null)??(sampled?.kind===tool?sampled.rot:0)??0
+  const fixed=fixedFootprint(tool,rot)
   const box=tool==='tree'||tool==='nook'?{x,z,w:1,d:1}:fixed?{x,z,w:fixed[0],d:fixed[1],rot}:{x:Math.min(a,x),z:Math.min(c,z),w:Math.abs(x-a)+1,d:Math.abs(z-c)+1}
+  if(tool==='tree'&&sampled?.kind==='tree')box.style=sampled.style??((sampled.x*7+sampled.z*13)&3)
   preview({type:'add',box:{kind:tool,level:floor,...box}})
  }
 }
@@ -1118,6 +1285,12 @@ function tap(px,py){
   return modify(b,{custom:{...b.custom,[(x-b.x)+','+(z-b.z)]:!layout(b).includes(index(x,z,floor))}})
  }
  let h=hit(s,x,z,floor)
+ if(tool==='pick'){
+  if(h){setTool(h.kind);sampled=h;if(h.kind==='stair')stairStyle=h.style||'straight';render()}
+  else if(!floor&&net.covered.has(index(x,z))||!floor&&s.roads.includes(index(x,z))){setTool('road');if(net.covered.has(index(x,z)))paving='cover';render()}
+  else signal('点一下已有的设施或道路')
+  return
+ }
  if(!view.cut){
   for(let l=top(s);l>=0;l--){
    const [u,v]=view.spot(px,py,(l+1)*rise)
@@ -1142,7 +1315,7 @@ bindPointer(canvas,view,{
  pointers,restoreStroke,drawAt,position,tap,pickWall,toolbar,
  get drag(){return drag},set drag(d){drag=d},
  locked,
- canDraw:()=>!desk.clear&&!run&&!['select','door','equip'].includes(tool),
+ canDraw:()=>!desk.clear&&!run&&!['pick','select','door','equip'].includes(tool),
  wall:()=>!desk.clear&&tool==='door',
  unfollow(){if(focus!==null){focus=null;toolbar()}},
  remember(){

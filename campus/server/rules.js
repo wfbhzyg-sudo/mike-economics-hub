@@ -1,3 +1,4 @@
+import {accepted,endDay,progress} from '../src/game/growth.js'
 import {changes,revert} from './undo.js'
 import {fresh,edit,network,schoolDay,settle,W,H,N,types,drawable} from '../src/game/architect.js'
 import {manage} from '../src/game/management.js'
@@ -35,6 +36,8 @@ function construction(s,op){
   check(int(l,8))
   Object.assign(box,{kind,level:l})
  }
+ if(kind==='tree'&&b.style!==undefined){check(int(b.style,4));box.style=b.style}
+ if(kind==='shell'&&typeof b.pitched==='boolean')box.pitched=b.pitched
  if(types[kind].turn&&b.rot!==undefined){
   check(int(b.rot,4));box.rot=b.rot
   if(type==='update'){
@@ -88,9 +91,11 @@ export function transition({state:s,trail,owner,action:a}){
   check(typeof a.name==='string'&&a.name.trim()&&a.name.length<=16&&!/[\x00-\x1f<>]/.test(a.name))
   next={...s,name:a.name.trim()}
  }else if(a.type==='settle'){
-  const day=schoolDay(s,network(s))
+  const graph=network(s)
+  if(!s.grants&&s.items.length)progress(s,graph,true)
+  const day=schoolDay(s,graph)
   check(day&&s.day===a.day)
-  settle(s,day);next=s;trail=[]
+  settle(s,day);endDay(s,graph);next=s;trail=[]
   next.history=next.history.slice(-100)
  }else{
   if(a.type==='edit')next=edit(s,construction(s,a.op)).state
@@ -99,9 +104,12 @@ export function transition({state:s,trail,owner,action:a}){
   if(a.type==='office'){
    check(typeof a.op.subject==='string'||a.op.subject===undefined)
    check(typeof a.op.key==='string'||a.op.key===undefined)
-   next=manage(s,network(s).totals,a.op).state
+   const graph=network(s),source={...s}
+   if(!s.grants&&s.items.length)progress(source,graph,true)
+   next=manage(source,graph.totals,a.op).state
   }
   check(next)
+  if(a.type==='edit'||a.type==='office'&&a.op.type==='admit')accepted(s,next,network(next))
   trail=[...trail.slice(-11),changes(s,next)]
  }
  check(JSON.stringify(next).length<420000)

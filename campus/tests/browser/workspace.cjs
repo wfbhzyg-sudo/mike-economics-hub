@@ -57,7 +57,7 @@ async function check(b) {
    const tools=await button('#planner').boundingBox(),bar=await button('#bar').boundingBox()
    assert(tools.x+tools.width<=bar.x)
   }
-  for(const [group,id] of [[1,'library'],[2,'booth'],[0,'select']]){
+  for(const [group,id] of [[1,'library'],[4,'booth'],[0,'select']]){
    await tap('#categories button[data-group="'+group+'"]')
    await tap('tool-'+id)
    assert.equal(await p.locator('#toolset').isHidden(),phone)
