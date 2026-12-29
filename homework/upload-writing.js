@@ -35,6 +35,13 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
 
   const mainPdf=a.mainQuestionFile||a.questionFiles?.find(f=>state.files.get(f)?.mime==='application/pdf');
   const scans=(a.questionFiles||[]).filter(f=>state.files.get(f)?.mime?.startsWith('image/'));
+  // Keep one reader only for this open assignment. Recreating the PDF worker on each
+  // question also cancels a pending file transfer on WebKit.
+  let activePDF;
+  function releasePDF(){
+    activePDF?.reader.destroy();
+    activePDF=null;
+  }
   const workspace=createAnswerWorkspace({
     host:mountHost,
     mode:examMode?'exam':'practice',
@@ -71,13 +78,18 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
       dialog.showModal();
     },
     mountCustomStem:({question:q,paperEl})=>{
-      if(q.questionImages?.length)return null;
-      const fileId=q.paperLocation?.fileId||mainPdf;
-      if(fileId){
-        const pdfReader=mountPDFReader(paperEl,{fileId,title:a.title,initialPage:q.paperLocation?.page||1});
-        return ()=>pdfReader?.destroy?.();
+      const fileId=q.questionImages?.length?null:q.paperLocation?.fileId||mainPdf;
+      if(activePDF&&(fileId!==activePDF.fileId||activePDF.root.classList.contains('reader-error')))releasePDF();
+      if(!fileId)return null;
+      const page=q.paperLocation?.page||1;
+      if(activePDF){
+        activePDF.root.dataset.companionQuestion=q.id;
+        paperEl.replaceWith(activePDF.root);
+        activePDF.reader.showQuestionPage(page);
+      }else{
+        activePDF={fileId,root:paperEl,reader:mountPDFReader(paperEl,{fileId,title:a.title,initialPage:page})};
       }
-      return null;
+      return ()=>{if(disposed)releasePDF();};
     },
     frqAdapter:{
       selectFiles:()=>form.querySelector('#student-upload .upload input').click(),
