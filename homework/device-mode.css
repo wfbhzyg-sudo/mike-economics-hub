@@ -3014,6 +3014,10 @@ html[data-ui-mode="phone"] body[data-phone-shell="teacher"] > #mobile-navigation
   @media screen and (pointer:fine) and (min-width:1000px) {
     html[data-ui-mode=desktop] #main .v3-inbox .v3-control {gap:5px!important}
     html[data-ui-mode=desktop] #main [data-student-assignments] {gap:10px!important}
+    /* A mixed list keeps its labels aligned when a task closes or goes offline. */
+    html[data-ui-mode=desktop] #main [data-student-assignments] #task-workspace .assignment-grid:has(> .assignment-card[data-state=todo]) > .assignment-card:not([data-state=todo]) {
+      padding-inline:14px!important;
+    }
     html[data-ui-mode=desktop] #main [data-student-assignments] #task-workspace .assignment-card[data-state=todo] {
       padding:9px 14px!important;row-gap:3px!important;
     }
