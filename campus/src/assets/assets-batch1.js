@@ -1,3 +1,4 @@
+import {addBook} from './living.js'
 import {Kit,noise} from './kit.js'
 
 const pi=Math.PI
@@ -57,8 +58,8 @@ export function addLibrarySet(k,base=true){
  k.box(0,1.02,.32,2.14,.12,1.02,P.oak,true)
  for(const t of [-1,1]){
   k.box(t*.92,.52,.32,.11,.94,.82,P.walnut,true)
-  k.box(t*.56,1.11,.46,.54,.05,.38,P.creamLit)
-  k.box(t*.56,1.15,.16,.38,.06,.26,t<0?0x2b6e57:0x2a486b)
+  addBook(k,t*.56,1.08,.48,t<0?P.teal:P.walnut)
+  k.box(t*.56,1.12,.014,.38,.06,.24,t<0?0x2b6e57:0x2a486b)
  }
  k.box(0,.34,.32,1.76,.08,.08,P.walnut)
  // Classic emerald green banker's lamp at center of study desk.

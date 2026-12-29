@@ -1,3 +1,5 @@
+import {showcase} from './ui/showcase.js'
+import {music} from './ui/music.js'
 import {workspace} from './ui/workspace.js'
 import {bindPointer} from './controls/pointer.js'
 import {modelCampus} from './game/nebs.js'
@@ -22,6 +24,9 @@ const weatherLayer=weatherView($('#weather'))
 let paving='road'
 let view
 try{view=studio(canvas)}catch(e){document.body.innerHTML='<div class="card" style="padding:26px;margin:20vh auto;max-width:460px">请用支持 WebGL 2 的 Chrome 浏览器开启图形加速后打开。</div>';throw e}
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const poster=showcase($('#menu'),view,reduced)
+music($('#music'))
 let s=fresh(),storage=true
 if(!online)try{const old=JSON.parse(localStorage.getItem(key));if(old?.items&&old.roads)s=old}catch{storage=false}
 s.office=books(s)
@@ -276,7 +281,7 @@ function enter(next,school){
   updateMenu()
   $('#weather').hidden=true
   const campus=modelCampus()
-  view.sync(campus,network(campus));view.grid(false);view.poster()
+  view.sync(campus,network(campus),true);view.grid(false);poster.show()
   return
  }
  view.home();rebuild()
@@ -633,7 +638,7 @@ function command(a){
  if(a==='play')return loaded?enter('play'):location.reload()
  if(a==='learn')return enter('learn',fresh())
  if(a==='model')return explore('model')
- if(a==='keys')return show('keys','操作说明','<p>电脑　WASD 或方向键平移，Q / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
+ if(a==='keys')return show('keys','操作说明','<p>首页拖动校园或按左右方向键旋转，点春夏秋冬切换季节。点音符或按 M 开关音乐。</p><p>电脑　WASD 或方向键平移，Q / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
  if(a==='leaders')return community()
  if(a.startsWith('board-'))return community(Number(a.slice(6)))
  if(a==='share'&&cloud&&mode==='menu'){
@@ -919,8 +924,20 @@ function finish(){
  }else dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<p class="points">今日 +'+points(r)+' 分　·　近五日 '+score(s)+' 分</p>')
 }
 let last=performance.now()
+// Decorative time never advances on a hidden tab, behind a dialog or in portrait.
+let sceneryTime=0,ambientStep=0
 function tick(now){
  const dt=Math.min(.25,(now-last)/1000);last=now
+ if(document.hidden||matchMedia('(orientation:portrait)').matches){requestAnimationFrame(tick);return}
+ if(!dialog.open&&!freeze&&!paused){
+  const title=mode==='menu'
+  ambientStep+=Math.min(.1,dt)
+  if(ambientStep>=(title?1/30:1/12)-.001){
+   if(title)poster.frame(ambientStep)
+   if(!reduced.matches){sceneryTime+=ambientStep;view.animate(sceneryTime)}
+   ambientStep=0
+  }
+ }
  if(locked()){view.draw();requestAnimationFrame(tick);return}
  keyFrame(dt)
  if(run&&!paused&&!dialog.open&&!document.hidden){
@@ -966,11 +983,11 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('resize',()=>{
  view.resize();fitWorkspace()
- if(mode==='menu')view.poster()
+ if(mode==='menu')poster.show()
  else {if(mode==='learn'&&lesson<6)view.detail({x:5,z:18,w:17,d:14});position()}
 })
 canvas.oncontextmenu=e=>e.preventDefault()
-canvas.onwheel=e=>{e.preventDefault();view.zoom(Math.exp(Math.sign(e.deltaY)*.13),e.clientX,e.clientY);position()}
+canvas.onwheel=e=>{if(locked())return;e.preventDefault();view.zoom(Math.exp(Math.sign(e.deltaY)*.13),e.clientX,e.clientY);position()}
 const pointers=new Map()
 function drawAt(x,z){
  const [a,c]=drag.first,b=chosen()

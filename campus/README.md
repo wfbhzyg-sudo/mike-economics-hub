@@ -6,6 +6,15 @@
 
 主菜单和工具栏共用入口的制图网格与校舍插画。触屏手机默认收起左侧工具，点「建造」切换基础、设施和地标。相机旁的四角图标或 F 可切换净屏，净屏时只能查看和移动视角，Esc 或再次点击恢复工具和草稿。右侧校务面板关闭后恢复打开前的视角。
 
+## 四季与配乐
+
+首页拖动校园或按方向键左右旋转，拖动上下调整俯角。春夏秋冬每 16 秒切换一次，选季后重新计时。暂停按钮控制环绕和换季，仍可拖动。跟随系统减少动态效果的设置。季节只影响首页，校日天气和经营规则不变。
+
+进入学校、教程、参观或选择季节时开始播放。音符按钮与 M 键可静音，选择保存在本机。切入后台时暂停。音乐采用 [Kimiko Ishizaka 演奏的巴赫 BWV 846](src/assets/audio/README.md)，CC0 录音，网页按需请求，离线内嵌。
+
+- src/assets/living.js 管理流水、草坪、树冠、旗帜与书页的批量材质。src/scene/seasons.js 控制飘落粒子和光照。
+- src/ui/showcase.js 负责首页相机与换季，src/ui/music.js 负责媒体播放。server/music.js 支持登录后读取该录音与字节范围请求。
+
 ## 运行和验证
 
 在 campus 目录下使用 Node.js 22 或更高版本。
@@ -16,6 +25,8 @@ npm run build
 npm test
 npm run check
 node tests/browser/workspace.cjs
+node tests/browser/showcase.cjs
+node tests/browser/showcase.cjs --webkit
 ```
 
 - 双击上一级的「NEBS Simulator-横屏校长版.html」即可离线建校。旧版离线存档沿用 nebs.principal.v1，浏览器会按文件路径或来源隔离存储。在线学校单独保存，不能将本机存档直接导入排行榜。

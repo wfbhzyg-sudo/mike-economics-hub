@@ -7,12 +7,12 @@ function tree(k,x,z,s=1,pine=false){
   k.cyl(0,1.64*s,0,.42*s,3.3*s,.42*s,0x6d4732,true)
   k.shade(0,0,5*s,4.2*s)
   const leaf=pick([0x7eaa46,0x4e9156,0xb4bd49,0x8daf48,0x76a34a,0xd99535],x*4+z)
-  if(pine){for(let i=0;i<4;i++)k.cone(0,(3+i*1.14)*s,0,(4.2-.68*i)*s,3.7*s,(4.2-.68*i)*s,[0x326d54,0x417958,0x528759,0x649956][i]);return}
+  if(pine){for(let i=0;i<4;i++)k.cone(0,(3+i*1.14)*s,0,(4.2-.68*i)*s,3.7*s,(4.2-.68*i)*s,[0x326d54,0x417958,0x528759,0x649956][i],false,'pine');return}
   for(let i=0;i<9;i++){
    const a=i*2.4,r=i<6?1.12:.65,y=3.5+i*.23+noise(x,i)*.55,w=2+noise(i,z)
-   k.ball(Math.sin(a)*s*r,y*s,Math.cos(a)*s*r,w*s,(w+.64)*s,w*s,i<3?0x568449:leaf,false,'base',i*.1,a)
+   k.ball(Math.sin(a)*s*r,y*s,Math.cos(a)*s*r,w*s,(w+.64)*s,w*s,i<3?0x568449:leaf,false,'foliage',i*.1,a)
   }
-  for(let i=0;i<12;i++)k.ball(Math.sin(2.4*i)*s*1.76,(3.55+noise(i,x)*2.8)*s,Math.cos(2.4*i)*s*1.76,.85*s,.91*s,.76*s,i%2?leaf:0x98b746)
+  for(let i=0;i<12;i++)k.ball(Math.sin(2.4*i)*s*1.76,(3.55+noise(i,x)*2.8)*s,Math.cos(2.4*i)*s*1.76,.85*s,.91*s,.76*s,i%2?leaf:0x98b746,false,'foliage')
  })
 }
 function flower(k,x,y,z,w=1){

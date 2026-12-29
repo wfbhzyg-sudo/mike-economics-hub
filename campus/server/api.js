@@ -1,3 +1,4 @@
+import {soundtrack} from './music.js'
 import {readFile} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {gzip} from 'node:zlib'
@@ -43,6 +44,10 @@ export function campusService({auth,demo,env=process.env,config}){
    }
    if(!u.id||!['teacher','student'].includes(u.role))reject(403)
    const isGet=req.method==='GET'
+   if(path==='/campus/bwv846.mp3'){
+    if(!isGet&&req.method!=='HEAD')reject(405)
+    return await soundtrack(req,res)
+   }
    if(home||path==='/campus/game.js'){
     if(!isGet&&req.method!=='HEAD')reject(405)
     const f=home?'index.html':'game.js'

@@ -1,3 +1,4 @@
+import {addFlag} from './living.js'
 import * as T from 'three'
 import {Kit,noise} from './kit.js'
 
@@ -179,8 +180,7 @@ export function addFlagStage(k,base=true){
   k.ball(fx,1.14+fh,-1.04,.20,.20,.20,P.gold,true)
   // Fluttering crisp flag panel anchored cleanly to pole.
   k.at(fx,1.10+fh-.44,-1.04,.16,()=>{
-   k.box(.71,0,0,1.38,.74,.05,fc,true)
-   if(fx===0)k.ball(.34,.12,0,.18,.18,.075,P.gold)
+   addFlag(k,fc)
   })
  }
 }
