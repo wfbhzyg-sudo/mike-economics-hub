@@ -1276,10 +1276,10 @@ html body #main .uw-stage #frqToggle:hover{background:#285475!important}
  #main #frqToggle svg{width:21px;height:21px}
 }
 /* The label and the control group are separate flex items. All columns live on one grid. */
-html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar){
+html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar):not(:where(.has-desk-pdf)){
  align-items:center;gap:6px 9px;padding:2px 7px!important;min-height:50px!important
 }
-html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar) #mcq-question-heading{
+html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar):not(:where(.has-desk-pdf)) #mcq-question-heading{
  flex:1 1 82px;min-width:78px;white-space:normal;line-height:17px
 }
 html body:not(.frq-expanded) #main #frqBar{
@@ -1348,10 +1348,10 @@ html body #main #frqBar .mcq-study-tools>summary::after{margin-left:0}
  html body #main #frqBar details.mcq-study-tools>summary::before{content:"";position:absolute;inset:-6px 0;pointer-events:auto}
 }
 @container question-card (max-width:543px){
- html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar) #mcq-question-heading{flex-basis:100%}
+ html body:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar):not(:where(.has-desk-pdf)) #mcq-question-heading{flex-basis:100%}
  html body:not(.frq-expanded) #main #frqBar{flex:1 0 100%}
 }
-body:not([data-phone-shell=student]) #main .uw-stem-toolbar:has(#frqBar){container:frq-toolbar / inline-size}
+body:not([data-phone-shell=student]) #main .uw-stem-toolbar:has(#frqBar):not(:where(.has-desk-pdf)){container:frq-toolbar / inline-size}
 @container frq-toolbar (max-width:437px){
  html body:not(.frq-expanded) #main #frqBar{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px;background:linear-gradient(to bottom,white calc(50% - .5px),var(--divider) 50%,white calc(50% + .5px))}
  html body #main #frqBar .frqMark::before{display:none}
@@ -1361,7 +1361,7 @@ body:not([data-phone-shell=student]) #main .uw-stem-toolbar:has(#frqBar){contain
 html body[data-phone-shell=student] #main #frqBar{
  flex:0 1 218px;grid-template-columns:minmax(70px,1fr) minmax(66px,1fr) 44px;min-width:182px
 }
-html body[data-phone-shell=student]:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar) #mcq-question-heading{flex:1 1 0;min-width:78px}
+html body[data-phone-shell=student]:not(.frq-expanded) #main .uw-stem-toolbar:has(#frqBar):not(:where(.has-desk-pdf)) #mcq-question-heading{flex:1 1 0;min-width:78px}
 @media (max-width:700px){
  html body:not([data-phone-shell=student]) #main #frqBar{flex:1 0 100%}
 }
@@ -1370,7 +1370,7 @@ html body[data-phone-shell=student]:not(.frq-expanded) #main .uw-stem-toolbar:ha
 html body.frq-expanded[data-mcq-active=true] #main .uw-shell{padding:0!important;gap:0!important;grid-template-rows:minmax(0,1fr)!important}
 html body.frq-expanded[data-mcq-active=true] #main .uw-shell>:not(.uw-stage,.sp-proctor-watermark,dialog),
 html body.frq-expanded[data-mcq-active=true] #main .uw-stage>:not(.uw-stem-card),
-html body.frq-expanded[data-mcq-active=true] #main .uw-stem-toolbar>:not(#mcq-question-heading,#frqToggle,#frqActions),
+html body.frq-expanded[data-mcq-active=true] #main .uw-stem-toolbar>:not(#mcq-question-heading,#frqToggle,#frqActions,.desk-pager),
 body.frq-expanded #mike-companion{display:none!important}
 html body.frq-expanded[data-mcq-active=true] #main .uw-shell>.uw-stage{grid-area:1/1!important;display:block!important;height:100%!important}
 html body.frq-expanded #main .uw-stage .uw-stem-card{display:flex!important;flex-direction:column!important;border:none!important;border-radius:0!important;overflow:hidden!important;height:100%!important}
@@ -1518,3 +1518,127 @@ html[data-ui-mode=phone] .uw-stage[data-mobile-layout=stack].has-mobile-figure :
   background: #19354e;
   color: white;
 }
+
+/* PDF questions share the FRQ header. Size by the resizable column, not the screen. */
+html body #main .uw-stage .uw-stem-toolbar.has-desk-pdf{
+ container:pdf-desk / inline-size;--tap:34px;display:flex!important;align-items:center;
+ flex-flow:row nowrap!important;gap:4px!important;padding:3px 6px!important;min-height:0!important;
+ justify-content:space-between!important;box-sizing:border-box
+}
+html body #main .uw-stage .has-desk-pdf #mcq-question-heading{
+ flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important;font:650 13px/1.2 system-ui;
+ overflow:hidden;text-overflow:ellipsis;padding:0 2px;margin:0
+}
+.has-desk-pdf #mcq-question-heading span{font-weight:500;color:#516774}
+html body:not(.frq-expanded) #main .has-desk-pdf #frqBar{
+ --h:var(--tap);display:flex;flex:none;margin:0;min-width:0;gap:0;background:white;font-size:13px
+}
+html body #main .has-desk-pdf #frqBar :is(.frqPair,details){width:auto;flex:none;margin:0}
+html body #main .has-desk-pdf #frqBar :is(.uw-request,.question-menu-toggle,.question-tools>button,details>summary,#frqToggle):not([hidden]){
+ width:auto!important;min-width:44px!important;padding:0 9px!important;flex:none!important
+}
+html body #main .has-desk-pdf #frqBar .uw-request{min-width:84px!important;border-radius:9px 0 0 9px!important}
+html body #main .has-desk-pdf #frqBar details>summary{border-radius:0 9px 9px 0!important}
+html body #main .has-desk-pdf #frqBar :is(.uw-request,.question-menu-toggle,.question-tools>button,.frqPair>button,#frqToggle):not([hidden])::after,
+html body #main .has-desk-pdf #frqBar details.mcq-study-tools>summary::before{pointer-events:none;inset:0}
+
+html body #main .has-desk-pdf #frqBar details>div button:not([hidden]){
+ width:100%!important;display:flex;align-items:center;gap:6px;justify-content:flex-start!important;
+ min-height:44px!important;text-align:left!important;padding-inline:10px!important
+}
+html body .desk-pager,html body .desk-pager :is(.reader-paging,.reader-zoom-controls),
+html body .desk-pdf .desk-page-controls .reader-zoom-controls{
+ display:flex;align-items:center;justify-content:center;flex:none;flex-wrap:nowrap;gap:0;
+ padding:0;margin:0;background:none;border:none
+}
+html body .desk-pager .reader-zoom-controls::before{
+ content:"";width:1px;height:16px;background:#d1dddc;margin:0 4px
+}
+html body .desk-pager button,html body .desk-pdf .reader-panel :is(.reader-panel-head,.desk-page-controls,.desk-page-actions) :is(button,a){
+ display:inline-flex!important;align-items:center;justify-content:center;flex:none;gap:4px;
+ border:0!important;background:transparent!important;color:#213e53!important;font:600 13px/1 system-ui!important;
+ min-width:var(--tap,44px)!important;width:auto!important;min-height:var(--tap,44px)!important;height:var(--tap,44px)!important;
+ margin:0!important;padding:0 6px!important;border-radius:8px!important;box-shadow:none!important;
+ white-space:nowrap;touch-action:manipulation;font-variant-numeric:tabular-nums;cursor:pointer
+}
+html body .desk-pager :is(.reader-thumbnails,.reader-fit){min-width:54px!important}
+html body .desk-pager .reader-thumbnails{gap:3px;background:#e8eff2!important}
+html body .desk-pager :is(button:hover,button[aria-expanded=true]),html body .desk-pdf .reader-panel .reader-panel-head button[aria-pressed=true]{
+ background:#dce9f1!important;color:#17496c!important
+}
+html body .desk-pager button:disabled{opacity:.34;cursor:default}
+.desk-pager .ui-icon,.desk-pdf .reader-panel .ui-icon{height:17px;width:17px;flex:none}
+html body .desk-pager :is(.reader-total,.reader-zoom){font:inherit;color:inherit;white-space:nowrap}
+html body #main .uw-stage .uw-stem-pane>.question-paper.desk-pdf{
+ display:flex!important;flex-direction:column;min-height:0!important;height:100%;overflow:hidden!important;padding:0!important
+}
+html body .reader-v2.desk-pdf .reader-body,html body .reader-v2.desk-pdf .reader-scroll{
+ flex:1 1 auto;min-width:0;min-height:0!important;height:auto!important;max-height:none!important;overflow:hidden
+}
+html body .reader-v2.desk-pdf .reader-scroll{overflow:auto}
+html body .reader-v2.desk-pdf .reader-stack{padding:6px!important;gap:8px}
+html body .reader-v2.desk-pdf .reader-body>.reader-panel:not([hidden]){
+ position:absolute;inset:4px auto auto 4px;width:min(320px,calc(100% - 8px));height:min(510px,calc(100% - 8px));
+ max-height:none;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;z-index:8;
+ background:#fff;border:1px solid #cedad7;border-radius:12px;box-shadow:0 6px 28px #13344d26
+}
+html body .desk-pdf .reader-panel :is(.reader-panel-head,.desk-page-controls,.desk-page-actions){
+ display:flex;align-items:center;flex:none;gap:4px;padding:2px 6px;margin:0;border-bottom:1px solid #dde5e3
+}
+html body .desk-pdf .reader-panel .reader-panel-head .reader-panel-close,
+html body .desk-pdf .reader-panel .desk-page-controls .reader-zoom-controls{margin-left:auto!important}
+html body .desk-pdf .reader-panel .desk-page-controls label{margin:0;padding:0;flex:none}
+html body .desk-pdf .reader-panel .reader-page-number{margin:0;width:52px;min-height:44px;padding:0 4px;text-align:center;font-size:16px}
+html body .desk-pdf .reader-panel .desk-page-actions{justify-content:space-around}
+html body .desk-pdf .reader-panel .reader-outline{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;
+ min-height:152px;max-height:none;gap:8px;padding:8px
+}
+html body .desk-pdf .reader-outline .reader-outline-page{min-width:0;max-width:100%;height:auto}
+html body .desk-pdf .reader-outline .reader-outline-page canvas{width:100%;max-height:none;aspect-ratio:17/22;object-fit:contain}
+html body .pdf-fullscreen-dialog .reader-v2.desk-pdf.reader-is-fullscreen{
+ box-sizing:border-box;height:100%!important;max-height:none!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+ border:none;border-radius:0;overflow:hidden
+}
+html body .pdf-fullscreen-dialog .reader-v2.desk-pdf .desk-pager{padding:2px 6px;flex-wrap:nowrap;justify-content:space-around}
+html body .desk-pdf .reader-panel .desk-page-actions a{text-decoration:none}
+html body .desk-pdf .reader-panel .reader-search-content{min-height:175px}
+@media(pointer:coarse),(max-width:760px){
+ html body #main .uw-stage .uw-stem-toolbar.has-desk-pdf{--tap:44px;padding:1px 4px!important}
+}
+@container pdf-desk (max-width:595px) or ((min-width:700px) and (max-width:780px)){
+ html body #main .has-desk-pdf #mcq-question-heading span{display:none}
+}
+@container pdf-desk (max-width:405px) or ((min-width:510px) and (max-width:560px)){
+ html body #main .has-desk-pdf #frqBar .uw-request:not([hidden]){min-width:44px!important;font-size:0!important;padding:0 4px!important;gap:0}
+ html body #main .has-desk-pdf #frqBar .uw-request::before{content:attr(data-short-label);font:600 13px/1 system-ui}
+ html body #main .has-desk-pdf #frqBar .uw-request span{display:none}
+ html body #main .has-desk-pdf #frqBar :is(.question-menu-toggle,details>summary):not([hidden]){padding:0 5px!important}
+}
+@container pdf-desk (max-width:272px) or ((min-width:338px) and (max-width:365px)){
+ html body .desk-pager .reader-thumbnails .ui-icon{display:none}
+}
+@container pdf-desk (max-width:255px){
+ html body #main .has-desk-pdf #mcq-question-heading{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+}
+@container pdf-desk (max-width:640px){
+ html body.frq-expanded #main .has-desk-pdf #frqActions button{font-size:0!important;gap:0;min-width:44px!important}
+ html body.frq-expanded #main .has-desk-pdf #frqActions{gap:0}
+}
+@media(max-width:700px){
+ html body:not(.frq-expanded) #main .uw-stage[data-mobile-layout=tabs][data-pane=write] .desk-pager{display:none}
+ html body:not(.frq-expanded) #main .uw-stage[data-mobile-layout=tabs]:has(.has-desk-pdf){
+   grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important
+ }
+ html body:not(.frq-expanded) #main .uw-stage[data-mobile-layout=tabs] .has-desk-pdf{grid-area:1/2!important;padding-inline:0!important}
+ html body:not(.frq-expanded) #main .uw-stage:has(.has-desk-pdf)>.writing-tabs{grid-area:1/1!important;gap:0;align-self:center}
+ html body #main .uw-stage:has(.has-desk-pdf)>.writing-tabs button{min-width:44px;padding:0 4px!important}
+ html body:not(.frq-expanded) #main .uw-stage[data-mobile-layout=tabs]:has(.has-desk-pdf) :is(.uw-answer-pane,.uw-stem-pane){
+   grid-area:2/1/3/-1!important
+ }
+}
+@media(max-width:370px){
+ html body #main .uw-stage .writing-tabs [data-current-question]{font-size:0!important}
+ html body #main .uw-stage .writing-tabs [data-current-question]::before{content:attr(data-current-question);font:600 12px/1 system-ui}
+}
+html body.frq-expanded #main .has-desk-pdf #frqActions button svg{display:block}

@@ -82,6 +82,56 @@ async function check(page,width){
   const readTab=el('.writing-tabs [data-desk-pane=read]');
   if(await readTab.isVisible())await readTab.click();
   await el('.uw-stage .reader-leaf canvas').waitFor();
+  const pager=el('.uw-stem-toolbar .desk-pager');
+  await pager.waitFor();
+  await el('.reader-loaded').waitFor({state:'attached'});
+  const metrics=await pager.evaluate(e=>{
+    const bar=e.parentElement, sheet=document.querySelector('.uw-stem-pane .reader-scroll');
+    const seen=[...bar.querySelectorAll('button,summary')].filter(b=>b.getClientRects().length);
+    const boxes=seen.map(b=>b.getBoundingClientRect());
+    return {height:bar.offsetHeight,overflow:bar.scrollWidth-bar.clientWidth,
+      offset:sheet.getBoundingClientRect().top-bar.getBoundingClientRect().top,
+      hits:boxes.every((r,i)=>seen[i].contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))),
+      touch:boxes.every(r=>r.width>=43.5&&r.height>=43.5)};
+  });
+  assert(metrics.height<=51&&metrics.offset<=55&&metrics.overflow<=1&&metrics.hits,JSON.stringify(metrics));
+  if(width<1200)assert(metrics.touch,JSON.stringify(metrics));
+  const pages=el('.desk-pager .reader-thumbnails');
+  const panel=el('.desk-pdf .reader-panel');
+  const paper=el('.reader-leaf');
+  const before=await paper.boundingBox();
+  await pages.click();
+  await panel.waitFor();
+  await el('.reader-outline-page[data-ready=true]').waitFor();
+  assert.equal((await paper.boundingBox()).width,before.width);
+  assert.equal(await panel.locator('a[download]').count(),1);
+  await el('.reader-outline-page[data-page="2"]').click();
+  await panel.waitFor({state:'hidden'});
+  assert.equal(await el('.reader-page-number').inputValue(),'2');
+  await pages.click();
+  await el('.reader-page-number').fill('1');
+  await el('.reader-page-number').press('Enter');
+  await panel.waitFor({state:'hidden'});
+  await pages.click();
+  await el('.reader-search-toggle').click();
+  await el('.reader-find input').fill('Market');
+  await el('.reader-search-result').waitFor();
+  await page.keyboard.press('Escape');
+  await panel.waitFor({state:'hidden'});
+  await pages.click();
+  await el('.reader-fullscreen').click();
+  const full=el('.pdf-fullscreen-dialog .reader-scroll');
+  await full.waitFor();
+  assert((await full.boundingBox()).height>page.viewportSize().height*.8);
+  await el('.pdf-fullscreen-dialog .reader-fullscreen').click();
+  await pager.waitFor();
+  await el('#frqToggle').click();
+  await el('#frqFile').waitFor();
+  await el('#frqMic').waitFor();
+  await el('#frqToggle').click();
+  await pager.waitFor();
+  await page.waitForFunction(()=>document.querySelector('.uw-stage .reader-leaf.is-rendered'));
+  assert.equal(await page.locator('.desk-pager').count(),1);
   await el('.uw-stage .reader-scroll').evaluate(scroll=>{
     for(const [name,span] of [['touchstart',100],['touchmove',150],['touchend',0]]){
       const e=new Event(name,{bubbles:true,cancelable:true});
@@ -139,6 +189,7 @@ async function check(page,width){
   const saved=[...records.values()].filter(n=>n.pages?.[0]?.length===1);
   assert.equal(saved.length,1);
   assert(requests.every(([method,id,key])=>key===run&&(method==='GET'||id==='q1')));
+  await page.waitForFunction(()=>document.querySelector('#draft-status')?.textContent.includes('草稿已保存'));
   await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   await page.reload();
   await el('.uw-frq-desk').waitFor({state:'attached'});

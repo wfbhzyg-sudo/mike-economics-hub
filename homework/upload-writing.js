@@ -77,7 +77,7 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
       if(fromDialog?.open)fromDialog.close();
       dialog.showModal();
     },
-    mountCustomStem:({question:q,paperEl})=>{
+    mountCustomStem:({question:q,paperEl,toolsHost})=>{
       const fileId=q.questionImages?.length?null:q.paperLocation?.fileId||mainPdf;
       if(activePDF&&(fileId!==activePDF.fileId||activePDF.root.classList.contains('reader-error')))releasePDF();
       if(!fileId)return null;
@@ -87,7 +87,7 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
         paperEl.replaceWith(activePDF.root);
         activePDF.reader.showQuestionPage(page);
       }else{
-        activePDF={fileId,root:paperEl,reader:mountPDFReader(paperEl,{fileId,title:a.title,initialPage:page})};
+        activePDF={fileId,root:paperEl,reader:mountPDFReader(paperEl,{fileId,title:a.title,initialPage:page,dock:toolsHost.closest('.uw-stem-toolbar')})};
       }
       return ()=>{if(disposed)releasePDF();};
     },

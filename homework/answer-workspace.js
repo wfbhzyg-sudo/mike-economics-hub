@@ -388,6 +388,7 @@ function mountLectureRequest({assignment:a,classes,api,post},toolsHost,current,i
     const id=String(current().id),done=requested(id).length>0,sending=pending.has(id);
     button.disabled=isLocked()||sending;
     button.dataset.sent=String(done);
+    button.dataset.shortLabel=sending?'稍候':done?'撤销':'讲解';
     const label=sending?'处理中…':done?'撤销请求':'需要老师讲解';
     button.title=done?'撤销请老师讲解':'请老师讲解';
     if(button.getAttribute('aria-label')===label)return;
@@ -957,6 +958,8 @@ export function createAnswerWorkspace({
     const pts = Number.isFinite(q.maxPoints) && (isShort || q.maxPoints > 1 || q.showPoints) ? ` · ${q.maxPoints} 分` : '';
     const labelText = `第 ${index + 1} / ${questions.length} 题${suffix}${pts}`;
     headingEl.textContent = labelText;
+    headingEl.removeAttribute('title');
+    headingEl.removeAttribute('aria-label');
 
     // Build stem markup & tools without touching outer shell or split divider
     const stemInput = isShort && q.questionImages?.length ? {...q, prompt: '', promptSupplement: false} : q;
@@ -1036,6 +1039,26 @@ export function createAnswerWorkspace({
     }
 
     const paper=stemPane.querySelector('.question-paper');
+    const pdfDesk = paper?.classList.contains('desk-pdf');
+    stemToolbar.classList.toggle('has-desk-pdf', Boolean(pdfDesk));
+    const readTab = stage.querySelector('.writing-tabs [data-desk-pane=read]');
+    if (readTab) {
+      if (pdfDesk) {
+        readTab.dataset.currentQuestion = '第' + (index + 1) + '题';
+        readTab.setAttribute('aria-label', '原题，' + labelText);
+      } else {
+        delete readTab.dataset.currentQuestion;
+        readTab.removeAttribute('aria-label');
+      }
+    }
+    if (pdfDesk) {
+      headingEl.title = labelText;
+      headingEl.setAttribute('aria-label', labelText);
+      headingEl.textContent = '第' + (index + 1) + '题';
+      const points = document.createElement('span');
+      points.textContent = pts;
+      headingEl.append(points);
+    }
     // Mount unified subject-specific tools trigger (merges calculator + periodic table + formula sheets)
     const perQuestionCourse = (typeof questionCourse === 'function' && questionCourse(q))
       || unitCourse(q?.lessonReference?.unit || q?.unitId || q?.libraryUnit)
@@ -1078,7 +1101,52 @@ export function createAnswerWorkspace({
       else if (!phoneTools) closeStudyTools = bindDisclosureMenus(shell, '.uw-aux-tools');
     }
 
+    // Keep each action mounted once. The divider can resize the desk without
+    // changing the viewport or replacing the open PDF.
+    if (pdfDesk && !phoneTools) {
+      let menu = toolsHost.querySelector('details.mcq-study-tools, details.uw-aux-tools');
+      const actions = [flagBtn, toolsHost.querySelector('.student-calculator-trigger')].filter(Boolean);
+      if (!menu && actions.length) {
+        menu = document.createElement('details');
+        menu.className = 'uw-aux-tools';
+        menu.innerHTML = '<summary></summary><div></div>';
+        toolsHost.append(menu);
+        closeStudyTools = bindDisclosureMenus(shell, '.uw-aux-tools');
+      }
+      if (menu) {
+        const trigger = menu.querySelector('summary');
+        trigger.textContent = '工具';
+        trigger.title = '题目工具';
+        const content = menu.lastElementChild;
+        const slots = actions.map(action => {
+          const slot = document.createComment('toolbar');
+          action.before(slot);
+          return slot;
+        });
+        const empty = !content.querySelector('button:not([hidden]),a');
+        const close = closeStudyTools;
+        let unfolded;
+        const fit = () => {
+          const wide = stemToolbar.clientWidth >= 720;
+          if (unfolded === wide) return;
+          unfolded = wide;
+          menu.open = false;
+          if (wide) slots.forEach((slot, i) => slot.after(actions[i]));
+          else content.prepend(...actions);
+          menu.hidden = wide && empty;
+        };
+        const observer = new ResizeObserver(fit);
+        observer.observe(stemToolbar);
+        fit();
+        closeStudyTools = () => {observer.disconnect(); close?.();};
+      }
+    }
     mountQuestionMenu(toolsHost, {allowMike: !examMode});
+    if (pdfDesk && phoneTools) {
+      const toggle = stemToolbar.querySelector('.question-menu-toggle');
+      toggle.textContent = '工具';
+      toggle.setAttribute('aria-label', '题目工具');
+    }
 
     if (flagBtn) {
       flagBtn.onclick = () => {
