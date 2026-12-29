@@ -3,7 +3,7 @@ import {fitPanels} from '../homework/fit-panels.js';
 import {bindWeekly,weeklyEnabled} from '../homework/weekly-schedule.js';
 import {previewLesson} from '../assets/live/entry.js';
 import {usageLabel,openUsage,renderAudienceUsage} from '../homework/question-usage.js';
-import {removeClosedDialog} from '../homework/workspace-dialogs.js';
+import {removeClosedDialog,showPaperStep} from '../homework/workspace-dialogs.js';
 import {mountWorkspaceFilters} from '../homework/workspace-filters.js';
 import {undoToast} from '../homework/workspace-undo.js';
 import {categoryField,calculatorPolicyField} from '../homework/assessment-category.js';
@@ -242,10 +242,9 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     const r=dlg.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close();
    };
-   document.body.append(dlg);dlg.showModal();
-   const close=()=>dlg.close();dlg.querySelector('[data-close]').onclick=close;
-   window.addEventListener('hashchange',close,{once:true});
-   dlg.onclose=()=>{window.removeEventListener('hashchange',close);removeClosedDialog(dlg);opener?.focus({preventScroll:true});};
+   document.body.append(dlg);
+   showPaperStep(dlg,opener,()=>removeClosedDialog(dlg));
+   dlg.querySelector('[data-close]').onclick=()=>dlg.close();
    try{
     const box=dlg.querySelector('[data-papers]'),out=dlg.querySelector('.tw-form-error');
     let list=[];
@@ -279,16 +278,15 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
     await reload();
    }catch(error){dlg.querySelector('[data-papers]').textContent=error.message;}
   }
-  async function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false}={}){
+  async function openBankPublish({items=[...bankState.selected.values()],title='',keepCart=false,trigger}={}){
    if(!items.length)return toast('先从题库选择题目');
    const start=location.hash;
    let weekly;
    try{weekly=await weeklyEnabled(hw);}catch(e){return toast(e.message);}
-   if(start!==location.hash)return;
+   if(start!==location.hash || (trigger && !trigger.closest('dialog:modal')))return;
    const classes=state.meta.classes.filter(c=>!c.archived);
    const clientId=crypto.randomUUID(),dlg=document.createElement('dialog');dlg.className='tw-dialog bank-publish-dialog';
-   const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});
-   dlg.addEventListener('close',()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);},{once:true});
+
    dlg.innerHTML=`<form class="tw-dialog-form"><h2>题库组卷</h2><div class="bank-paper-tools-bar"><span>已选 ${items.length} 题</span><button type="button" class="tw-button tw-small" data-bank-pdf>打印导出</button></div>
    ${audiencePicker(classes,{},h)}<details data-audience-history hidden></details>
    <label class="tw-field"><span>作业名称</span><input name="title" required maxlength="120" value="${h(title||(items.length>1?'题库组卷 · '+new Date().toISOString().slice(0,10):'题库练习'))}"></label>
@@ -296,7 +294,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
    <div class="assignment-schedule">${categoryField()}<label class="tw-field"><span>作业截止时间（可选）</span><input name="dueAt" type="datetime-local"></label><label class="tw-field"><span>订正截止时间（留空不限）</span><input name="correctionDueAt" type="datetime-local"></label></div>
    <details class="assignment-settings"><summary>评分与提交设置</summary>${scoreModeField()}${calculatorPolicyField()}<label class="tw-check"><input type="checkbox" name="allowLate" checked><span>允许补交</span></label></details><p class="tw-form-error" role="alert"></p>
    <div class="tw-dialog-actions"><button type="button" class="tw-button" data-bank-cancel>取消</button><button type="submit" name="draft" class="tw-button">保存草稿</button><button class="tw-button tw-primary" type="submit">发布作业</button></div></form>`;
-   document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
+   document.body.append(dlg);showPaperStep(dlg,trigger,()=>removeClosedDialog(dlg));dlg.querySelector('[data-bank-cancel]').onclick=()=>dlg.close();
    const schedule=bindWeekly(dlg,weekly);
    const pdf=dlg.querySelector('[data-bank-pdf]');
    pdf.onclick=async()=>{
@@ -704,7 +702,7 @@ export function createBankWorkspace({$, $$, badge, empty, hw, main, state, table
           for(const topic of topics)query.append('topic',topic);
           return (await hw(endpoint+'&op=pool&'+query)).pool;
          },
-         arrange:(items,title)=>openBankPublish({items,title,keepCart:true})});
+         arrange:(items,title,trigger)=>openBankPublish({items,title,keepCart:true,trigger})});
      }catch{toast('无法打开组卷，请重试');}finally{build.disabled=false;}
    };
    if(location.hash==='#bank/ai'){

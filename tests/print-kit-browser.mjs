@@ -112,12 +112,24 @@ for(const engine of ['chromium','webkit']){
     const batch=(await f.send()).batches.find(b=>b.flow);
     assert(batch&&batch.classId==='a'&&batch.total===0);
     await kit('[data-close]').click();
-    await pb('[data-use]').click();await $('[data-bank-pdf]').click();
+    await pb('[data-use]').click();await $('[data-bank-pdf]').waitFor();
+    const modal=async selector=>{
+      assert.equal(await $('dialog:modal').count(),1);
+      assert(await $(selector+':modal').isVisible(),selector);
+    };
+    await modal('.bank-publish-dialog');
+    const title=$('.bank-publish-dialog [name=title]');
+    await title.fill('保留刚才的标题');
+    await $('[data-bank-pdf]').click();
+    await $('.pk-shell').waitFor();await modal('.pk-dialog');
     await kit('[name=format]').selectOption('teacher');
     await download(kit('[data-download]'),'teacher.pdf');
     assert.deepEqual(requests[0].questionIds,requests.at(-1).questionIds);
-    await kit('[data-close]').click();await $('[data-bank-cancel]').click();
-    await pb('[data-print]').waitFor();
+    await kit('[data-close]').click();await $('[data-bank-cancel]').waitFor();
+    await modal('.bank-publish-dialog');
+    assert.equal(await title.inputValue(),'保留刚才的标题');
+    await $('[data-bank-cancel]').click();
+    await pb('[data-print]').waitFor();await modal('.paper-builder');
     assert.deepEqual(errors,[]);
     console.log(engine,width,pages,ms,size,requests.length);
   }catch(e){

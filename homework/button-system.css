@@ -725,6 +725,16 @@ html[data-ui-mode] body :is(.ui-decision,.mock-filter-dialog,.sp-settings-sheet)
 html[data-ui-mode] body .ui-decision .actions {
   display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;
 }
+/* A locked assistant may link to several active subjects at once. */
+html[data-ui-mode] body .ui-decision[data-mike-locked] footer:has(> :nth-child(3)) {
+  grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(min(100%,168px),1fr));
+}
+html[data-ui-mode] body .ui-decision[data-mike-locked] footer:has(> :nth-child(3)) > :first-child {
+  grid-column:1/-1;background:var(--ui-primary);border-color:var(--ui-primary);color:white;
+}
+html[data-ui-mode] body .ui-decision[data-mike-locked] footer:has(> :nth-child(3)) > button.ui-control-primary {
+  background:var(--surface,white);color:var(--ui-ink);border-color:var(--ui-line);font-weight:500;
+}
 html[data-ui-mode] body :is(.ui-decision,.mock-filter-dialog,.sp-settings-sheet) footer button,
 html[data-ui-mode] body .ui-decision .actions button {
   width:100%;min-width:0;min-height:var(--cmd-height)!important;

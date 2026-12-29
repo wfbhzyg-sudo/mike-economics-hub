@@ -1,7 +1,7 @@
 import {escapeHTML as esc} from './search-text.js';
 import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {bindWideTable} from './workspace-table.js';
-import {openWorkspaceDialog, removeClosedDialog} from './workspace-dialogs.js';
+import {enterDialogView, removeClosedDialog} from './workspace-dialogs.js';
 import {undoToast} from './workspace-undo.js';
 import {questionIssue} from './student-actions.js';
 import {subjectIds,subjectInfo} from './subject-catalog.js';
@@ -188,24 +188,22 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
       if(!trigger)return;
       trigger.onclick=()=>{
         if(actions?.matches(':popover-open'))actions.hidePopover();
-        const decision=document.createElement('dialog');
+        const decision=document.createElement('section');
         decision.className='ui-decision study-edit-dialog';decision.setAttribute('aria-label',title);
         const editor=document.createElement('form');
         editor.innerHTML=`<h2>${esc(title)}</h2>${field?`<textarea required maxlength="${action==='edit'?400:160}" aria-label="${esc(title)}"></textarea>`:''}<p role="status"></p><footer><button type="button" data-cancel>取消</button><button type="submit" class="primary">${action==='edit'?'提交审核':'确认'}</button></footer>`;
-        decision.append(editor);d.append(decision);
+        decision.append(editor);
         const text=editor.querySelector('textarea'),msg=editor.querySelector('p'),send=editor.querySelector('[type=submit]');
         const cancel=editor.querySelector('[data-cancel]');
         if(text)text.value=value;
         (text||cancel).autofocus=true;
-        openWorkspaceDialog(decision,opener||trigger);
-        decision.addEventListener('close',()=>removeClosedDialog(decision),{once:true});
-        cancel.onclick=()=>decision.close();
-        decision.addEventListener('cancel',e=>{if(send.disabled)e.preventDefault();});
+        const exit=enterDialogView(d,decision,{trigger:opener||trigger,canCancel:()=>!send.disabled});
+        cancel.onclick=()=>exit();
         editor.onsubmit=async e=>{
           e.preventDefault();if(send.disabled)return;
           send.disabled=true;cancel.disabled=true;if(text)text.readOnly=true;
           msg.textContent=action==='edit'?'正在审核，原帖仍按原样显示…':'正在保存…';
-          try{await actionRequest({action,postId:p.id,revision:p.revision,...extra,...(field?{[field]:text.value}:{})});decision.close();await refresh();}
+          try{await actionRequest({action,postId:p.id,revision:p.revision,...extra,...(field?{[field]:text.value}:{})});exit();if(d.open)await refresh();}
           catch(err){msg.textContent=err.message;}
           finally{send.disabled=false;cancel.disabled=false;if(text)text.readOnly=false;}
         };
@@ -266,14 +264,13 @@ export function openDiscussion({api,user,assignmentId,item='',version,classes,tr
 }
 
 async function openBlockedStudents({api,parent,trigger,onChange}) {
-  const dialog=document.createElement('dialog');
-  dialog.className='study-sheet';dialog.setAttribute('aria-label','屏蔽管理');
+  const dialog=document.createElement('section');
+  dialog.className='study-sheet blocked-list';dialog.setAttribute('aria-label','屏蔽管理');
   dialog.innerHTML='<header><strong>屏蔽管理</strong><button type="button" data-close>关闭</button></header><p class="study-action-status" role="status"></p><div class="study-feed">正在读取…</div>';
-  parent.append(dialog);openWorkspaceDialog(dialog,trigger);
-  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-  const feed=dialog.querySelector('.study-feed'), status=dialog.querySelector('[role=status]');
   let changed=false;
-  dialog.addEventListener('close',()=>{removeClosedDialog(dialog);if(changed&&parent.open)onChange();},{once:true});
+  const exit=enterDialogView(parent,dialog,{trigger,onExit:()=>{if(changed&&parent.open)onChange();}});
+  dialog.querySelector('[data-close]').onclick=()=>exit();
+  const feed=dialog.querySelector('.study-feed'), status=dialog.querySelector('[role=status]');
   const empty=()=>{if(!feed.childElementCount)feed.textContent='当前没有屏蔽的同学。';};
   try{
     const {items}=await api('question-blocks');
@@ -287,7 +284,7 @@ async function openBlockedStudents({api,parent,trigger,onChange}) {
         button.disabled=true;status.textContent='';
         try{
           await action(api,'question-blocks/'+part(row.id),{},'DELETE');changed=true;
-          if(!dialog.open){if(parent.open)onChange();return;}
+          if(!dialog.isConnected){if(parent.open)onChange();return;}
           div.remove();empty();dialog.querySelector('[data-close]').focus();
         }catch(e){status.textContent=e.message;button.disabled=false;}
       };

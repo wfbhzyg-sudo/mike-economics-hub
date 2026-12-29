@@ -103,6 +103,12 @@ for(const engine of ['chromium','webkit']){
     await file('[data-upload]','broken.jpg','image/jpeg',broken);
     assert.equal(await ui('[data-accept]').isDisabled(),true);
     await ui('[data-remove-batch]').click();
+    await $('dialog[open] button[value=cancel]').waitFor();
+    assert.equal(await $('dialog:modal').count(),1);
+    assert.equal(await $('#sheet-review > .sr-root').isVisible(),false);
+    await p.keyboard.press('Escape');
+    assert(images.size>0);
+    await ui('[data-remove-batch]').click();
     await $('dialog[open] button[value=accept]').click();
     await ready();
     assert.equal(images.size,0);

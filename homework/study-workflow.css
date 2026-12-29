@@ -532,3 +532,25 @@ dialog.student-recall-dialog{box-sizing:border-box;width:min(870px,calc(100vw - 
   .study-stats .mock-roster tr[data-roster-student][data-expanded] {background:#eaf2f7;box-shadow:inset 3px 0 #315a74}
   .study-stats .mock-roster tr[data-roster-student]>:is(td,th) {background:transparent;box-shadow:none}
 }
+
+/* Reuse the discussion drawer for short actions and the blocked list. */
+dialog.study-sheet > .blocked-list {
+  flex:1; min-height:0; margin:0; width:100%; max-width:none; max-height:none;
+  border:0; border-radius:0; box-shadow:none;
+}
+.blocked-list .study-feed p {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  overflow-wrap:anywhere; border-bottom:1px solid var(--ui-line); padding:12px 0; margin:0;
+}
+.blocked-list .study-feed button, .blocked-list > header button { flex:none; min-height:44px; }
+.study-sheet .study-edit-dialog > form { border:0; padding:16px; gap:12px; }
+.study-edit-dialog [role=status]:empty { display:none; }
+.study-sheet .study-edit-dialog textarea { box-sizing:border-box; min-width:0; max-width:100%; margin:0; }
+.study-sheet .study-filters label { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:8px; width:100%; min-width:0; overflow-wrap:anywhere; }
+.study-sheet .study-filters select { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:44px; overflow:hidden; text-overflow:ellipsis; }
+.study-sheet .study-header-actions { flex:none; }
+@media (max-height:480px) {
+  dialog.study-sheet:not([data-dialog-view]) { overflow-y:auto; overscroll-behavior:contain; }
+  dialog.study-sheet:not([data-dialog-view]) > .study-feed { flex:1 0 144px; }
+  dialog.study-sheet:not([data-dialog-view]) > header { position:sticky; top:0; z-index:1; }
+}
