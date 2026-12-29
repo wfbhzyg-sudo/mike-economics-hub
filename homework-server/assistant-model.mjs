@@ -1,6 +1,6 @@
 import {hash} from './store.mjs';
 import {deepseek} from './ai.mjs';
-import {automaticGradeReady} from '../homework/library-grading.js';
+import {automaticGradeReady,libraryOptions} from '../homework/library-grading.js';
 import {validateSelection} from './library-model.mjs';
 import {normalizedChoice} from './mcq-model.mjs';
 import {unitCourse} from '../homework/subject-catalog.js';
@@ -19,6 +19,9 @@ export function usable(q){
     q.requiresAudio||q.requiresSpokenResponse||q.practiceOnly||q.sharedMaterial||q.materialGroupId||q.sharedMaterialId||
     q.stimulusId||q.questionGroupId||q.manualGradingRequired||q.questionVisualStatus==='incomplete'||q.bankBlocked||
     q.reviewFlags?.length||!q.topic||!automaticGradeReady(q))return false;
+ const labels=libraryOptions(q);
+ if(labels.length<2||labels.length>5||labels.some((x,i)=>x!=='ABCDE'[i])||
+    labels.length!==(q.optionLabels?.length||q.options?.length||5))return false;
  try{validateSelection([q.id],[q],{requireReady:true});return true}catch{return false}
 }
 
@@ -35,7 +38,7 @@ export function evidence(cls,course,students,work,submissions,bank,since,now){
      if(row.type!=='choice'||row.manualGradingRequired||row.libraryVariant||!row.libraryQuestionId)continue;
      const q=bank.get(row.libraryQuestionId),ref=s.snapshot?snap.get(String(row.id)):row;
      if(!ref||!q||q.deletedAt||q.publicationHold||q.status!=='ready'||!q.topic||unitCourse(q.unitId)!==course||
-        ref.libraryQuestionId!==q.id||ref.manualGradingRequired||String(ref.libraryVersion||1)!==String(q.version||1))continue;
+        ref.libraryQuestionId!==q.id||ref.libraryVariant||ref.manualGradingRequired||q.reviewFlags?.length||q.bankBlocked||q.questionVisualStatus==='incomplete'||String(ref.libraryVersion||1)!==String(q.version||1))continue;
      const key=normalizedChoice(row,ref.correctOptions?.join('')||ref.answer);
      const mark=s.marks?.find(m=>String(m.id)===String(row.id));
      const choice=normalizedChoice(row,String(s.choices?.[row.id]||mark?.selectedOptions||'').replace(/[,、\s/+|&]/g,''));
@@ -88,7 +91,10 @@ export async function explain(ctx,learners,bank,candidates,subject,topic){
  const codes=[...grouped(misses,pattern)].sort((a,b)=>b[1].length-a[1].length).slice(0,24);
  const source=[...new Set(codes.map(([,xs])=>xs[0].qid))].map(id=>bank.get(id));
  const index=codes.map(([,xs],i)=>[i,source.findIndex(q=>q.id===xs[0].qid),xs[0].choice]);
- const pool=candidates.slice(0,15);
+ // The model should spend its limited practice slots on unseen, relevant material.
+ const skills=new Set(misses.map(x=>x.skill).filter(Boolean));
+ const pool=candidates.filter(q=>!source.some(x=>x.id===q.id))
+   .sort((a,b)=>Number(skills.has(b.skill))-Number(skills.has(a.skill))).slice(0,15);
  const describe=q=>[q.skill||'',q.answer,abstract(q)];
  const input={subject,topic,questions:source.map(describe),errors:index,practice:pool.map(describe)};
  const id='coach-concept:'+stamp([4,input,source.concat(pool).map(fingerprint)]);
@@ -156,8 +162,9 @@ export function divide(learners,analysis,topicLabel,cap){
  return groups;
 }
 export function shortlist(group,qs,seen,count){
- const skills=group.members.flatMap(m=>m.rows.filter(r=>!r.correct&&r.skill).map(r=>r.skill));
- const rank=q=>group.prefer.includes(q.id)?1000-group.prefer.indexOf(q.id):skills.filter(s=>s===q.skill).length;
+ const skills=group.members.flatMap(m=>m.rows.filter(r=>r.basis&&!r.correct&&!r.fixed&&r.skill).map(r=>r.skill));
+ const rank=q=>(group.skill&&group.skill===q.skill?2000:0)+
+   (group.prefer.includes(q.id)?1000-group.prefer.indexOf(q.id):0)+skills.filter(s=>s===q.skill).length;
  const used=new Set(),result=[];
  for(const q of qs.filter(q=>!group.members.some(m=>seen.get(m.sid)?.has(q.id))).sort((a,b)=>rank(b)-rank(a)||a.id.localeCompare(b.id))){
    if(q.questionImages.some(k=>used.has(k)))continue;

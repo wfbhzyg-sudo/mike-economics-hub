@@ -1,6 +1,6 @@
 import {assert,requireTeacher} from './validation.mjs';
 import {checkTool,checkPublication} from './teacher-tools.mjs';
-import {scope,scopeKey,planKey,prefsKey,prepare,receipts,busy,prior} from './assistant-data.mjs';
+import {scope,scopeKey,planKey,prefsKey,prepare,receipts,busy,prior,learningRevisions} from './assistant-data.mjs';
 import {stamp,date,day,member,usable,fingerprint,defaults} from './assistant-model.mjs';
 import {classKey,singleClassCourse,courseLabel} from '../homework/course-scope.js';
 import {bankDraftQuestion} from '../homework/library-draft.js';
@@ -63,7 +63,7 @@ function describe(ctx,p,logs,detail){
  });
  const version=p.version,total=groups.reduce((n,g)=>n+g.count,0);
  const past=logs.filter(b=>b.cls===cls.id).map(b=>deliveryView(ctx,b));
- const cycle=stamp([version,groups.map(g=>g.count),past.map(b=>b.id)]);
+ const cycle=stamp([version,p.groups.map(g=>g.members.filter(m=>!busy(m.sid,logs,now)).map(m=>m.sid)),past.map(b=>b.id)]);
  return {id:cls.id,name:cls.name,size:p.size,version,cycle,total,groups,results:p.results,held:p.held,
    missing:p.missing.length,history:detail?past:past.slice(0,1),...(detail?remaining(p,names):{})};
 }
@@ -117,9 +117,7 @@ async function send(ctx,input){
  const sourceRows=await db.getMany(sources,undefined,'assignment');
  assert(sourceRows.length===sources.length&&sourceRows.every(a=>a.teacherId===user.id&&a.published&&!a.deletedAt&&
     a.classIds.some(k=>classKey(k)===classKey(cls.id))&&!(Date.parse(a.updatedAt)>cached.at)),stale,409);
- const seen=await prior(db,selected.flatMap(g=>g.ids),selected.flatMap(g=>g.refs.map(q=>q.id)));
- assert(selected.every(g=>g.ids.every(s=>g.refs.every(q=>!seen.get(s)?.has(q.id)))),'有学生已做过选题，请重新分析',409);
- // Never hold a write lock over an external request, inference or history scan.
+ // All network and model work has finished before entering the write transaction.
  return db.tx(async c=>{
    const old=await db.get(id,c);
    if(old)return replay(old);
@@ -130,6 +128,22 @@ async function send(ctx,input){
    assert(active(ctx,latest)&&latest.plans.some(p=>p.id===cls.id&&p.version===plan.version),stale,409);
    const logs=await receipts(ctx,c);
    const batch=select(ctx,plan,input,logs);
+   const targets=batch.flatMap(g=>g.ids);
+   const revisions=(await learningRevisions({...ctx,classes:[cls]},targets,c)).get(cls.id);
+   for(const {ids,src} of batch)for(const m of src.members){
+     if(ids.includes(m.sid))assert(m.until>Date.now()&&m.revision===revisions.get(m.sid),'作答、订正或任务已变化，请重新分析',409);
+   }
+   const sources=batch.flatMap(g=>g.src.sources);
+   const evidence=await db.getMany([...new Set(sources.map(r=>r.id))],c,'library-question');
+   const sourceMap=new Map(evidence.map(q=>[q.id,q]));
+   assert(sources.every(r=>{
+     const q=sourceMap.get(r.id);
+     return q&&!q.deletedAt&&!q.reviewFlags?.length&&!q.bankBlocked&&q.questionVisualStatus!=='incomplete'&&
+       !q.publicationHold&&q.status==='ready'&&fingerprint(q)===r.version;
+   }),'分组依据已变化，请重新分析',409);
+   const exposureIds=q=>[q.id,...q.aliases];
+   const seen=await prior(db,targets,[...new Set(batch.flatMap(g=>g.refs.flatMap(exposureIds)))],c);
+   assert(batch.every(g=>g.ids.every(s=>g.refs.every(q=>!exposureIds(q).some(id=>seen.get(s)?.has(id))))),'有学生已做过选题，请重新分析',409);
    const {byId,units}=await checkedBank(ctx,plan,batch.flatMap(g=>g.refs),c);
    const due=Date.parse(input.due);
    assert(Number.isFinite(due)&&due>Date.now()&&due<=Date.now()+day*30,'请选择未来 30 天内的截止时间');
@@ -159,13 +173,13 @@ async function send(ctx,input){
    return {now:Date.now(),receipt:deliveryView(ctx,row)};
  });
 }
-async function undo(ctx,id){
+async function undo(ctx,id,cls){
  const {db,user}=ctx;
  assert(typeof id==='string'&&id.startsWith('coach-log:'),'凭据无效');
  return db.tx(async c=>{
    await checkTool(db,user,'publish',c);
    const b=await db.get(id,c);
-   assert(b&&b.teacherId===user.id&&own(ctx,b.cls),'无权操作该练习',403);
+   assert(b&&b.teacherId===user.id&&(!cls||cls===b.cls)&&own(ctx,b.cls),'无权操作该练习',403);
    if(b.undone)return {undone:true};
    assert(Date.now()<=b.at+10000,'撤销时间已过，请到作业管理核对',409);
    const aids=b.items.map(i=>i.aid);
@@ -188,7 +202,7 @@ export async function coach(base,input={}){
  const {db,user,classes,prefs}=ctx;
  if(!classes.length){assert(!input.action,'无可用教学班级',403);return {classes:[]}}
  if(input.action==='send')return send(ctx,input);
- if(input.action==='undo')return undo(ctx,input.id);
+ if(input.action==='undo')return undo(ctx,input.id,input.cls);
  if(input.action==='prefs'){
    const value={id:prefsKey(user.id),teacherId:user.id};
    for(const [key,limits] of Object.entries({window:[7,14,28],count:[2,3,4,5],cap:[4,6,8,10],hour:[18,20,21,22,23]})){

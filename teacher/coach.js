@@ -8,8 +8,8 @@ const choice=(list,v)=>list.map(n=>'<option '+(n===v?'selected':'')+'>'+n+'</opt
 const wait=t=>new Promise(resolve=>setTimeout(resolve,t));
 export function mountCoach({root,hw,h,selected,signal,compact=false}){
  let reportPosition,sourcePosition;
- let data,detail,klass,group=0,qIndex=0,screen='',date='',loading=false,sequence=0,receipt,expiry,request,issue='',hidden=new Set(),clock=0;
- const changes=new Map();
+ let data,detail,klass,group=0,qIndex=0,screen='',editingDate,loading=false,sequence=0,receipt,expiry,request,issue='',hidden=new Set(),clock=0;
+ const changes=new Map(),deadlines=new Map();
  const dialog=document.createElement('dialog');
  dialog.className='ca-dialog';dialog.setAttribute('aria-label','Mike AI 助教');
  document.body.append(dialog);
@@ -21,7 +21,8 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  function selection(c,g){
    return picks(c)[g.i]||Array.from({length:data.prefs.count},(_,i)=>i);
  }
- function due(){return btn('time',when(date)+' 截止','ca-date')}
+ const deadline=c=>deadlines.get(c.id)||data.due;
+ function due(c){return btn('time',when(deadline(c))+' 截止','ca-date','aria-label="'+h(c.name)+' '+when(deadline(c))+' 截止"')}
  function change(name){
    return data.classes.find(c=>c.id===name);
  }
@@ -34,8 +35,8 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  function sendButton(c){
    return c.total?btn('all','一键布置','ca-send',loading?'disabled':''):'';
  }
- function undo(){
-   return receipt&&expiry>Date.now()?btn('undo','撤销 '+Math.ceil((expiry-Date.now())/1000)+'s','ca-undo'):'';
+ function undo(c){
+   return receipt?.cls===c.id&&expiry>Date.now()?btn('undo','撤销 '+Math.ceil((expiry-Date.now())/1000)+'s','ca-undo','data-receipt="'+h(receipt.id)+'"'):'';
  }
  function notice(){
    return issue?'<div class="ca-error" role="alert">'+h(issue)+' '+btn('reload','重新核对')+'</div>':'';
@@ -55,12 +56,12 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    const shown=relevant.length?relevant.slice(0,2):first?[first]:[];
    const recent=receipt&&data.classes.find(c=>c.id===receipt.cls);
    root.innerHTML='<div class="ca-top"><strong>Mike AI 助教</strong>'+(data.analyzing?'<small>更新中</small>':'')+btn('overview','全部班级 '+data.classes.length+' ›','ca-link')+btn('settings','设置','ca-link')+'</div>'+notice()+
-    (recent?'<div class="ca-row ca-done" data-c="'+h(recent.id)+'"><b>'+h(recent.name)+' · 已布置给 '+receipt.items.reduce((n,i)=>n+i.total,0)+' 人</b>'+undo()+btn('report','分组详情','ca-link')+btn('history','查看回执')+'</div>':'')+
+    (recent?'<div class="ca-row ca-done" data-c="'+h(recent.id)+'"><b>'+h(recent.name)+' · 已布置给 '+receipt.items.reduce((n,i)=>n+i.total,0)+' 人</b>'+undo(recent)+btn('report','分组详情','ca-link')+btn('history','查看回执')+'</div>':'')+
     shown.filter(c=>!recent||c.id!==recent.id||c.total).map(c=>{
      const first=c.groups.find(g=>g.count)||c.groups[0];
      const r=c.results[0];
      return '<div class="ca-row" data-c="'+h(c.id)+'"><div class="ca-desc"><button type="button" data-ca="details" class="ca-name">'+h(c.name)+' · '+info(c)+'</button>'+
-       (c.total?'<div class="ca-sub">'+(first.lecture?'建议全班讲评 · ':'')+h(first.title)+(c.groups.length>1?' 等':'')+'</div><div class="ca-sub">不计入总评 · '+due()+'</div>':
+       (c.total?'<div class="ca-sub">'+(first.lecture?'建议全班讲评 · ':'')+h(first.title)+(c.groups.length>1?' 等':'')+'</div><div class="ca-sub">不计入总评 · '+due(c)+'</div>':
         r?'<div class="ca-sub">最近一组 '+r.completed+'/'+r.expected+' 人完成 · '+r.passed+' 人全对</div>':'')+'</div>'+
        reportActions(c)+'</div>'
     }).join('');
@@ -80,7 +81,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  function overview(){
    screen='overview';
    modal('今日建议',data.classes.map(c=>'<div class="ca-row" data-c="'+h(c.id)+'"><div class="ca-desc">'+btn('details',h(c.name)+' ›','ca-name')+
-     '<div class="ca-sub">'+info(c)+'</div>'+(c.total?'<div class="ca-sub">不计入总评 · '+due()+'</div>':'')+'</div>'+reportActions(c)+'</div>').join('')+
+     '<div class="ca-sub">'+info(c)+'</div>'+(c.total?'<div class="ca-sub">不计入总评 · '+due(c)+'</div>':'')+'</div>'+reportActions(c)+'</div>').join('')+
      '<p class="ca-sub">最近 '+data.prefs.window+' 天已出分的题库选择题 · 更新于 '+when(new Date(data.at).toISOString())+'</p>',
      btn('settings','偏好设置')+btn('refresh','重新分析'));
  }
@@ -97,7 +98,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    screen='history';klass=c;
    modal(c.name+' · 练习回执',c.history.map(b=>'<article><b>'+when(new Date(b.at).toISOString())+' 布置 · '+when(b.due)+' 截止</b>'+
      b.items.map(i=>'<p>'+h(i.title)+' · '+i.total+' 人</p><div class="ca-sub">'+h(i.names.join('、'))+'</div>').join('')+'</article>').join('')||
-     '<p>暂无近期回执</p>',undo()+btn('report','分组详情'));
+     '<p>暂无近期回执</p>',undo(c)+btn('report','分组详情'));
  }
  function images(ids){
    return (ids||[]).map(id=>'<img loading="lazy" alt="题面" src="/api/homework/files/'+encodeURIComponent(id)+'">').join('');
@@ -161,41 +162,52 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    }else dialog.querySelector('[name=reportClass]').focus({preventScroll:true});
  }
 
+ function summaryCells(rows){
+   // A recent run of corrections must not hide the actual reasons for grouping.
+   const basis=rows.filter(r=>r.basis);
+   return (basis.length?basis:rows).slice(-5).map(r=>
+     '<i class="'+(r.correct||r.fixed?'ca-ok':'')+'" title="'+h(r.title)+' · 第 '+r.n+' 题">'+
+     (r.fixed?'已订正':r.correct?'答对':'选 '+h(r.choice))+'</i>').join('');
+ }
  function detailView(){
    screen='details';
    const c=klass,g=c.groups[group],rows=c.groups.map(x=>'<option value="'+x.i+'" '+(x.i===group?'selected':'')+'>'+label(x.i)+' 组 · '+x.total+' 人 · '+h(x.title)+'</option>').join('');
    const body=results(c)+(g?'<div class="ca-grid"><nav>'+c.groups.map(x=>btn('group',label(x.i)+'　'+h(x.title)+'<small>'+x.total+' 人 · '+h(x.topic)+'</small>',x.i===group?'ca-active':'','data-i="'+x.i+'"')).join('')+
     '</nav><div class="ca-panel"><div class="ca-picker">'+btn('prev','‹','','aria-label="上一组"')+'<select aria-label="切换分组" name="group">'+rows+'</select>'+btn('next','›','','aria-label="下一组"')+'</div>'+
-    '<div class="ca-bar"><b>'+h(g.title)+'</b>'+btn('questions','看题','ca-link',!g.options.length?'disabled':'')+
+    '<div class="ca-bar ca-group-head"><b>'+h(g.title)+'</b>'+btn('questions','看题','ca-link',!g.options.length?'disabled':'')+
     (g.count?btn('single','只发 '+label(group)+' 组 · '+g.count+' 人','ca-outline'):'')+'</div>'+
     '<div class="ca-sub">'+(g.ai?'AI 推测':'重复失分')+' · Topic '+h(g.topic)+(g.skill?' · Skill '+h(g.skill):'')+' · 至少两道不同题'+(g.lecture?' · 超半班，建议先讲评':'')+'</div>'+
     '<p class="ca-tip">'+h(g.teach)+'</p>'+
     (g.short?'<p>缺少 '+g.short+' 道符合条件的新题，本组暂不布置。</p>':'')+
-    '<div class="ca-bar"><b>逐题依据</b><small>点姓名看首答</small></div>'+
-    g.members.map(m=>'<details class="ca-person"><summary><span>'+h(m.name)+(m.held?' · 暂缓':'')+'</span><span class="ca-cells">'+m.rows.slice(-5).map(r=>'<i class="'+(r.correct||r.fixed?'ca-ok':'')+'">'+(r.fixed?'已订正':r.correct?'答对':'选 '+h(r.choice))+'</i>').join('')+'</span></summary>'+
+    '<div class="ca-bar"><b>逐题依据</b><small>分组错选 · 点姓名看首答</small></div>'+
+    g.members.map(m=>'<details class="ca-person"><summary><span>'+h(m.name)+(m.held?' · 暂缓':'')+'</span><span class="ca-cells">'+summaryCells(m.rows)+'</span></summary>'+
      m.rows.map(r=>'<p>'+h(r.title)+' · 第 '+r.n+' 题　首答 '+h(r.choice)+'　正确 '+h(r.key)+(r.basis?' · 分组依据':'')+(r.fixed?' · 订正通过':'')+(detail.sources?.[r.qid]?.length?btn('source','原题','ca-link','data-id="'+h(r.qid)+'"'):'')+'</p>').join('')+'</details>').join('')+'</div></div>':'<p>当前没有需要追加的练习。</p>')+
     '<div class="ca-meta"><details><summary>证据不足 '+c.missing+' 人</summary>'+h(c.unobserved.join('、')||'无')+'</details><span>暂缓 '+(c.deferred?.length??c.held)+' 人</span>'+btn('history','布置回执','ca-link')+btn('ignore','今天忽略','ca-link')+'</div>';
-   modal(c.name+' · 智能分组',body,btn('reportBack','‹ 分组详情','ca-link')+(c.total?'<span class="ca-sub">'+c.total+' 人 · 每人 '+data.prefs.count+' 题 · 不计总评<br>'+due()+'</span>'+sendButton(c):btn('refresh','重新分析')));
+   modal(c.name+' · 智能分组',body,btn('reportBack','‹ 分组详情','ca-link')+(c.total?'<span class="ca-sub">'+c.total+' 人 · 每人 '+data.prefs.count+' 题 · 不计总评<br>'+due(c)+'</span>'+sendButton(c):btn('refresh','重新分析')));
  }
  function preview(){
    screen='preview';
-   const g=klass.groups[group],p=selection(klass,g).filter(i=>g.options[i]),id=g.options[p[qIndex]],q=detail.questions[id];
-   modal(label(group)+' 组 · '+g.title,'<div class="ca-tabs">'+p.map((v,i)=>btn('q','第 '+(i+1)+' 题',i===qIndex?'ca-active':'','data-i="'+i+'"')).join('')+
-    btn('paper','学生卷','ca-link')+(g.options.length>p.length&&g.count?btn('swap','换一题','ca-link'):'')+'</div>'+
+   const c=klass,g=c.groups[group],p=selection(c,g).filter(i=>g.options[i]),id=g.options[p[qIndex]],q=detail.questions[id];
+   modal(label(group)+' 组 · '+g.title,'<div class="ca-tabs"><div class="ca-numbers">'+p.map((v,i)=>btn('q','第'+(i+1)+'题',i===qIndex?'ca-active':'','data-i="'+i+'"')).join('')+
+    '</div>'+btn('paper','学生卷','ca-link')+(g.options.length>p.length&&g.count?btn('swap','换一题','ca-link'):'')+'</div>'+
     '<div class="ca-images">'+q.images.map(id=>'<img alt="练习题面" src="/api/homework/files/'+encodeURIComponent(id)+'">').join('')+'</div>'+
-    '<p>教师答案　'+h(q.answer)+(q.skill?'　Skill '+h(q.skill):'')+'</p>',btn('details','返回分组')+(g.count?'<span class="ca-sub">不计总评<br>'+due()+'</span>'+btn('single','只发 '+label(group)+' 组 · '+g.count+' 人','ca-send'):''));
+    '<p>教师答案　'+h(q.answer)+(q.skill?'　Skill '+h(q.skill):'')+'</p>',btn('details','返回分组')+(g.count?'<span class="ca-sub">不计总评<br>'+due(c)+'</span>'+btn('single','只发 '+label(group)+' 组 · '+g.count+' 人','ca-send'):''));
  }
  function studentPaper(){
    screen='paper';
    const g=klass.groups[group],p=selection(klass,g).filter(i=>g.options[i]);
    const body=p.map((n,i)=>'<article><b>'+(i+1)+'.</b><div class="ca-images">'+images(detail.questions[g.options[n]].images)+'</div></article>').join('');
    modal('专项练习 · Topic '+g.topic,body,btn('return','返回教师版')+btn('print','打印学生卷','ca-send'));
-   dialog.querySelectorAll('img').forEach(img=>img.loading='eager');
+   dialog.querySelectorAll('.ca-images img').forEach(img=>img.loading='eager');
  }
  async function printPaper(){
-   const pictures=[...dialog.querySelectorAll('img')];
+   const pictures=[...dialog.querySelectorAll('.ca-images img')];
    if(!pictures.length)return;
-   await Promise.all(pictures.map(i=>i.decode()));
+   try{await Promise.all(pictures.map(i=>i.decode()))}catch{
+     if(!dialog.querySelector('.ca-error'))dialog.querySelector('section').insertAdjacentHTML('afterbegin',
+       '<div role="alert" class="ca-error">题图未加载完整，已暂停打印。'+btn('paper','重新加载','ca-link')+'</div>');
+     return;
+   }
    const sheet=document.createElement('div');
    sheet.className='ca-print';sheet.innerHTML='<h2>Topic '+h(klass.groups[group].topic)+' · 专项练习</h2>Name ___________________';
    for(const el of dialog.querySelectorAll('article'))sheet.append(el.cloneNode(true));
@@ -220,6 +232,8 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
      const value=await hw('coach?class='+encodeURIComponent(c.id));
      if(signal.aborted||token!==sequence)return;
      if(value.classes[0]?.id!==c.id)throw Error('建议正在更新，请稍后重试');
+     if(['count','cap','window','hour'].some(k=>value.prefs[k]!==data.prefs[k]))
+       throw Error('助教偏好已变化，请刷新后再查看');
      detail=value;
    }
    klass=detail.classes[0];
@@ -235,7 +249,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
      if(signal.aborted||token!==sequence)return;
      if(!value.pending&&(!after||value.at>=after)){
        data=value;detail=null;
-       if(!date||Date.parse(date)<=Date.now())date=value.due;
+       for(const [id,due] of deadlines)if(Date.parse(due)<=Date.now())deadlines.delete(id);
        render();
        if(data.analyzing&&!dialog.open){
          setTimeout(()=>{if(!signal.aborted&&token===sequence&&!loading&&!dialog.open)load().catch(failed)},8000);
@@ -257,14 +271,23 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    },300);
  }
  async function publish(c,single){
-   const payload={action:'send',cls:c.id,version:c.version,cycle:c.cycle,group:single?group:'all',due:date,picks:picks(c)};
+   const payload={action:'send',cls:c.id,version:c.version,cycle:c.cycle,group:single?group:'all',due:deadline(c),picks:picks(c)};
+   if(!(Date.parse(payload.due)>Date.now()))throw Error('截止时间已过，请调整后再布置');
    const signature=JSON.stringify(payload);
    if(request?.signature!==signature)request={signature,key:crypto.randomUUID()};
    const sent=await post({...payload,key:request.key});
    receipt=sent.receipt;request=null;expiry=Date.now()+Math.max(0,receipt.undoUntil-(sent.now||receipt.at));
    if(dialog.open)dialog.close();
    updateCountdown();
-   await load();
+   try{await load()}catch{
+     issue='练习已布置，列表刷新失败。请核对回执，无需重复布置。';
+     if(compact)history({...c,history:[receipt]});
+     else{
+       render();
+       for(const b of root.querySelectorAll('[data-ca=all]'))b.disabled=true;
+     }
+     return;
+   }
    if(compact)await open(data.classes.find(x=>x.id===c.id)||c,'history');
  }
  let back;
@@ -289,7 +312,10 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
     }
     case 'close':dialog.close();break;
     case 'all':case 'single':await publish(c,act==='single');break;
-    case 'undo':await post({action:'undo',id:receipt.id});receipt=null;dialog.close();await load();break;
+    case 'undo':
+     if(!receipt||el.dataset.receipt!==receipt.id||receipt.cls!==c?.id||expiry<=Date.now())
+       throw Error('撤销凭据已变化，请重新核对回执');
+     await post({action:'undo',id:receipt.id,cls:c.id});receipt=null;dialog.close();await load();break;
     case 'report':{
      reportPosition=null;
      const target=compact&&!dialog.contains(el)?data.classes.find(x=>key(x.id)===key(selected())):c;
@@ -327,14 +353,21 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
     case 'questions':qIndex=0;preview();break;
     case 'q':qIndex=Number(el.dataset.i);preview();break;
     case 'swap':swap();break;
-    case 'time':back=dialog.open?screen:'';modal('本次截止时间','<label class="ca-time">北京时间<input type="datetime-local" value="'+dateInput(date)+'"></label>',btn('set','确定','ca-send'));break;
+    case 'time':
+     editingDate=c;
+     back=dialog.open?screen:'';
+     modal(c.name+' · 本次截止时间','<label class="ca-time">北京时间<input type="datetime-local" required value="'+dateInput(deadline(c))+'"></label>',btn('set','确定','ca-send'));break;
     case 'set':{
-     const d=dialog.querySelector('input').value+':00+08:00';
-     if(!(Date.parse(d)>Date.now()))throw Error('请选择未来时间');
-     date=d;render();if(back==='details')detailView();else if(back==='preview')preview();else if(back==='overview')overview();else dialog.close();break;
+     const field=dialog.querySelector('input'),d=field.value+':00+08:00';
+     const delta=Date.parse(d)-Date.now();
+     if(!(delta>0&&delta<=30*86400000)){
+       field.setCustomValidity('请选择未来 30 天内的时间');field.reportValidity();
+       field.oninput=()=>field.setCustomValidity('');break;
+     }
+     deadlines.set(editingDate.id,d);render();if(back==='details')detailView();else if(back==='preview')preview();else if(back==='overview')overview();else dialog.close();break;
     }
     case 'settings':settings();break;
-    case 'save':await post({action:'prefs',...Object.fromEntries([...dialog.querySelectorAll('select')].map(s=>[s.name,+s.value]))});date='';dialog.close();await load();break;
+    case 'save':await post({action:'prefs',...Object.fromEntries([...dialog.querySelectorAll('select')].map(s=>[s.name,+s.value]))});deadlines.clear();dialog.close();await load();break;
     case 'ignore':hidden.add(c.version);try{sessionStorage.setItem(ignoreKey,JSON.stringify([...hidden]))}catch{}dialog.close();render();break;
     case 'refresh':{const {since}=await post({action:'refresh'});dialog.close();await load(since);break}
     case 'reload':dialog.close();await load();break;
@@ -344,7 +377,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    if(signal.aborted)return;
    issue=e.message||'读取失败';
    if(dialog.open){modal('请重新核对',btn('refresh','重新分析'));return}
-   root.hidden=false;root.innerHTML=notice();
+   root.hidden=false;root.innerHTML=notice()+(data?btn('refresh','重新分析','ca-link'):'');
  }
  async function click(e){
    const el=e.target.closest('[data-ca]');
@@ -354,7 +387,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    if(sending){el.disabled=true;el.textContent='处理中…'}
    try{await action(el)}catch(e){failed(e)}finally{
      loading=false;
-     for(const host of [root,dialog])host.querySelectorAll('.ca-send:disabled').forEach(b=>b.disabled=false);
+     if(!issue)for(const host of [root,dialog])host.querySelectorAll('.ca-send:disabled').forEach(b=>b.disabled=false);
    }
  }
  const ignoreKey='coach-ignore:'+root.dataset.owner+':'+new Date(Date.now()+28800000).toISOString().slice(0,10);
@@ -365,7 +398,10 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
      loading=true;reportPosition=null;
      try{await open(change(e.target.value),'report')}catch(err){failed(err)}finally{loading=false}
    }
-   if(e.target.name==='group'){group=+e.target.value;detailView()}};
+   if(e.target.name==='group'){
+     if(loading){e.target.value=String(group);return}
+     group=+e.target.value;detailView()
+   }};
  dialog.addEventListener('close',()=>{reportPosition=null;sourcePosition=null});
  dialog.addEventListener('cancel',e=>{if(loading)e.preventDefault()});
  dialog.addEventListener('click',e=>{if(!loading&&e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
