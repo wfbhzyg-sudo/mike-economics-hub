@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>铃响之前 · NEBS 校园</title><style>/*CSS*/</style><link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script></head>
+<body>
+<canvas id="view" aria-label="NEBS 三维校园"></canvas>
+<div id="top">
+ <div class="card name"><span data-i="school"></span><div><b>铃响之前</b><small>NEBS · 双院教学区</small></div></div>
+ <div class="card stats"><div title="可用预算"><span data-i="cash"></span><b id="money"></b></div><div title="家校信任"><span data-i="heart"></span>信任 <b id="trust"></b></div><div title="学生活力"><span data-i="sun"></span>活力 <b id="joy"></b></div></div>
+ <div class="buttons"><button class="card icon" id="audio" title="开启音效" aria-label="音效"></button><button class="card icon" id="help" title="操作与规则" aria-label="操作与规则">?</button></div>
+</div>
+<div id="task" class="card">
+ <button id="fold"><span id="day"></span><strong id="topic"></strong><i>⌃</i></button>
+ <div id="body"><div id="goals"></div><div id="hint"></div></div>
+</div>
+<div id="campusUI">
+ <div class="card" id="display"><button id="bird">鸟瞰</button><button id="flat">平面</button><button id="labels" aria-pressed="true">标注</button></div>
+ <div id="pins"></div>
+ <button id="enter" class="card primary"><span data-i="school"></span>进入双院　›</button>
+</div>
+<div id="camera">
+<button class="card icon" id="campus" title="全校地图 · M">全校</button>
+<button class="card icon" data-i="house" id="home" title="双院全景 · H"></button>
+<button class="card icon" data-i="layers" id="cut" title="剖视拱廊 · C"></button>
+<button class="card icon" data-i="rotate" id="orbit" title="旋转视角 · E"></button>
+<button class="card icon" id="plus" title="放大">＋</button>
+<button class="card icon" id="minus" title="缩小">−</button>
+</div>
+<div id="marker" hidden></div>
+<div id="toast" class="card" role="status" hidden></div>
+<div class="card" id="tip" hidden></div>
+<div id="controls">
+ <div id="tempo" class="card">
+  <div class="weather"><span data-i="sun" id="weather"></span><span id="clock"></span></div>
+  <div id="speed"><button data-i="pause" title="暂停或继续 · 空格"></button><button>1×</button><button>2×</button><button>4×</button></div>
+ </div>
+ <div id="tools" class="card"></div>
+ <div id="go"><button id="bell" class="card primary"><span data-i="bell"></span><span>敲响午铃</span></button></div>
+</div>
+<div id="progress" class="card" hidden><div id="status"></div><div class="track"><i></i></div><button id="skip">加快到结算 »</button></div>
+<dialog id="dialog" class="card"></dialog>
+<!--Three--><script>/*JS*/</script></body></html>

@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const url=f=>require('url').pathToFileURL(process.cwd()+'/../'+f+'.html').href
+;(async()=>{
+let b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+try{
+const p=await b.newPage({hasTouch:true,viewport:{width:390,height:844}})
+require("fs").mkdirSync("checks",{recursive:true});await p.addInitScript(()=>Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text}}}))
+const err=[];p.on('pageerror',e=>err.push(e.message));p.setDefaultTimeout(8500)
+const tap=sel=>p.locator(sel).tap()
+await p.goto(url('铃响之前-双院Demo'));await tap('#enter')
+await tap('[data-tool="art"]')
+await p.touchscreen.tap(170,351);console.log(await p.locator('#tip').innerText())
+await p.screenshot({path:'checks/touch.jpg'})
+await tap('[data-op="rotate"]');await tap('[data-op="place"]')
+assert.equal(await p.locator('#money').innerText(),'¥52,000')
+await tap('[data-tool="undo"]');assert.equal(await p.locator('#money').innerText(),'¥58,000')
+await tap('#bell');await tap('[data-do="opt3"]');await tap('#skip')
+await p.waitForSelector('dialog[open]',{timeout:35000});const r=await p.evaluate(()=>JSON.parse(localStorage.getItem('nebs.bell.demo.v1')).history[0]);console.log(r);assert.equal(r.onTime,36)
+await p.goto(url('Gemini-双院资产与提示词'));assert.equal(await p.locator('section').count(),16)
+for(const txt of await p.locator('pre').allTextContents())assert(txt.includes('GLB')&&txt.includes('本单'))
+await p.locator('section').first().locator('button').tap()
+await p.waitForFunction(()=>window.copied?.includes("ARC_01"));console.log("copy payload verified")
+assert.equal(err.length,0)
+}finally{await b.close()}
+})()

@@ -16,6 +16,16 @@ COPY scripts/bundle-homework.mjs scripts/stamp-workspace-modules.mjs scripts/min
 RUN npm run build
 RUN node scripts/stamp-workspace-modules.mjs && node scripts/bundle-homework.mjs && node scripts/minify-public-assets.mjs
 
+FROM node:22-alpine AS campus-assets
+WORKDIR /game
+COPY campus/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY campus/src ./src
+COPY campus/legacy ./legacy
+COPY campus/THREE-LICENSE.txt ./
+COPY campus/scripts/build.cjs ./scripts/build.cjs
+RUN npm run web
+
 FROM node:22-alpine
 WORKDIR /app
 RUN apk add --no-cache python3 poppler-utils tesseract-ocr tesseract-ocr-data-eng tesseract-ocr-data-chi_sim
@@ -41,6 +51,10 @@ COPY --chown=node:node scripts/stamp-workspace-styles.mjs ./scripts/stamp-worksp
 RUN node scripts/stamp-workspace-styles.mjs
 COPY scripts/pack-workspace-styles.mjs scripts/preload-homework.mjs ./scripts/
 RUN node scripts/pack-workspace-styles.mjs && node --experimental-vm-modules scripts/preload-homework.mjs
+COPY --from=campus-assets --chown=node:node /game/dist ./campus/dist
+COPY --chown=node:node campus/server ./campus/server
+COPY --chown=node:node campus/src/game ./campus/src/game
+COPY --chown=node:node campus/package.json ./campus/
 COPY --chown=node:node teacher-server.mjs ./
 COPY --from=student-assets --chown=node:node /build/companion.js /build/companion.css /build/apps.js /build/hub.js /build/artwork.css /build/hub.css /build/premium.css /build/mobile.css /build/courses.css /build/floating.css /build/motion.js /build/portal-nav.js ./
 COPY --chown=node:node index.html desk.html server.mjs legacy-server.mjs unified-server.mjs gateway.mjs package.json ./

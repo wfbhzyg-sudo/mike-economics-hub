@@ -15,6 +15,13 @@ import {createHomework} from './homework-server/api.mjs';
 import {safePath} from './auth/shared.mjs';
 import {createTeacherGateway} from './teacher-server.mjs';
 const auth=await createPortalAuth();
+// The campus service loads only for game traffic. It has its own database.
+let campus;
+async function routeCampus(req,res,path){
+  campus??=Promise.all([import('./campus/server/api.js'),import('./homework-server/demo-access.mjs')])
+    .then(([game,{isDemo}])=>game.campusService({auth,demo:user=>isDemo(user)||'bookself:'+user.id===auth.excludedStudentId}));
+  return (await campus).handle(req,res,path);
+}
 const homework=await createHomework({externalAuth:auth});
 const teacherGateway=createTeacherGateway(auth);
 const root=dirname(fileURLToPath(import.meta.url));
@@ -131,6 +138,12 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/health'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"mode":"unified-portal"}');return;}
   // This header only selects the canonical URL; authentication never trusts it.
   if(process.env.NODE_ENV==='production'&&['/','/login','/login/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
+  if(path==='/campus'||path.startsWith('/campus/')||path.startsWith('/api/campus/')){
+    if(process.env.NODE_ENV==='production'&&(path==='/campus'||path==='/campus/')&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){
+      auth.redirect(res,auth.portalOrigin+'/campus/');return;
+    }
+    await routeCampus(req,res,path);return;
+  }
   const outfitRequest=path==='/api/quest/companion-outfit';
   const outfitArt=/^\/quest\/textures\/companion-(?:body-anatomy|teacher-(?:mike|sida|lee)|gear-(?:hats|faces|tops|hands|pants|shoes))\.webp$/.test(path);
   if(req.method==='GET'&&(outfitRequest||outfitArt)){

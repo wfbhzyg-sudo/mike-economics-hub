@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>铃响之前 · 校长模式</title><style>/*CSS*/</style><link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script></head>
+<body data-mode="menu">
+<section id="menu" aria-label="主菜单">
+ <div class="folio">
+  <div class="imprint"><i data-i="school"></i> NEBS　/　校长手记</div>
+  <h1>铃响之前<span>。</span></h1>
+  <div id="resume">正在准备校园…</div>
+  <div class="choices">
+   <button data-a="play" disabled><span id="playLabel">进入校园</span><b>↗</b></button>
+   <button data-a="learn">新手教程 <b>01</b></button>
+   <button data-a="leaders">校园排行 <b>↗</b></button>
+   <button data-a="model">参观新纪元 <b>↗</b></button>
+   <button data-a="keys">操作说明 <b>?</b></button>
+  </div>
+  <a id="portal" href="/">← 返回一页通</a>
+ </div>
+ <div class="mapkey"><i></i> 上海新纪元双语学校　·　校园模型</div>
+</section>
+<div id="rotate" role="status"><div><i>↻</i>请将屏幕横过来<small>横屏后即可继续</small></div></div>
+<section id="coach" class="card" hidden></section>
+<section id="visiting" class="card" hidden><b></b><span>只读参观</span><button data-a="lobby" class="mini yes">离开校园</button></section>
+<button id="syncState" hidden></button>
+
+<canvas id="view" aria-label="校长模式 · 自由规划校园"></canvas>
+<canvas id="weather" hidden aria-hidden="true"></canvas>
+<canvas id="heatmap" aria-hidden="true" hidden></canvas>
+<section id="heatTools" class="card" aria-label="环境热力图" hidden></section>
+<div id="notes"></div>
+<header>
+<div class="identity"><button data-a="lobby" class="card icon" title="主菜单" aria-label="主菜单">☰</button><button class="card" id="school" data-a="name"><i data-i="school"></i><div><b id="name"></b><small>校长模式　✎</small></div></button></div>
+<div class="card" id="meter"><button data-a="ledger" title="财务报表"><i data-i="cash"></i><b id="funds"></b></button><button data-a="admit" title="在校学生 / 可用学位"><i data-i="person"></i><b id="count"></b></button><button data-a="mood" title="满意度明细"><i data-i="heart"></i><b id="joy"></b></button></div>
+<div class="group"><button class="card" id="office" data-a="office-plan"><i data-i="cash"></i>校务</button><button class="card icon" title="撤销" data-a="undo" data-i="undo"></button><button class="card icon" data-a="help" title="校长手册">?</button></div>
+</header>
+<div class="card" id="levels" hidden></div>
+<aside class="card" id="planner"><div class="line"><strong>校园规划</strong><small>1 格 = 3 m</small></div><nav id="palette"></nav><div class="line" id="switch"><button data-a="reference">原图参考</button><button data-a="grid" class="on">网格</button></div></aside>
+<div id="context" class="card"></div>
+<div id="lens">
+<button data-a="heat" class="card icon" title="环境热力图">环境</button>
+<button data-a="home" class="card icon" data-i="house" title="全校 H"></button>
+<button data-a="flat" class="card icon" data-i="layers" title="正俯视"></button>
+<button data-a="spin" class="card icon" data-i="rotate" title="旋转"></button>
+<button data-a="in" class="card icon" title="放大">＋</button>
+<button data-a="out" class="card icon" title="缩小">−</button>
+<button data-a="roof" class="card icon" title="剖视或屋顶">屋顶</button>
+<button data-a="tags" class="card icon" title="房间名称" data-i="tag"></button>
+</div>
+<div id="flash" class="card" role="status" hidden></div>
+<footer><button class="card" id="day" data-a="agenda" title="校务抉择与天气预报"></button><div id="bar" class="card"></div><button class="card primary" id="go"></button></footer>
+<dialog id="dialog" class="card"></dialog>
+<!--Three--><script>/*JS*/</script></body></html>
