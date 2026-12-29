@@ -1,8 +1,8 @@
 > 旧版本玩法和规则备查。游戏现为横屏，联机、操作和交付路径见 [项目入口](../README.md)。早期试算、截图和任务书保留在原项目资料目录。
 
-# 铃响之前 · 校长模式
+# NEBS Simulator · 校长模式
 
-用支持 WebGL 2 的 Chrome 打开上级目录里的「铃响之前-横屏校长版.html」。学生玩家担任校长，起步时有 ¥80,000、零栋楼、零名在校生。无需联网。校门、河流和校园边界依图 26 简化，数值和面积均为游戏设定。
+用支持 WebGL 2 的 Chrome 打开上级目录里的「NEBS Simulator-横屏校长版.html」。学生玩家担任校长，起步时有 ¥80,000、零栋楼、零名在校生。无需联网。校门、河流和校园边界依图 26 简化，数值和面积均为游戏设定。
 
 ## 校务抉择与天气
 
@@ -74,7 +74,7 @@ management.js 处理教师、课程、学费和财务规则，office.js 与 offi
 
 # 历史版本 · 固定地块
 
-用支持 WebGL 2 的 Chrome 打开上级目录的「铃响之前-固定地块旧版.html」。无需联网或安装依赖。
+用支持 WebGL 2 的 Chrome 打开上级目录的「NEBS Simulator-固定地块旧版.html」。无需联网或安装依赖。
 
 ## 第一局
 
@@ -98,9 +98,9 @@ management.js 处理教师、课程、学费和财务规则，office.js 与 offi
 
 运行 node tests/game/venture-test.js 测试经营与路线。浏览器测试需要可解析的 playwright 模块和已安装的 Chrome。运行 node tests/browser/founder-check.cjs 和 node tests/browser/founder-check.cjs --touch。浏览器测试使用独立临时会话，先从空地验证开局，再加载一份满员测试局核对晚期人流。下方为旧版说明。
 
-# 铃响之前 · 全校地图与双院 Demo
+# NEBS Simulator · 全校地图与双院 Demo
 
-双击上级目录「铃响之前-双院Demo.html」即可。Chrome、WebGL 2、无需服务器。
+双击上级目录「NEBS Simulator-双院Demo.html」即可。Chrome、WebGL 2、无需服务器。
 
 默认进入全校地图。右上切换鸟瞰、平面、标注，点地名定位，点空白地块放大。点击黄色双院教学区标签或右下方「进入双院」开始建造。「全校」或 M 返回校园，浏览地图时暂停模拟，回到双院继续。已完成当天的存档会先显示校刊。
 

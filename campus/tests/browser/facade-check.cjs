@@ -93,7 +93,7 @@ async function roofTest(browser){
    await p.waitForTimeout(400)
    await p.screenshot({path:output+'/'+(mobile?'手机':'')+name+'.jpg',quality:92})
   }
-  await p.goto(url('铃响之前-横屏校长版'));await p.locator('[data-a=play]').click()
+  await p.goto(url('NEBS Simulator-横屏校长版'));await p.locator('[data-a=play]').click()
   await click('help');await click('example')
   await p.locator('#flash').waitFor({state:'hidden'})
   await snap('01-二层剖视')
@@ -103,7 +103,7 @@ async function roofTest(browser){
   await click('spin')
   await snap('03-侧面与退台')
   await click('roof');await click('example')
-  if(!mobile)for(const [i,title] of ['铃响之前-双院Demo','铃响之前-固定地块旧版'].entries()){
+  if(!mobile)for(const [i,title] of ['NEBS Simulator-双院Demo','NEBS Simulator-固定地块旧版'].entries()){
    await p.goto(url(title));await p.locator('canvas').first().waitFor()
    await snap((i?'05':'04')+'-'+title)
   }

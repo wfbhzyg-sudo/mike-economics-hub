@@ -1,5 +1,5 @@
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs')
-const url=require('node:url').pathToFileURL(process.cwd()+'/../铃响之前-横屏校长版.html').href
+const url=require('node:url').pathToFileURL(process.cwd()+'/../NEBS Simulator-横屏校长版.html').href
 const wk=process.argv.includes('--webkit')
 const device=async(b,width,height)=>{
  const touch=width<1200,p=await b.newPage({viewport:{width,height},hasTouch:touch})
@@ -19,6 +19,10 @@ const device=async(b,width,height)=>{
   const time=Date.now()
   await p.goto(url);await p.locator('#playLabel').waitFor()
   console.log('opened',width,Date.now()-time)
+  assert.equal(await p.title(),'NEBS Simulator · 校长模式')
+  const title=p.locator('#menu h1')
+  assert.equal(await title.textContent(),'NEBS Simulator')
+  assert(await title.evaluate(el=>el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1))
   await photo('menu')
   for(const selector of ['#menu [data-a=play]','#menu [data-a=keys]']){
    const r=await p.locator(selector).boundingBox()

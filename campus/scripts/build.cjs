@@ -14,7 +14,7 @@ function page(template,css,js,filename){
   fs.writeFileSync('dist/game.js',js)
   fs.writeFileSync('dist/index.html',html.replace('<script>/*JS*/</script>','<script src="/campus/game.js"></script>'))
  }
- if(!process.argv.includes('--web'))fs.writeFileSync('../铃响之前-'+filename+'.html',html.replace('<link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script>','').replace('/*JS*/',()=>js.replaceAll('</script','<\\/script')))
+ if(!process.argv.includes('--web'))fs.writeFileSync('../NEBS Simulator-'+filename+'.html',html.replace('<link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script>','').replace('/*JS*/',()=>js.replaceAll('</script','<\\/script')))
 }
 page('src/principal.html',styles('ui','principal','office','environment','calendar','landscape','menu'),bundle('src/principal.js'),'横屏校长版')
 if(process.argv.includes('--legacy')){

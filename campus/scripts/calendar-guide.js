@@ -13,7 +13,7 @@ const cases=[school,covered].map(s=>['normal','coat','escort'].map(id=>{
 }))
 writeFileSync('../校长抉择-雨天试算.html',`<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>铃响之前 · 雨天试算</title>
+<title>NEBS Simulator · 雨天试算</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#faf6e9;color:#183b35;font:15px/1.6 system-ui,"PingFang SC",sans-serif}
 main{width:min(1050px,92%);margin:auto;padding:24px 0 48px}
@@ -36,7 +36,7 @@ footer{color:#52675d;font-size:13px}
 @media(max-width:760px){.layout{grid-template-columns:1fr;gap:12px}section,article{padding:16px}body{font-size:14px}main{padding-top:13px}button,a{padding:7px 10px}nav{gap:5px}img{max-width:390px;margin:auto}}
 </style></head>
 <body><main>
-<header>铃响之前　/　校长实验室<a href="铃响之前-从零建校.html">进入游戏 ↗</a></header>
+<header>NEBS Simulator　/　校长实验室<a href="NEBS Simulator-横屏校长版.html">进入游戏 ↗</a></header>
 <h1>下雨了，买雨衣还是建雨棚？</h1>
 <p>三层示例学校的第 2 天。你有 12 名学生和 ¥12,685。今天小雨，露天步行多用 45% 的时间，第 5 天还有大雨。</p>
 <div class="layout"><section><h2>今天怎么安排</h2>

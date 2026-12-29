@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
-const url=require('url').pathToFileURL(process.cwd()+'/../铃响之前-固定地块旧版.html').href
+const url=require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-固定地块旧版.html').href
 const key='nebs.founders.1'
 ;(async()=>{
 fs.mkdirSync('checks',{recursive:true})

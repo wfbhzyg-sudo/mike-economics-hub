@@ -9,7 +9,7 @@ const err=[]
 p.on('pageerror',e=>err.push(e.message));p.on('console',m=>{if(m.type()==='error')err.push(m.text())});p.on('request',r=>{if(r.url().startsWith('http'))err.push(r.url())})
 const shot=async n=>p.screenshot({path:'checks/'+n+'.jpg',quality:92})
 const click=sel=>p.locator(sel).click({timeout:5000}),tool=k=>click('[data-tool="'+k+'"]'),doit=k=>click('[data-do="'+k+'"]')
-const url=require('url').pathToFileURL(process.cwd()+'/../铃响之前-双院Demo.html').href
+const url=require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-双院Demo.html').href
 await p.goto(url);await click('#enter')
 const data=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('nebs.bell.demo.v1')))
 const xy=(x,z)=>[w/2+w/81*(x*Math.cos(-.42)-z*Math.sin(-.42)),h/2+w/81*((x*Math.sin(-.42)+z*Math.cos(-.42))*Math.sin(.74)+2.35*Math.cos(.74))]

@@ -79,7 +79,7 @@ if (typeof document !== 'undefined' && document.querySelector('script[data-guide
 }
 
 // Both the deep-link warmup and the first mounted workspace use this module instance.
-export const importHomework = () => import('../homework/app.js?v=review-1220');
+export const importHomework = () => import('../homework/app.js?v=campus-1');
 
 // Only the list UI and its stylesheet belong on the assignments route.
 let scanDesk;

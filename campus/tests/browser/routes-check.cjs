@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
  const p=await b.newPage({viewport:{width:1400,height:820}})
- const url=require('url').pathToFileURL(process.cwd()+'/../铃响之前-固定地块旧版.html').href
+ const url=require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-固定地块旧版.html').href
  const errors=[];p.on('pageerror',e=>errors.push(e.message))
  const s={...fresh(),day:7,built:ids,count:72,residents:72,joy:91,funds:18,shift:false}
  // Drive the app's own fixed-step simulation with a controlled animation clock.

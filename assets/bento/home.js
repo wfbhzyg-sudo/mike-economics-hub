@@ -70,6 +70,12 @@ function header() {
     '<div class="welcome">' +
     (teacher ? '教师' : '学生') +
     '</div><div class="actions">' +
+    '<a class="pill campus-link" href="/campus/">' +
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#db7954" d="M3 15h26v13H3zM10 12l6-5 6 5v16H10Z"/>' +
+    '<path fill="#527e73" d="M2 15l3-5h6l5-4 5 4h6l3 5h-8l-6-5-6 5Z"/>' +
+    '<path fill="#e67f44" d="M16 6V2h7l-2 2 2 2h-7Z"/><circle cx="16" cy="15" r="2.5" fill="#fff6da"/>' +
+    '<path fill="#fff7dc" d="M6 19h2v4H6zm18 0h2v4h-2z"/><path d="M13 28v-5a3 3 0 0 1 6 0v5M2 28h28"/></svg>' +
+    '<span>NEBS Simulator</span></a>' +
     (session.user.role === 'student'
       ? btn('court',
           '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 13 7 7M8 3l8 8m-12-4 8 8M5 8l4-4m2 10 4-4M3 21h10M8 3l2-2 8 8-2 2M4 7l-2 2 8 8 2-2"/></svg>' +

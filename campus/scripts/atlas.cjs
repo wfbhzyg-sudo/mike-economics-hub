@@ -10,7 +10,7 @@ fs.mkdirSync('checks',{recursive:true})
   p.setDefaultTimeout(8500)
   const click=s=>p.locator(s).click()
   const shot=async n=>{await p.waitForTimeout(300);await p.screenshot({path:'checks/'+n+'.jpg',quality:94})}
-  await p.goto(require('url').pathToFileURL(process.cwd()+'/../铃响之前-双院Demo.html').href)
+  await p.goto(require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-双院Demo.html').href)
   await shot('campus')
   await click('#flat');await shot('plan')
   await click('#labels');await shot('bare')
