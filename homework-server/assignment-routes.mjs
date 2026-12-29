@@ -336,6 +336,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
         const audience=assignmentAudience({...b,individualRecipients},classes,students,{allowEmpty:!current.published&&!!current.libraryDraft,priorRecipients:current.individualRecipients});
         assert(!b.dueAt||Number.isFinite(Date.parse(b.dueAt)),'截止时间格式不正确');
         const audienceChanged=JSON.stringify(audience)!==JSON.stringify({classIds:current.classIds,individualRecipients:current.individualRecipients||{}});
+        if(current.coach)assert(!audienceChanged&&(!b.scoreMode||b.scoreMode==='bonus'),'专项练习的名单和不计分设置已锁定',409);
         current.metadataHistory||=[];current.metadataHistory.push({assessmentCategory:categoryOf(current).id,scoreMode:current.scoreMode||'average',title:current.title,course:current.course,classIds:current.classIds,individualRecipients:current.individualRecipients,dueAt:current.dueAt,correctionDueAt:current.correctionDueAt||null,gradingMode:current.gradingMode,allowLate:current.allowLate,allowResubmit:current.allowResubmit,at:now(),actor:user.id});
         if(!current.published){saveSchedule(current,b);Object.assign(current,assignmentTools(b,current));}
         Object.assign(current,current.libraryDraft?validateTiming(b):correctionTiming(b));
@@ -349,6 +350,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
     }
     if(['archive','restore'].includes(route[2])&&method==='POST'){
       await db.tx(async c=>{const current=await requireAssignment(a.id,user,c),archive=route[2]==='archive';
+        assert(archive||!current.coachUndone,'已撤销的专项练习不能重新发布',409);
         if(archive&&!current.deletedAt){
           if(b.draftOnly)assert(!current.published&&(current.editRevision||0)===b.editRevision,'草稿已更新或发布，请刷新后核对',409);
           current.deletedAt=now();current.deletedBy=user.id;current.jobId=null;

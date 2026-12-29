@@ -39,6 +39,7 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
    <div><h1>教学工作台</h1><p>${date} · ${classes.length} 个在授班级<span data-total></span></p></div>
    <nav class="guide-today" aria-label="全部任教班级待办" tabindex="-1" aria-busy="true"><strong>全部班级待办</strong>
    ${queues.map(([route,label])=>'<a href="#'+route+'">'+label+' <b>—</b></a>').join('')}</nav></div>
+   <div data-coach hidden></div>
    <div class="guide-alert" role="status" hidden>部分数据暂不可用 <button type="button" data-retry>重新读取</button></div>
    ${current?`<div class="guide-hero">
     <section class="guide-classes-panel"><div class="guide-row"><h2>多班教学总览</h2>
@@ -262,6 +263,11 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
  }
  state.viewCleanup=()=>{unsubscribe();lifetime.abort();state.onGuideClassChange=null;};
  drawModules();
+ if(current){
+   const root=el('[data-coach]');
+   root.dataset.owner=state.user.id;
+   void import('./coach.js').then(({mountCoach})=>{if(!signal.aborted)mountCoach({root,hw,h,signal,selected:()=>current.id})});
+ }
  if(!current){grid.dataset.stats='ready';restore();return;}
  drawCards();drawStage();drawRadar();reveal();restore();
  observeLesson(grid,rows=>{

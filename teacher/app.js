@@ -570,7 +570,12 @@ async function analytics(initialTab,initialStudent){
  main.innerHTML='';
  let reader=teacherEvidenceReader(hw);
  const view=mountLearningOverview({state,main,h,toast,initialTab,initialStudent,placeClassControl,lectureSync,launchLecture,prepareOriginalPDF,classTopics:(classId,ids)=>hw('learning/class-topics',{method:'POST',body:{classId,ids}}),link:button,load:()=>hw('learning'),readEvidence:(...args)=>reader(...args),resetEvidence:()=>{reader=teacherEvidenceReader(hw);},ai:(path,options={})=>hw(path,{...options,signal:AbortSignal.timeout(130000)})},data);
- state.viewCleanup=()=>view.destroy();
+ const coachLife=new AbortController();
+ const root=document.createElement('div');
+ root.dataset.coach='';root.dataset.owner=state.user.id;root.hidden=true;
+ main.prepend(root);
+ void import('./coach.js').then(({mountCoach})=>{if(!coachLife.signal.aborted)mountCoach({root,hw,h,compact:true,signal:coachLife.signal,selected:()=>state.classId})});
+ state.viewCleanup=()=>{coachLife.abort();view.destroy()};
 }
 async function lectureSync(cls,a,q,remove){
  const base='lecture-desk/'+encodeURIComponent(cls),doc=await hw(base+'?source=manual'),l=doc.lists.find(x=>x.id===doc.active);
