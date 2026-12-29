@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {seasons} from './seasons.js'
 import {placement} from './placement.js'
 import {profile} from '../game/stairs.js'
 import {N,level,top,tiles,rise,boundary,W,H,dirs,cells} from '../game/architect.js'
@@ -16,6 +17,7 @@ export function studio(canvas){
  Object.assign(light.shadow.camera,{left:-111,right:111,bottom:-111,top:111,far:410});light.shadow.normalBias=.032;light.shadow.bias=-.00018
  scene.add(light,light.target,new T.HemisphereLight(0xfff8f0,0xdcccd8,1.44))
  // The board and drafting grid are painted once in CSS behind the transparent scene.
+ const climate=seasons(scene,light)
  const [base,grid]=terrain(),ref=reference(),actors=crowd(scene)
  scene.add(base,grid,ref);ref.visible=false
  const trail=new T.InstancedMesh(new T.CylinderGeometry(.27,.27,.06,9),new T.MeshBasicMaterial({color:0xffdb58}),2600)
@@ -105,10 +107,11 @@ export function studio(canvas){
   target.y=l*rise;plane.constant=-target.y;grid.position.y=target.y
   walls(cut);aim()
  }
- function sync(s,net){
+ function sync(s,net,posterOnly=false){
+  if(!posterOnly)climate.apply(null)
   current.flat().forEach(release)
   upperGrid.forEach(release)
-  upperGrid=Array.from({length:top(s)+1},(_,l)=>{
+  upperGrid=posterOnly?[]:Array.from({length:top(s)+1},(_,l)=>{
    const k=new Kit()
    for(const b of s.items)if(b.kind==='shell'&&level(b)===l){
     for(const i of cells(b)){
@@ -119,7 +122,7 @@ export function studio(canvas){
    }
    const lines=k.finish(false);scene.add(lines);return lines
   })
-  current=Array.from({length:top(s)+1},(_,l)=>architecture(s,net,l))
+  current=Array.from({length:top(s)+1},(_,l)=>architecture(s,net,l,posterOnly))
   scene.add(...current.flat());walls(cut)
  }
  function border(b,color){
@@ -181,17 +184,22 @@ export function studio(canvas){
   trail.instanceMatrix.needsUpdate=true;dirty=true
  }
  const effect=placement(scene)
- function poster(){
-  walls(false);az=-.44;el=.66
-  span=Math.max(innerWidth/innerHeight*163,334)
-  const shift=span*.182
-  target.set(75-shift*Math.cos(az),2,69+shift*Math.sin(az));aim()
+ function poster(angle,tilt,weights){
+  if(cut)walls(false)
+  az=angle;el=tilt
+  // Reserve the left folio and bottom controls through a full orbit.
+  span=Math.max(innerWidth/innerHeight*(208*Math.sin(el)+22)/.78,368)
+  const shift=span*.184
+  const offset=innerHeight<=440?7:3
+  target.set(75-shift*Math.cos(az),offset,69+shift*Math.sin(az));aim()
+  climate.apply(weights,span,r.getPixelRatio())
  }
  resize();actors.paint(false,[])
  return {poster,fitSheet,placed:effect.trigger,hover,storyView,home,detail,pan,zoom,resize,spot,screen,sync,outline,mark,dots,walls,get cut(){return cut},
   reference(flag){ref.visible=flag;dirty=true},grid(flag){showGrid=flag;walls(cut)},
   follow(x,z,y){target.set(x,y+1,z);span=Math.max(38,31*innerWidth/innerHeight);aim()},
   students(a){actors.paint(false,a);dirty=true},
+  animate(t){climate.time(t);dirty=true},
   draw(){if(effect.frame(performance.now()))dirty=true;if(dirty){r.render(scene,cam);dirty=false}}
  }
 }

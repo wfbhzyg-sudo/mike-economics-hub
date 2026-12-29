@@ -1,3 +1,4 @@
+import {addBook} from './living.js'
 import {profile} from '../game/stairs.js'
 import * as T from 'three'
 import {Kit,release,noise} from './kit.js'
@@ -14,11 +15,8 @@ export function terrain(){
  }
  for(let x=0;x<W;x++)for(let z=0;z<H;z++)if(inMap(x,z)){
   const X=x*3+1.5,Z=z*3+1.5,wet=river(x,z)
-  k.box(X,wet?-.68:-.4,Z,3,.78,3,wet?0x59b5b2:[0x98bd61,0x9bbe60,0x9ec064,0x9abe61][Math.floor(4*noise(x,z))])
-  if(wet){
-   k.box(X,-.27,Z,.16,.02,1.4,0x9dd8c6,false,'base',0,z>=44?pi/2:0)
-   continue
-  }
+  k.box(X,wet?-.68:-.4,Z,3,.78,3,wet?0x59b5b2:[0x98bd61,0x9bbe60,0x9ec064,0x9abe61][Math.floor(4*noise(x,z))],false,wet?'water':'meadow')
+  if(wet)continue
   for(let [dx,dz] of dirs){
    if(dx+dz===1||!inMap(x+dx,z+dz)||river(x+dx,z+dz))
     grid.box(X+dx*1.5,.159,Z+dz*1.5,dx?.04:3,.016,dz?.04:3,0x899957)
@@ -275,7 +273,7 @@ function furniture(k,b,i){
     k.box(t*.59,.94,.82,.59,.71,.1,b.kind==='class'?0x438c73:0x936487,true)
    }
    k.box(0,1.16,-.45,2.16,.2,1,0xe4ab66,true)
-   k.box(.52,1.3,-.44,.6,.08,.49,cream)
+   addBook(k,.52,1.26,-.44,0xa64433)
    if(b.kind==='lab'){
     k.box(-.4,1.68,-.62,.9,.78,.18,ink,true)
     k.box(-.4,1.68,-.51,.76,.59,.05,0x64bbce)
@@ -307,12 +305,12 @@ function pitch(k,b){
    const r=m/2-.25,h=(l-m)/2
    for(let i=0;i<7;i++){
     const radius=r-Math.floor(i/2)*1.48-i%2*1.34,y=.01+i*.008,color=i===6?0x77ac50:i%2?0xffceac:0xcf6552
-    k.box(0,y,0,2*radius,.08,h*2,color)
-    for(const sign of [-1,1])k.cyl(0,y,h*sign,radius*2,.08,radius*2,color)
+    k.box(0,y,0,2*radius,.08,h*2,color,false,i===6?'meadow':'base')
+    for(const sign of [-1,1])k.cyl(0,y,h*sign,radius*2,.08,radius*2,color,false,i===6?'meadow':'base')
    }
    m-=10;l-=m*.8+7
   }else k.box(0,.02,0,m,.13,l,0xd97156,true)
-  for(let i=0;i<8;i++)k.box(0,.101,(i-3.5)*(l-3)/8,m-3,.05,(l-3)/8,i%2?0x7bb550:0x89c05d)
+  for(let i=0;i<8;i++)k.box(0,.101,(i-3.5)*(l-3)/8,m-3,.05,(l-3)/8,i%2?0x7bb550:0x89c05d,false,'meadow')
   for(let t of [-1,1]){
    k.box(t*(m/2-1.9),.14,0,.125,.05,l-3.8,cream)
    k.box(0,.14,t*(l/2-1.9),m-3.8,.05,.13,cream)
@@ -359,7 +357,7 @@ function staircase(k,b){
   })
  }
 }
-export function architecture(s,net,l){
+export function architecture(s,net,l,exteriorOnly=false){
  const floors=new Kit(),high=new Kit(),low=new Kit(),roof=new Kit(),stairs=new Kit()
  if(!l){
   const roadSet=new Set(s.roads)
@@ -417,6 +415,8 @@ export function architecture(s,net,l){
    continue
   }
   if(b.kind==='field'){pitch(floors,b);continue}
+  // The menu model has closed roofs and never exposes the interiors.
+  if(exteriorOnly&&b.kind!=='shell')continue
   if(b.kind==='stair'){staircase(stairs,b);continue}
   if(b.kind==='hall'){
 
@@ -487,7 +487,8 @@ export function architecture(s,net,l){
     if(!hasAbove&&(openAir||!net.shell[neighbor+N]))roofParapet(roof,wx,wz,wa,l===0,openAir,rightIn)
     if(l===0&&openAir)floors.at(wx,0,wz,wa,()=>floors.shade(0,.38,3.6,1.15,.046))
    }
-   wall(low,...args,true,i,net.windows.has(key),opt);wall(high,...args,false,i,net.windows.has(key),opt)
+   if(!exteriorOnly)wall(low,...args,true,i,net.windows.has(key),opt)
+   wall(high,...args,false,i,net.windows.has(key),opt)
   }
  }
  const groups=[floors,low,high,roof,stairs].map(k=>k.finish())

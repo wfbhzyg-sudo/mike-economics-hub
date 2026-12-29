@@ -1,3 +1,4 @@
+import {daylight,living} from './living.js'
 import * as T from 'three'
 const unit=new T.BoxGeometry(), sphere=new T.DodecahedronGeometry(.5),cone=new T.ConeGeometry(.5,1,9),cylinder=new T.CylinderGeometry(.5,.5,1,16)
 const wire=new Map(),shapes=new Map()
@@ -42,9 +43,14 @@ function patterned(kind){
  m.onBeforeCompile=s=>{
   s.vertexShader='varying vec3 coord;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\ncoord=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;')
   s.fragmentShader='varying vec3 coord;\n'+s.fragmentShader.replace('#include <map_fragment>','diffuseColor*=texture2D(map,'+uv+');')
+  if(kind==='roof'){
+   s.uniforms.seasons=daylight.seasons
+   s.fragmentShader='uniform vec4 seasons;\n'+s.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.86,.94),seasons.w*(.83+.07*sin(coord.x*2.+coord.z)));')
+  }
  };m.customProgramCacheKey=()=>kind;return m
 }
-const materials={base:new T.MeshLambertMaterial(),light:new T.MeshBasicMaterial(),stone:patterned('stone'),ashlar:patterned('ashlar'),brick:patterned('brick'),roof:patterned('roof'),shade:new T.MeshBasicMaterial({map:texture('shade'),transparent:true,opacity:.38,depthWrite:false})}
+const materials={...living,base:new T.MeshLambertMaterial(),light:new T.MeshBasicMaterial(),stone:patterned('stone'),ashlar:patterned('ashlar'),brick:patterned('brick'),roof:patterned('roof'),shade:new T.MeshBasicMaterial({map:texture('shade'),transparent:true,opacity:.38,depthWrite:false})}
 const ink=new T.LineBasicMaterial({color:0x352435,transparent:true,opacity:.46,depthWrite:false})
 const v=new T.Vector3(),col=new T.Color()
 export class Kit{
@@ -79,7 +85,7 @@ export class Kit{
   for(const {g,m,list} of this.batches.values()){
    const mesh=new T.InstancedMesh(g,materials[m],list.length)
    list.forEach(({matrix,c},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,col.set(c))})
-   mesh.castShadow=cast&&m!=='shade'&&m!=='stone';mesh.receiveShadow=m!=='shade';group.add(mesh)
+   mesh.castShadow=cast&&!['shade','stone','water','meadow','flag','page'].includes(m);mesh.receiveShadow=m!=='shade';group.add(mesh)
   }
   if(this.lines.length){
    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(this.lines,3))
