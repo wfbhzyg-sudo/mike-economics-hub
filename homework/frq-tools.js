@@ -1,7 +1,5 @@
+import {paintPaperToggle} from './answer-controls.js';
 const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'
-const expand='M9 4H4V9M4 4L10 10M15 4H20V9M20 4L14 10M4 15V20H9M4 20L10 14M15 20H20V15M20 20L14 14'
-const shrink='M4 9H9V4M9 9L4 4M15 4V9H20M15 9L20 4M4 15H9V20M9 15L4 20M15 20V15H20M15 15L20 20'
-
 // Mount once per question. Reuse the real controls, including their event handlers.
 export function mountFrqTools({bar,stage,paper,question,adapter,isLocked,toast,setScale}) {
   const body=document.body;
@@ -100,11 +98,6 @@ export function mountFrqTools({bar,stage,paper,question,adapter,isLocked,toast,s
    if(!tools.parentElement)bar.append(tools)
    parent.append(toggle)
   }
-  function paint(){
-   toggle.title=active?'恢复答题纸':'全屏查看原题'
-   toggle.setAttribute('aria-label',toggle.title);toggle.setAttribute('aria-pressed',String(active))
-   toggle.innerHTML=icon(active?shrink:expand)
-  }
   function switchMode(){
    const vp=q('.nb-viewport')
    if(disposed||(!active&&isLocked()))return
@@ -116,7 +109,7 @@ export function mountFrqTools({bar,stage,paper,question,adapter,isLocked,toast,s
    active=!active
    setScale?.(active?1:saved[4])
    body.classList.toggle('frq-expanded',active)
-   install();paint()
+   install();paintPaperToggle(toggle,active,'恢复答题纸')
    const on=active
    const restore=()=>{
      if(disposed||active!==on)return
@@ -128,7 +121,7 @@ export function mountFrqTools({bar,stage,paper,question,adapter,isLocked,toast,s
   }
   toggle.onclick=switchMode
 
-  install();paint();updateVoice()
+  install();paintPaperToggle(toggle,active,'恢复答题纸');updateVoice()
   return {
    get expanded(){return active},
 

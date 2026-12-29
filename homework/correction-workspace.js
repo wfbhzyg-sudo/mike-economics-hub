@@ -1,8 +1,9 @@
 import {enterQuestion} from './workspace-motion.js';
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {paintPaperToggle} from './answer-controls.js';
+import {removeClosedDialog,workspaceDialog} from './workspace-dialogs.js';
 import {mobileToolsIcon} from './disclosure-menu.js?v=turn-1218';
 import {showCorrectionHistory} from './student-correction-history.js';
-import {mountQuestionSlices} from './question-slices.js';
+import {questionPaperView,bindQuestionPaper,readPaperView} from './question-view.js';
 import {questionMarker} from './question-marker.js';
 import {correctionAnswerEvidence} from './choice-correction.js';
 import {mountPDFReader} from './pdf-reader.js';
@@ -61,6 +62,76 @@ function writingReference(root, pair, getReader) {
     destroy(){finish(false);cancelAnimationFrame(frame);removeClosedDialog(dialog);marker.remove();}
   };
 }
+// Per-question reading positions live only in this tab. Never write gestures to a draft.
+const referenceViews = new Map();
+function mountReferencePaper(panel,m,h,key){
+  const view=referenceViews.get(key)||{};
+  const {controls,paper}=questionPaperView(m,h,{reference:true,textOpen:view.text});
+  panel.innerHTML=`<div class="question-tools" role="group" aria-label="题面工具">${controls}</div>${paper}`;
+  const tools=panel.querySelector('.question-tools');
+  const marker=questionMarker(tools,key);
+  const viewport=panel.querySelector('.question-paper');
+  let expanded=null;
+  function remember(){
+    if(expanded||!viewport.clientWidth)return;
+    referenceViews.set(key,readPaperView(viewport));
+    if(referenceViews.size>64)referenceViews.delete(referenceViews.keys().next().value);
+  }
+  const bound=bindQuestionPaper(panel,marker,{view,changed:remember,firstTextKey:'prompt',sliceIds:m.questionImages||[]});
+  viewport.addEventListener('scroll',remember,{passive:true});
+  // A phone can open straight into the editor with the reference still hidden.
+  const body=panel.closest('.correction-reference-body');
+  let stopObserving;
+  if((view.x||view.y)&&!viewport.clientWidth&&typeof ResizeObserver!=='undefined'){
+    const observer=new ResizeObserver(()=>{
+      if(!viewport.clientWidth)return;
+      observer.disconnect();
+      bound.restore();
+    });
+    observer.observe(viewport);
+    stopObserving=()=>observer.disconnect();
+  }
+  // Reuse the same nodes: no reloading slices or reinitialising saved marks.
+  const toggle=document.createElement('button');
+  toggle.type='button';
+  toggle.className='paper-expand';
+  const paint=()=>paintPaperToggle(toggle,Boolean(expanded),'返回订正');
+  paint();
+  tools.querySelector('[data-stem-zoom]').after(toggle);
+  const dialog=workspaceDialog('correction-reading','全屏查看原题');
+  toggle.setAttribute('aria-haspopup','dialog');
+  const transcript=panel.querySelector('[data-stem-transcript]');
+  const close=(focus=true)=>{
+    if(!expanded)return;
+    const saved=expanded;
+    if(dialog.open)dialog.close();
+    panel.append(tools,viewport,transcript);
+    dialog.remove();
+    bound.setScale(saved.stemScale);
+    viewport.scrollTo(saved.x,saved.y);
+    if(body)body.scrollTop=saved.top;
+    expanded=null;
+    paint();
+    if(focus)toggle.focus({preventScroll:true});
+  };
+  toggle.onclick=()=>{
+    if(expanded)return close();
+    if(panel.closest('dialog')||!panel.isConnected)return;
+    bound.stopRestore();
+    expanded={...readPaperView(viewport),top:body?.scrollTop};
+    panel.append(dialog);
+    dialog.append(tools,viewport,transcript);
+    dialog.showModal();
+    bound.setScale(1);
+    viewport.scrollTo(0,0);
+    paint();
+    toggle.focus({preventScroll:true});
+  };
+  dialog.oncancel=e=>{e.preventDefault();close();};
+  dialog.onclose=()=>{if(!dialog.open)close();};
+  return {destroy(){stopObserving?.();close(false);}};
+}
+
 export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fileMarkup,bindPreviews,date,compact=false,onEdit,onOriginal,revisionAction}){
  let destroyed=false,reader=null,gallery=null,questionGallery=null;const tasks=new Map();
  const compare=m.type!=='choice';
@@ -81,16 +152,20 @@ export function mountCorrectionReference(root,{mistake:m,state,api,metadata,h,fi
   const files=ids.map(id=>state.files.get(id)).filter(Boolean),location=m.paperLocation||paper?.locations?.find(q=>q.id===m.questionId);
   const first=files.find(f=>f.id===location?.fileId)||files.find(f=>f.id===paper?.mainQuestionFile)||files[0];
   const options=(m.options||[]).filter(o=>o.text);
+  const key=JSON.stringify(['correction',state.user.id,m.submissionId||m.assignmentId,m.questionId]);
+  if(slices.length||(!first&&(m.prompt||options.length))){
+    questionGallery=mountReferencePaper(panel,m,h,key);
+    return;
+  }
   const text=(m.prompt?`<p class="correction-prompt">${h(m.prompt)}</p>`:'')+options.map(o=>`<p>${h(o.label)}. ${h(o.text)}</p>`).join('');
-  const written=text&&(slices.length||compact&&first)?`<details class="correction-question-text"><summary>题面文字</summary>${text}</details>`:text;
-  panel.innerHTML=written+(slices.length||first?`${files.length>1?`<label class="field"><span>题纸文件</span><select data-correction-file>${files.map(f=>`<option value="${h(f.id)}" ${f===first?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div data-correction-document></div>`:!text?'<p>本题没有题纸或文字题干。</p>':'');
+  const written=text&&compact&&first?`<details class="correction-question-text"><summary>题面文字</summary>${text}</details>`:text;
+  panel.innerHTML=written+(first?`${files.length>1?`<label class="field"><span>题纸文件</span><select data-correction-file>${files.map(f=>`<option value="${h(f.id)}" ${f===first?'selected':''}>${h(f.name)}</option>`).join('')}</select></label>`:''}<div data-correction-document></div>`:!text?'<p>本题没有题纸或文字题干。</p>':'');
   let marker;
-  if(m.prompt||slices.length||files.some(f=>f.mime.startsWith('image/'))){
+  if(m.prompt||files.some(f=>f.mime.startsWith('image/'))){
     const tools=document.createElement('div');tools.className='question-tools';panel.prepend(tools);
-    marker=questionMarker(tools,JSON.stringify(['correction',state.user.id,m.submissionId||m.assignmentId,m.questionId]));
+    marker=questionMarker(tools,key);
     const prompt=panel.querySelector('.correction-prompt');if(prompt)marker.attachText(prompt,'prompt');
   }
-  if(slices.length){questionGallery=mountQuestionSlices(panel.querySelector('[data-correction-document]'),slices,{marker,tools:panel.querySelector('.question-tools')});return;}
   function show(file){reader?.destroy();reader=null;questionGallery?.destroy();questionGallery=null;const host=panel.querySelector('[data-correction-document]');host.replaceChildren();host.className='';if(file.mime==='application/pdf'){
     host.className='pdf-preview';reader=mountPDFReader(host,{fileId:file.id,title:'第 '+m.questionId+' 题原件',storageKey:`hw-correction-paper:${state.user.id}:${m.submissionId}:${m.questionId}:${file.id}`,initialPage:file.id===location?.fileId?Number(location.page):null});
    }else{host.className='review-studio correction-gallery';host.innerHTML='<div class="rv-gallery"></div>';questionGallery=mountReviewGallery(host.firstElementChild,{files:[file],label:'题目原件',fullscreen:false,marker,storageKey:'correction-question:'+state.user.id+':'+file.id});}}

@@ -1,3 +1,4 @@
+import {createStudySplit} from './answer-controls.js';
 import {subjectTag} from './assignment-card-template.js';
 import {highlightText} from './search-text.js';
 import {needsCorrection,needsVerification,mistakeTopic} from './mistake-navigation.js';
@@ -51,25 +52,6 @@ export function mistakeCard(m,h,date,course,term){
     </div>
     <div class="v3-action"><span>${h(score(m))} 分</span><b>${bucket(m)==='todo'?'去订正':'查看'} →</b></div>
   </article>`;
-}
-
-function splitter(layout,bar){
-  let width=36;
-  function resize(value){
-    width=Math.min(52,Math.max(26,value));
-    bar.setAttribute('aria-valuenow',String(width));
-    layout.style.setProperty('--split',width+'%');
-  }
-  bar.onpointerdown=e=>{bar.setPointerCapture(e.pointerId);e.preventDefault();};
-  bar.onpointermove=e=>{
-    if(!bar.hasPointerCapture(e.pointerId))return;
-    const rect=layout.getBoundingClientRect();
-    resize(Math.round((e.clientX-rect.left)*100/rect.width));
-  };
-  bar.onkeydown=e=>{
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();resize(width+(e.key==='ArrowRight'?2:-2));}
-  };
-  bar.ondblclick=()=>resize(36);
 }
 
 function buildReference(root,m,h,reference,mode){
@@ -150,10 +132,7 @@ export function mountStudio({root,m,h,form,state,queue,index,route,go,toast,refe
   refreshHint();
   $('.correction-reference-body').prepend(statusHint);
   heading.append(collapse);
-  const bar=document.createElement('div');
-  bar.innerHTML='<div class="v3-split" role="separator" aria-label="调整原题宽度" aria-orientation="vertical" aria-valuenow="36" aria-valuemin="26" aria-valuemax="52" tabindex="0"></div>';
-  layout.querySelector('.correction-editor').before(bar.firstElementChild);
-  splitter(layout,$('.v3-split'));
+  $('.correction-editor').before(createStudySplit(layout, '订正区', 'v3-split'));
 
   const preview=document.createElement('button');
   preview.type='button';preview.className='v3-peek';

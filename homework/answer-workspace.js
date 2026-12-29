@@ -1,4 +1,4 @@
-import {createSplitHandle} from './answer-controls.js';
+import {createStudySplit} from './answer-controls.js';
 import {confirmedExamSwitch,watchExamVisibility,mockPolicy,durationLabel} from './exam-visibility.js';
 import {classKey} from './course-scope.js';
 import {unitCourse,namedSubject} from './subject-catalog.js';
@@ -15,6 +15,7 @@ import {bindDisclosureMenus} from './disclosure-menu.js?v=turn-1218';
 import {
   questionView,
   bindQuestionPaper,
+  readPaperView,
   questionIndexMarkup,
   bindQuestionIndex,
   mountQuestionMenu,
@@ -23,105 +24,6 @@ import {questionMarker} from './question-marker.js';
 import {deskTabs, bindDeskTabs} from './writing-desk.js';
 import {mountFrqTools} from './frq-tools.js';
 import {mountInk} from './ink.js';
-
-// Keep the image, its highlights and any question text in one coordinate system.
-// The paper is the only scroll container. Single-finger scrolling stays native.
-function bindStemZoom(paper, button, view, changed, marker) {
-  const content = document.createElement('div');
-  content.className = 'stem-zoom-content';
-  content.style.transformOrigin = '0 0';
-  content.append(...paper.childNodes);
-  paper.append(content);
-  paper.classList.remove('zoom');
-  paper.style.touchAction = 'pan-x pan-y';
-  let scale = 1, pinch = null, gesture = null, contacts = 0;
-  function apply(next) {
-    scale = Math.max(1, Math.min(4, next));
-    content.style.transform = scale === 1 ? '' : 'scale(' + scale + ')';
-    paper.dataset.stemScale = String(scale);
-    const label = scale > 1 ? '适应宽度' : '放大题面';
-    if (button.textContent !== label) button.textContent = label;
-    button.setAttribute('aria-pressed', String(scale > 1));
-    button.dataset.symbol=scale>1?'fit':'in';
-    button.title=label;
-    button.setAttribute('aria-label',label);
-  }
-  function anchor(x, y) {
-    const r = content.getBoundingClientRect();
-    return {x:(x - r.left) / scale, y:(y - r.top) / scale,
-      left:r.left + paper.scrollLeft, top:r.top + paper.scrollTop, scale};
-  }
-  function zoomAt(start, next, x, y) {
-    apply(next <= 1.01 ? 1 : next);
-    paper.scrollLeft = start.left + start.x * scale - x;
-    paper.scrollTop = start.top + start.y * scale - y;
-  }
-  apply(view.stemScale || (view.zoom ? 1.8 : 1));
-  // Restore after the transform creates scrollable space, even for cached images.
-  paper.scrollLeft = view.x || 0;
-  paper.scrollTop = view.y || 0;
-  button.onclick = () => {
-    const r = paper.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    zoomAt(anchor(x,y), scale > 1 ? 1 : 1.8, x, y);
-    changed();
-  };
-  function pair(event) {
-    if (event.touches.length !== 2) return null;
-    const [a, b] = event.touches;
-    if ([a,b].some(t=>t.touchType==='stylus'||!paper.contains(t.target))) return null;
-    return {x:(a.clientX+b.clientX)/2, y:(a.clientY+b.clientY)/2,
-      distance:Math.max(8,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
-  }
-  function finish(event) {
-    contacts = event?.touches?.length || 0;
-    if (contacts < 2) gesture = null;
-    if (!pinch) return;
-    pinch = null;
-    changed();
-  }
-  paper.addEventListener('touchstart', event => {
-    const p = pair(event);
-    if (!p) return finish(event);
-    if (event.cancelable) event.preventDefault();
-    contacts = 2;
-    pinch = {...anchor(p.x,p.y), distance:p.distance};
-    // Cancel the transient first-finger highlight before it can become a mark.
-    marker.cancelTouch();
-  }, {passive:false});
-  paper.addEventListener('touchmove', event => {
-    if (!pinch) return;
-    const p = pair(event);
-    if (!p) return finish(event);
-    if (event.cancelable) event.preventDefault();
-    pinch.moved = true;
-    zoomAt(pinch, pinch.scale * p.distance / pinch.distance, p.x, p.y);
-  }, {passive:false});
-  paper.addEventListener('touchend', finish);
-  paper.addEventListener('touchcancel', finish);
-  // Safari can send scale changes without delivering the touch moves.
-  paper.addEventListener('gesturestart', event => {
-    if (event.cancelable) event.preventDefault();
-    const r = paper.getBoundingClientRect();
-    const x = event.clientX >= r.left && event.clientX <= r.right ? event.clientX : r.left+r.width/2;
-    const y = event.clientY >= r.top && event.clientY <= r.bottom ? event.clientY : r.top+r.height/2;
-    gesture = {start:anchor(x,y),x,y};
-    marker.cancelTouch();
-  }, {passive:false});
-  paper.addEventListener('gesturechange', event => {
-    if (event.cancelable) event.preventDefault();
-    if (!gesture || (contacts && !pinch) || pinch?.moved || !Number.isFinite(event.scale) || event.scale <= 0) return;
-    zoomAt(gesture.start, gesture.start.scale*event.scale, gesture.x, gesture.y);
-  }, {passive:false});
-  paper.addEventListener('gestureend', () => {gesture=null;changed();});
-  paper.addEventListener('wheel', event => {
-    if (!(event.ctrlKey || event.metaKey) || !event.cancelable) return;
-    event.preventDefault();
-    const {clientX:x, clientY:y} = event;
-    zoomAt(anchor(x,y), scale * Math.exp(-event.deltaY * 0.008), x, y);
-    changed();
-  }, {passive:false});
-  return apply;
-}
 
 export const MAX_PROCTOR_SWITCHES = 3;
 
@@ -726,7 +628,7 @@ export function createAnswerWorkspace({
     answerPane.before(splitHandle);
   } else {
     // `bindDeskTabs` looks for `.writing-answer`; mount a permanent `.writing-split-handle` right before `answerPane`
-    const handle = createSplitHandle(stage, 'mike-unified-answer-split-v1', 48, 66, '作答区', ' uw-split-handle');
+    const handle = createStudySplit(stage, '作答区', 'uw-split-handle');
     answerPane.before(handle);
   }
 
@@ -958,16 +860,7 @@ export function createAnswerWorkspace({
     if (!views) return;
     const q = questions[index];
     const paper = stemPane.querySelector('.question-paper');
-    const acc = stemPane.querySelector('#mcq-accessible');
-    if (q && paper) {
-      views.set(q.id, {
-        zoom: paper.classList.contains('zoom'),
-        stemScale: Number(paper.dataset.stemScale) || 1,
-        text: Boolean(acc && !acc.hidden),
-        x: paper.scrollLeft,
-        y: paper.scrollTop,
-      });
-    }
+    if (q && paper) views.set(q.id, readPaperView(paper));
   }
 
   const quickPillButtons = questions.map((item, idx) => {
@@ -1069,7 +962,6 @@ export function createAnswerWorkspace({
     const stemInput = isShort && q.questionImages?.length ? {...q, prompt: '', promptSupplement: false} : q;
     const screen = questionView(stemInput, h, {
       number: index + 1,
-      zoom: Boolean(view.zoom),
       textOpen: Boolean(view.text),
       label: labelText,
     });
@@ -1086,7 +978,7 @@ export function createAnswerWorkspace({
     stemToolbar.querySelector('.mcq-exam-note')?.remove();
     stemToolbar.querySelectorAll('.question-menu-toggle, .mcq-figure-toggle').forEach((el) => el.remove());
 
-    let setScale, marker;
+    let setScale;
     const customCleanup = mountCustomStem
       ? mountCustomStem({question: q, index, paperEl: stemPane.querySelector('.question-paper'), toolsHost})
       : null;
@@ -1098,12 +990,14 @@ export function createAnswerWorkspace({
       if (tBtn) tBtn.hidden = true;
     } else {
       const markerScope = markerScopeForQuestion ? markerScopeForQuestion(q, index) : JSON.stringify(['uw', user?.id || '', scopeId, String(q.id)]);
-      marker = questionMarker(toolsHost, markerScope, toast);
-      const paperEl = bindQuestionPaper(shell, marker, {
+      const marker = questionMarker(toolsHost, markerScope, toast);
+      const bound = bindQuestionPaper(shell, marker, {
         view,
         changed: storeCurrentView,
         firstTextKey: 'prompt',
       });
+      const paperEl = bound.paper;
+      setScale = bound.setScale;
 
       if (isShort && q.questionImages?.length) {
         const acc = stemPane.querySelector('#mcq-accessible');
@@ -1142,9 +1036,6 @@ export function createAnswerWorkspace({
     }
 
     const paper=stemPane.querySelector('.question-paper');
-    if(!customCleanup && (renderer.type==='choice' || (isShort && frqAdapter))){
-      setScale=bindStemZoom(paper,toolsHost.querySelector('#mcq-zoom'),view,storeCurrentView,marker);
-    }
     // Mount unified subject-specific tools trigger (merges calculator + periodic table + formula sheets)
     const perQuestionCourse = (typeof questionCourse === 'function' && questionCourse(q))
       || unitCourse(q?.lessonReference?.unit || q?.unitId || q?.libraryUnit)

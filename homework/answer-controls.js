@@ -51,6 +51,8 @@ export function createSplitHandle(root, key, initial, maximum, label, extraClass
   handle.className = 'writing-split-handle' + extraClass;
   handle.setAttribute('role', 'separator');
   handle.setAttribute('aria-orientation', 'vertical');
+  handle.setAttribute('aria-valuemin', '28');
+  handle.setAttribute('aria-valuemax', String(maximum));
   handle.setAttribute('aria-label', '拖动调整题目与' + label + '左右比例');
   handle.tabIndex = 0;
   handle.title = '左右拖动调整题面与' + label + '宽度（双击恢复默认）';
@@ -68,20 +70,22 @@ export function createSplitHandle(root, key, initial, maximum, label, extraClass
     try { localStorage.setItem(key, String(ratio)); } catch {}
   };
   apply(ratio);
-  let dragging = false;
+  let dragging = null;
   handle.onpointerdown = event => {
+    if (dragging !== null || event.button !== 0) return;
     event.preventDefault();
-    dragging = true;
+    dragging = event.pointerId;
     handle.dataset.dragging = 'true';
     try { handle.setPointerCapture?.(event.pointerId); } catch {}
   };
   handle.onpointermove = event => {
-    if (!dragging) return;
+    if (dragging !== event.pointerId) return;
     const rect = root.getBoundingClientRect();
     if (rect.width > 300) apply(((event.clientX - rect.left) / rect.width) * 100);
   };
-  handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = () => {
-    dragging = false;
+  handle.onpointerup = handle.onpointercancel = handle.onlostpointercapture = event => {
+    if (dragging !== event.pointerId) return;
+    dragging = null;
     delete handle.dataset.dragging;
   };
   handle.ondblclick = () => apply(initial);
@@ -91,4 +95,19 @@ export function createSplitHandle(root, key, initial, maximum, label, extraClass
     apply(ratio + (event.key === 'ArrowLeft' ? -3 : 3));
   };
   return handle;
+}
+
+// The student keeps one reading width across solving and revising.
+export function createStudySplit(root, label, className) {
+  return createSplitHandle(root, 'mike-unified-answer-split-v1', 48, 66, label, ' ' + className);
+}
+
+const expand='M9 4H4V9M4 4L10 10M15 4H20V9M20 4L14 10M4 15V20H9M4 20L10 14M15 20H20V15M20 20L14 14'
+const shrink='M4 9H9V4M9 9L4 4M15 4V9H20M15 9L20 4M4 15H9V20M9 15L4 20M15 20V15H20M15 15L20 20'
+
+export function paintPaperToggle(button,expanded,returnLabel) {
+  button.title=expanded?returnLabel:'全屏查看原题';
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-pressed',String(expanded));
+  button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${expanded?shrink:expand}"/></svg>`;
 }
