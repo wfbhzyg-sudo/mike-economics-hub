@@ -1,466 +1,57 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#07111f" />
-  <meta name="description" content="AP 一页通：以经济学为标杆的 29 科 AP 与国际课程教学学习空间。一站集成 78 节互动课件、实时大屏课堂、手写作答与双模 AI 批改、118 号元素周期表与公式计算工具、错题闭环、Mike 学习伙伴与一体化教师工作台。" />
-  <title>AP 一页通 — 教与学，合于一页</title>
-  <link rel="icon" href="/brochure/media/favicon.svg" type="image/svg+xml" />
-
-  <link rel="preload" href="/brochure/media/instrument-serif.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="/brochure/app.min.css?v=v14" />
-  <script defer src="/brochure/app.min.js?v=v13"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#faf8f1">
+  <meta name="description" content="AP 一页通。用手机翻课件、发随堂练，再看一份学生作答如何从批注走到订正。查找 29 门课程与教学资料。">
+  <title>AP 一页通 · 带手机去上课</title>
+  <link rel="icon" href="/brochure/media/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brochure/app.min.css?v=lesson1">
+  <script defer src="/brochure/app.min.js?v=lesson1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到正文</a>
-
-  <header class="local-nav" id="local-nav" data-theme="dark">
-    <div class="local-nav-inner">
-      <a class="nav-brand" href="#hero" aria-label="AP 一页通 回到顶部">
-        <img src="/brochure/media/AP-Yiyetong.svg" alt="AP 一页通" width="118" height="33" decoding="async" class="brand-logo" />
-      </a>
-      <nav class="nav-links" aria-label="章节导航">
-        <a href="#highlights" data-nav-link="highlights">概览</a>
-        <a href="#slides" data-nav-link="slides">互动课件</a>
-        <a href="#live" data-nav-link="live">实时课堂</a>
-        <a href="#workflow" data-nav-link="workflow">作业与工具</a>
-        <a href="#mike" data-nav-link="mike">Mike 伙伴</a>
-        <a href="#teacher" data-nav-link="teacher">教师与学情</a>
-        <a href="#ecosystem" data-nav-link="ecosystem">全科生态</a>
+  <header id="local-nav" class="local-nav">
+    <div class="wrap top">
+      <a class="brand" href="#hero" aria-label="AP 一页通，回到顶部"><img src="/brochure/media/AP-Yiyetong.svg" alt="AP 一页通" width="124" height="35"></a>
+      <nav aria-label="本页目录">
+        <a href="#live" data-nav-link="live">看课堂</a>
+        <a href="#workflow" data-nav-link="workflow">看订正</a>
+        <a href="#teacher" data-nav-link="teacher">看反馈</a>
+        <a href="#ecosystem" data-nav-link="ecosystem">找课程</a>
       </nav>
-      <div class="nav-actions">
-
-        <a class="nav-pill nav-pill-solid" href="/?login=1" data-open-login="nav" aria-haspopup="dialog">登录</a>
-        <button class="nav-menu-toggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobile-nav-drawer">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"/></svg>
-        </button>
-      </div>
+      <a class="nav-pill-solid" href="/?login=1" data-open-login="nav" aria-haspopup="dialog">登录</a>
     </div>
-    <div class="nav-progress" aria-hidden="true"><i id="nav-progress-bar"></i></div>
   </header>
-
-  <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
-    <nav aria-label="移动端章节导航">
-      <a href="#highlights">核心亮点概览</a>
-      <a href="#slides">78 节互动课件实验室</a>
-      <a href="#live">三端实时大屏课堂</a>
-      <a href="#workflow">作业与工具</a>
-      <a href="#mike">Mike 读图伴学与装扮</a>
-      <a href="#teacher">教师工作台与成绩矩阵</a>
-      <a href="#ecosystem">四大生态与 29 科考纲矩阵</a>
-      <div class="mobile-drawer-actions">
-        <a class="cta-btn cta-outline-light" href="/demo/?from=brochure">师生体验</a>
-        <a class="cta-btn cta-light" href="/?login=1" data-open-login="center" aria-haspopup="dialog">登录</a>
-      </div>
-    </nav>
-  </div>
-
   <main id="main-content">
-    <section class="band band-hero" id="hero" data-band-theme="dark">
-      <div class="hero-stage" data-scroll-stage="hero">
-        <div class="stage-backdrop hero-backdrop" aria-hidden="true">
-          <svg viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
-            <defs>
-              <linearGradient id="hb-d" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#60a5fa" stop-opacity="0" />
-                <stop offset="48%" stop-color="#60a5fa" stop-opacity="0.34" />
-                <stop offset="100%" stop-color="#34d399" stop-opacity="0" />
-              </linearGradient>
-              <linearGradient id="hb-s" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0%" stop-color="#34d399" stop-opacity="0" />
-                <stop offset="52%" stop-color="#6ee7b7" stop-opacity="0.28" />
-                <stop offset="100%" stop-color="#93c5fd" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-            <g stroke="rgba(148,163,184,0.1)" stroke-width="1" fill="none">
-              <circle cx="800" cy="470" r="280" />
-              <circle cx="800" cy="470" r="460" stroke-dasharray="3 7" />
-              <circle cx="800" cy="470" r="650" opacity="0.6" />
-              <line x1="120" y1="470" x2="1480" y2="470" stroke-dasharray="2 6" />
-              <line x1="800" y1="70" x2="800" y2="890" stroke-dasharray="2 6" />
-            </g>
-            <path d="M120 170 Q690 420 1480 770" stroke="url(#hb-d)" stroke-width="1.8" fill="none" />
-            <path d="M120 780 Q740 490 1480 160" stroke="url(#hb-s)" stroke-width="1.8" fill="none" />
-            <circle cx="800" cy="470" r="5" fill="#6ee7b7" opacity="0.55" />
-          </svg>
-        </div>
-
-        <div class="hero-sticky">
-          <div class="hero-copy">
-            <h1 class="display-xl hero-title">教与学，合于一页。</h1>
-            <p class="lead hero-lead">学生按知识点练题、订正。<br class="mob">老师选题组卷，投屏讲评。</p>
-            <div class="hero-ctas">
-              <a class="cta-btn cta-light" href="/demo/?from=brochure">师生体验 <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              <a class="cta-btn cta-outline-light" href="/?login=1" data-open-login="nav" aria-haspopup="dialog">直接登录</a>
-            </div>
-            <p class="limit">免注册　体验 AP 微观经济学前两单元</p>
-          </div>
-
-          <div class="hero-showcase-wrap">
-            <div class="widget-host hero-widget-host" data-widget="hero-portal" aria-label="AP 一页通三视图与师生双角色交互舞台"></div>
-
-            <div class="hero-device-rail" aria-label="全终端原生适配">
-              <span class="device-chip">
-                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-                Mac / PC 宽屏书桌
-              </span>
-              <span class="device-chip">
-                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M14 14l5-5"/></svg>
-                iPad · Apple Pencil 防误触手写
-              </span>
-              <span class="device-chip">
-                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M12 18h.01"/></svg>
-                手机投屏遥控与随堂作答
-              </span>
-              <span class="device-chip">
-                <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M9 20h6M12 17v3"/></svg>
-                教室独立大屏 /board
-              </span>
-            </div>
-          </div>
-        </div>
+    <section class="hero-stage wrap" id="hero">
+      <div class="hero-copy">
+        <h1>电脑留在办公室，<br>带<span>手机</span>去上课。</h1>
+        <p>在教室大屏打开一页通，用手机配对。走到最后一排，也能翻课件、发随堂练，看全班怎么选。</p>
+        <div class="ticket" aria-hidden="true"><img src="/brochure/media/live.webp" alt="" width="124"><span>¥ 30</span></div>
       </div>
+      <div id="live" data-widget="classroom" aria-label="互动示例课堂"></div>
     </section>
-
-    <section class="band band-ivory band-highlights" id="highlights" data-band-theme="light">
-      <div class="stage-backdrop highlights-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 760" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(16,32,51,0.065)" stroke-width="1.2">
-            <path d="M80 640 C480 610, 960 360, 1520 90" />
-            <path d="M80 120 C540 310, 1020 530, 1520 660" />
-            <line x1="830" y1="60" x2="830" y2="700" stroke-dasharray="4 8" />
-            <line x1="120" y1="422" x2="1480" y2="422" stroke-dasharray="4 8" />
-            <circle cx="830" cy="422" r="190" opacity="0.7" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="section-head-centered container">
-        <h2 class="display-lg" data-reveal>一节课，从备课到订正。</h2>
-
-      </div>
-
-      <div class="filmstrip-viewport" id="filmstrip-viewport" role="region" aria-roledescription="carousel" aria-label="核心功能亮点画廊">
-        <div class="filmstrip-track" id="filmstrip-track">
-          <article class="film-card" data-slide-index="0">
-            <div class="film-card-copy">
-              <h3>在图上讲清均衡价格</h3><p>拖动需求曲线，观察均衡点、成交量和剩余面积怎样变化。</p>
-              <a href="#slides" class="film-jump">试试互动课件 →</a>
-            </div>
-            <div class="film-visual film-visual-split">
-              <img src="/brochure/media/student-study.webp" alt="立体经济学模型书页浮雕" width="320" height="180" loading="lazy" decoding="async" class="film-plate" />
-              <div class="film-mini-hud" aria-hidden="true">
-                <div class="fmh-row"><span class="fmh-tag">CED 2.6</span><span>CS + PS − DWL 实时积分</span></div>
-                <svg viewBox="0 0 260 124" class="mini-curve-svg">
-                  <polygon points="36,26 96,54 96,82 36,82" fill="rgba(37,99,235,0.2)"/>
-                  <polygon points="36,110 96,82 36,82" fill="rgba(16,185,129,0.2)"/>
-                  <polygon points="96,54 126,68 96,82" fill="rgba(217,119,6,0.42)" class="anim-dwl"/>
-                  <path d="M36 14V112H236" class="axis-line"/>
-                  <path d="M36 110L216 26" class="curve-s"/>
-                  <path d="M36 26L216 110" class="curve-d1"/>
-                  <line x1="36" y1="82" x2="226" y2="82" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.6"/>
-                  <circle cx="126" cy="68" r="4.5" class="eq-dot-active"/>
-                </svg>
-              </div>
-            </div>
-          </article>
-
-          <article class="film-card" data-slide-index="1">
-            <div class="film-card-copy">
-              <h3>用手机给全班翻页</h3><p>在遥控板画一笔，看教室大屏如何同步。学生也能选答案。</p>
-              <a href="#live" class="film-jump">体验三端联动 →</a>
-            </div>
-            <div class="film-visual film-visual-board" aria-hidden="true">
-              <div class="fvb-lane">
-                <small>教师遥控端</small>
-                <strong>第 14 / 28 页</strong>
-                <span>手绘笔迹实时投射</span>
-              </div>
-              <div class="fvb-screen">
-                <div class="fvb-head"><span>/board 教室大屏</span><b>482 916</b></div>
-                <div class="fvb-bars">
-                  <div><span>A</span><i><b style="width:14%"></b></i></div>
-                  <div><span>B</span><i><b class="win" style="width:72%"></b></i></div>
-                  <div><span>C</span><i><b style="width:10%"></b></i></div>
-                </div>
-              </div>
-              <div class="fvb-lane">
-                <small>学生手机 /join</small>
-                <strong>已选 B ✓</strong>
-                <span>排除干扰项 A̶ C̶</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="film-card" data-slide-index="2">
-            <div class="film-card-copy">
-              <h3>在答题纸上作图</h3><p>手写曲线，切换画笔，随时查阅周期表和公式。</p>
-              <a href="#workflow" class="film-jump">试用考场工具 →</a>
-            </div>
-            <div class="film-visual film-visual-split">
-              <img src="/brochure/media/lecture-folio.webp" alt="方格笔记本与黄铜三角尺" width="300" height="190" loading="lazy" decoding="async" class="film-plate" />
-              <div class="film-tools-stack" aria-hidden="true">
-                <div class="fts-line"><b>26 Fe · 铁</b><span>55.85 g/mol → 送入速算</span></div>
-                <div class="fts-line"><b>PV = nRT</b><span>R = 8.314 J·mol⁻¹·K⁻¹</span></div>
-                <div class="fts-line accent"><b>Apple Pencil 防误触</b><span>连笔增量保存</span></div>
-              </div>
-            </div>
-          </article>
-
-          <article class="film-card" data-slide-index="3">
-            <div class="film-card-copy">
-              <h3>把反馈写在原题旁</h3><p>切换两份作答样例，看看哪些评分点需要老师再次核对。</p>
-              <a href="#workflow" class="film-jump">查看批阅流程 →</a>
-            </div>
-            <div class="film-visual film-visual-grade" aria-hidden="true">
-              <div class="mini-paper-v2">
-                <div class="mp2-head"><span>FRQ 评分点原卷核验</span><b>首次 3.0 · 订正 +0.5</b></div>
-                <div class="mp2-body">
-                  <svg viewBox="0 0 220 84" class="mini-handwrite">
-                    <path d="M16 68 L188 18" stroke="#64748b" stroke-width="2" fill="none"/>
-                    <path d="M22 18 C64 34, 128 54, 192 70" class="hw-stroke"/>
-                  </svg>
-                  <div class="mini-scan-beam"></div>
-                  <span class="mini-pin pin-ok">✓ 轴标 +1</span>
-                  <span class="mini-pin pin-check">! 转人工复核</span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          <article class="film-card" data-slide-index="4">
-            <div class="film-card-copy">
-              <h3>指着图问 Mike</h3><p>选中一个坐标点，跟着中英文提示想清楚下一步。</p>
-              <a href="#mike" class="film-jump">点选图上热点提问 →</a>
-            </div>
-            <div class="film-visual film-visual-wardrobe" aria-hidden="true">
-              <div class="wardrobe-row">
-                <img src="/assets/companion/quest-mike-0.webp" alt="" width="58" height="58" loading="lazy" decoding="async" />
-                <img src="/assets/companion/quest-mike-1.webp" alt="" width="58" height="58" loading="lazy" decoding="async" />
-                <img src="/assets/companion/quest-mike-2.webp" alt="" width="68" height="68" loading="lazy" decoding="async" class="active-outfit" />
-                <img src="/assets/companion/quest-mike-3.webp" alt="" width="58" height="58" loading="lazy" decoding="async" />
-                <img src="/assets/companion/quest-mike-4.webp" alt="" width="58" height="58" loading="lazy" decoding="async" />
-              </div>
-              <div class="wardrobe-caption">初识 → 好奇同桌 → 学习搭档 → 研究伙伴 → 经济学挚友</div>
-            </div>
-          </article>
-
-          <article class="film-card" data-slide-index="5">
-            <div class="film-card-copy">
-              <h3>看懂班级的薄弱点</h3><p>点开任一成绩格，对比首次作答和订正后的变化。</p>
-              <a href="#teacher" class="film-jump">查看真实成绩矩阵 →</a>
-            </div>
-            <div class="film-visual film-visual-split">
-              <img src="/brochure/media/teacher-studio.webp" alt="教师学情档案与趋势浮雕" width="310" height="175" loading="lazy" decoding="async" class="film-plate" />
-              <div class="film-bands-demo tabular" aria-hidden="true">
-                <span class="fb-pill b5">92% · AP 5</span>
-                <span class="fb-pill b4">76% · AP 4</span>
-                <span class="fb-pill b3">58% · AP 3</span>
-                <span class="fb-pill b2">38% · 待订正</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-
-      <div class="filmstrip-controls">
-        <button type="button" class="circle-btn" id="film-prev" aria-label="上一张亮点">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
-        </button>
-        <div class="glass-pill film-pill">
-          <div class="film-dots" id="film-dots" role="tablist" aria-label="选择亮点"></div>
-          <button type="button" class="film-play-btn" id="film-play-toggle" aria-label="暂停自动轮播" aria-pressed="false">
-            <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-            <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
-          </button>
-        </div>
-        <button type="button" class="circle-btn" id="film-next" aria-label="下一张亮点">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
-      </div>
+    <noscript>请启用 JavaScript 体验课堂。</noscript>
+    <section class="chapter" id="workflow">
+      <div class="wrap" data-widget="correction"></div>
     </section>
-
-    <section class="band band-cinema" id="slides" data-band-theme="dark">
-      <div class="stage-backdrop slides-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(147,197,253,0.09)" stroke-width="1.2">
-            <path d="M140 780 Q680 120 1460 780" />
-            <path d="M140 210 L1460 720" stroke-dasharray="5 9" />
-            <path d="M140 720 L1460 210" />
-            <line x1="800" y1="90" x2="800" y2="820" stroke="rgba(255,255,255,0.05)" />
-            <line x1="120" y1="465" x2="1480" y2="465" stroke="rgba(255,255,255,0.05)" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="container container-wide">
-        <div class="section-head-split" data-reveal>
-          <div class="shs-copy">
-            <h2 class="display-lg">拖动曲线，看看均衡怎么变。</h2>
-            <p class="lead lead-dark">
-              试着调低最高限价，看看交易量和无谓损失如何变化。
-            </p>
-          </div>
-          <div class="stat-strip tabular">
-            <div><strong>78 节</strong><span>AP 宏微观互动课件</span></div>
-            <div><strong>4 步递进</strong><span>概念 · 推导 · 实验 · 自测</span></div>
-            <div><strong>双屏同步</strong><span>主讲白板与独立投影窗</span></div>
-            <div><strong>考纲索引</strong><span>按单元与知识点查找</span></div>
-          </div>
-        </div>
-
-        <div class="widget-host" data-widget="slide-player" aria-label="AP 宏微观互动课件推演播放器"></div>
-      </div>
+    <section class="chapter" id="teacher">
+      <div class="wrap" data-widget="feedback"></div>
     </section>
-
-    <section class="band band-slate" id="live" data-band-theme="dark">
-      <div class="stage-backdrop live-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 840" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(110,231,183,0.08)" stroke-width="1.2">
-            <circle cx="800" cy="460" r="190" />
-            <circle cx="800" cy="460" r="350" stroke-dasharray="4 8" />
-            <circle cx="800" cy="460" r="530" opacity="0.65" />
-            <circle cx="800" cy="460" r="720" opacity="0.35" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="container container-wide">
-        <div class="section-head-centered">
-          <h2 class="display-lg" data-reveal>老师翻一页，大屏跟着变。</h2>
-          <p class="lead lead-dark" data-reveal>
-            在遥控板上翻页或画一笔，查看大屏和学生端的变化。
-          </p>
-        </div>
-
-        <div class="widget-host" data-widget="live-classroom" aria-label="三端实时同步课堂交互台"></div>
-      </div>
+    <section class="chapter" id="ecosystem">
+      <div class="wrap" data-widget="courses"></div>
     </section>
-
-    <section class="band band-paper" id="workflow" data-band-theme="light">
-      <div class="workflow-scroll-stage" data-scroll-stage="workflow">
-        <div class="workflow-sticky container container-wide">
-          <div class="workflow-head">
-            <h2 class="display-lg">从提笔作答，到完成订正。</h2>
-            <p class="lead">
-              在纸上画一条曲线，再看看老师如何批阅和反馈。
-            </p>
-          </div>
-
-          <div class="widget-host" data-widget="workflow-studio" aria-label="电子作业、真实考场工具、AI 批改与错题册四步剧场"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="band band-pearl" id="mike" data-band-theme="light">
-      <div class="stage-backdrop mike-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 800" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(16,32,51,0.06)" stroke-width="1.3">
-            <path d="M180 650 L1220 140" />
-            <path d="M180 150 L1260 660" />
-            <path d="M180 150 L740 660" stroke-dasharray="6 8" />
-            <polygon points="566,332 728,408 566,484" fill="rgba(217,119,6,0.05)" stroke="none" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="container container-wide">
-        <div class="section-head-centered">
-          <h2 class="display-lg" data-reveal>看不懂这张图，问问 Mike。</h2>
-          <p class="lead" data-reveal>
-            点选图上的交点，跟着 Mike 的提示推导下一步。
-          </p>
-        </div>
-
-        <div class="widget-host" data-widget="mike-companion" aria-label="Mike 学习伙伴五阶装扮与读图答疑交互演示"></div>
-      </div>
-    </section>
-
-    <section class="band band-navy" id="teacher" data-band-theme="dark">
-      <div class="stage-backdrop teacher-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 860" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1">
-            <line x1="0" y1="180" x2="1600" y2="180" stroke-dasharray="3 9" />
-            <line x1="0" y1="340" x2="1600" y2="340" stroke-dasharray="3 9" />
-            <line x1="0" y1="500" x2="1600" y2="500" stroke-dasharray="3 9" />
-            <line x1="0" y1="660" x2="1600" y2="660" stroke-dasharray="3 9" />
-            <path d="M80 690 C460 620, 880 430, 1520 190" stroke="rgba(52,211,153,0.16)" stroke-width="2" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="container container-wide">
-        <div class="section-head-centered">
-          <h2 class="display-lg" data-reveal>哪些学生还没掌握？</h2>
-          <p class="lead lead-dark" data-reveal>
-            点开成绩格，对比首次作答与订正。也可以切换到学生视角。
-          </p>
-        </div>
-
-        <div class="widget-host" data-widget="analytics-workspace" aria-label="教师成绩矩阵、长图学情报告与学生多科学情切换舞台"></div>
-      </div>
-    </section>
-
-    <section class="band band-ivory band-ecosystem" id="ecosystem" data-band-theme="light">
-      <div class="stage-backdrop eco-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 1200" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(16,32,51,0.05)" stroke-width="1.2">
-            <circle cx="1360" cy="220" r="340" />
-            <circle cx="1360" cy="220" r="520" stroke-dasharray="4 10" />
-            <path d="M60 960 Q780 740 1540 1040" />
-          </g>
-        </svg>
-      </div>
-
-      <div class="container container-wide">
-        <div class="section-head-centered">
-          <h2 class="display-lg" data-reveal>找到你的课程和工具。</h2>
-          <p class="lead" data-reveal>
-            翻一页教材，试一道闯关题，或搜索你的学科。
-          </p>
-        </div>
-
-        <div class="widget-host" data-widget="ecosystem-inspector" aria-label="四大生态体验与 29 门学科考纲详情检视器"></div>
-      </div>
-    </section>
-
-    <section class="band band-finale" data-band-theme="dark">
-      <div class="stage-backdrop finale-backdrop" aria-hidden="true">
-        <svg viewBox="0 0 1600 640" preserveAspectRatio="xMidYMid slice">
-          <g fill="none" stroke="rgba(147,197,253,0.13)" stroke-width="1.3">
-            <path d="M100 615 Q800 390 1500 615" />
-            <path d="M240 636 Q800 462 1360 636" stroke="rgba(110,231,183,0.12)" />
-          </g>
-        </svg>
-      </div>
-      <div class="container closing-cta" data-reveal>
-        <h2 class="display-xl">现在，换你试试。</h2>
-
-        <div class="hero-ctas">
-          <a class="cta-btn cta-light" href="/demo/?from=brochure">师生体验 <svg class="icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="cta-btn cta-outline-light" href="/?login=1" data-open-login="nav" aria-haspopup="dialog">直接登录</a>
-        </div>
-        <p class="limit">免注册　体验 AP 微观经济学前两单元</p>
+    <section class="closing-cta wrap">
+      <img src="/brochure/media/study.webp" loading="lazy" width="178" height="124" alt="">
+      <div><h2>想先发一道题，还是先做一道题？</h2><p>体验账号多人共用，请勿填写真实师生信息。</p></div>
+      <div class="hero-ctas">
+        <a class="cta-btn" href="/demo/?from=brochure">师生体验 <span aria-hidden="true">↗</span></a>
+        <a href="/?login=1" data-open-login="nav" aria-haspopup="dialog">直接登录</a>
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container container-wide footer-inner">
-      <div class="footer-brand">
-        <img src="/brochure/media/AP-Yiyetong.svg" alt="AP 一页通" width="96" height="27" loading="lazy" decoding="async" />
-        <span>统一账号 · 78 节互动课件 · 实时大屏课堂 · 双模智能批改 · 29 科国际课程</span>
-      </div>
-      <div class="footer-links">
-        <a href="/demo/?from=brochure">师生体验</a>
-        <a href="/board">教室大屏 /board</a>
-        <a href="/?view=desk">3D 书桌视图</a>
-        <a href="/?login=1" data-open-login="center" aria-haspopup="dialog">登录</a>
-      </div>
-    </div>
-  </footer>
-
-  <div class="widget-host" data-widget="login-popover"></div>
-</body>
-</html>
+  <footer class="wrap"><b>AP 一页通</b><a href="/board">教室大屏</a><a href="/?view=desk">3D 书桌</a></footer>
+  <div data-widget="login-popover"></div>
+</body></html>
