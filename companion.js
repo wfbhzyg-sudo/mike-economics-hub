@@ -457,10 +457,60 @@ uploadMenu.onclick=()=>{
  const picker=document.createElement('input');picker.type='file';picker.accept='.pdf,.pptx,.txt,.docx';
  picker.onchange=()=>withStudio(s=>s.upload(picker.files[0]));picker.click();
 };
+const collectMenu=document.createElement('button');
+collectMenu.type='button';collectMenu.textContent='收卷与批阅';
+let collection,collectionNode,collectionEpoch=0,dropChoice;
+function clearCollection(){
+ ++collectionEpoch;collection?.dispose();collection=null;
+ collectionNode?.remove();collectionNode=null;dropChoice?.remove();dropChoice=null;
+}
+function showCollection(){
+ const node=collectionNode;
+ requestAnimationFrame(()=>{
+   if(node?.isConnected)log.scrollTop+=node.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
+ });
+}
+async function collectPapers(files,text=''){
+ if(!canTeachHere())return;
+ if(collection&&collectionNode?.isConnected){
+   if(files?.length)collection.receive(files);else if(text)collection.say(text);
+   showCollection();return;
+ }
+ clearCollection();
+ const owner=user.id,epoch=collectionEpoch,active=()=>epoch===collectionEpoch&&canTeachHere()&&owner===user.id;
+ const node=collectionNode=document.createElement('section');
+ node.textContent='正在读取收卷进度…';log.append(node);showCollection();
+ try{
+   const style=document.querySelector('template[data-teacher-pages="scans"]')?.content.querySelector('link');
+   if(!ui.querySelector('[data-sheet-style]')){
+     const css=document.createElement('link');css.rel='stylesheet';css.dataset.sheetStyle='';
+     css.href=style?.href||'/teacher/sheet-scans.css?v=flow-1';ui.append(css);
+   }
+   const {mountFlow}=await import('/teacher/sheet-flow.js?v=flow-1');
+   if(!active())return;
+   let initial;
+   if(!files?.length&&/继续|上一批/.test(text||''))try{initial=JSON.parse(sessionStorage.getItem('sheet-return:'+owner))?.key}catch{}
+   collection=mountFlow({host:node,csrf,files,active,owner,initial,focus:showCollection,
+     manual:async(key,page)=>{await close(true);if(!active())return;clearCollection();
+       window.dispatchEvent(new CustomEvent('mike:open-sheet',{detail:{key,page}}))},
+     exit:()=>{const home=collection?.mode==='home';clearCollection();if(!home)void collectPapers()},
+     analyze:(classId,workId)=>withStudio(s=>s.analyzeSheet(classId,workId))});
+ }catch(e){if(active()){clearCollection();status.textContent='暂时无法打开收卷，请重试。'}}
+}
+collectMenu.onclick=()=>collectPapers();
 panel.addEventListener('dragover',e=>{if(canTeachHere()&&e.dataTransfer.types.includes('Files'))e.preventDefault()});
 panel.addEventListener('drop',e=>{
  if(!canTeachHere()||!e.dataTransfer.files.length)return;
- e.preventDefault();const file=e.dataTransfer.files[0];void withStudio(s=>s.upload(file));
+ e.preventDefault();const files=Array.from(e.dataTransfer.files);
+ if(collection&&collectionNode?.isConnected)return void collectPapers(files);
+ if(files.length===1&&!/\.pdf$|\.(png|jpe?g|webp)$/i.test(files[0].name))return void withStudio(s=>s.upload(files[0]));
+ dropChoice?.remove();
+ const box=dropChoice=document.createElement('div');box.className='mike-attachments';
+ for(const [label,action] of [['作为答卷收取',()=>collectPapers(files)],...(files.length===1?[['作为备课资料',()=>withStudio(s=>s.upload(files[0]))]]:[]),['取消',()=>{}]]){
+   const b=document.createElement('button');b.type='button';b.textContent=label;
+   b.onclick=()=>{box.remove();dropChoice=null;action()};box.append(b);
+ }
+ log.append(box);log.scrollTop=log.scrollHeight;
 });
 const classMenu=document.createElement('button');
 classMenu.type='button';classMenu.textContent='班级诊断';
@@ -648,7 +698,7 @@ function changeScope(){
  const next=modePath()+'|'+location.hash;
  if(next===scopeKey)return;
  cancelSpeech();
- studio?.cancel();studio=null;allowMemory(false);scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
+ clearCollection();studio?.cancel();studio=null;allowMemory(false);scopeKey=next;++scopeVersion;++modeEpoch;++connectionId;++captureVersion;
  controller?.abort();controller=null;requestId=null;input.value='';input.readOnly=false;
  setScreenshot('');clearCitation();sentPictures.clear();log.replaceChildren();
  $('[data-action=stop]').hidden=true;$('.mike-attachments').inert=false;preview.inert=false;
@@ -926,9 +976,9 @@ let connectionId=0,connection='idle';
 const connectionAction=document.createElement('button');
 connectionAction.type='button';connectionAction.className='mike-connect-action';
 function clearIdentity(){
- studio?.reset();studio=null;
+ clearCollection();studio?.reset();studio=null;
  cancelSpeech();
- gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();
+ gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();collectMenu.remove();
   offerClass();lastClass='';
   allowMemory(false);practiceDraft.clear();
   profile=null;clearLook();sentPictures.clear();captureVersion++;
@@ -953,11 +1003,11 @@ async function connect(showNews=false){
     }
     connection='ready';$('[type=submit]').disabled=Boolean(controller);status.textContent='';
     if(d.memoryAvailable&&!controller)void offerPractice();
-    gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();
+    gradeMenu.remove();paperMenu.remove();taskMenu.remove();uploadMenu.remove();collectMenu.remove();
     if(user.role==='teacher'){
       if(canTeachHere()){
         $('[data-action=new]').after(taskMenu,paperMenu,gradeMenu);
-        $('.mike-attachments').prepend(uploadMenu);
+        $('.mike-attachments').prepend(collectMenu,uploadMenu);
         input.placeholder='让 Mike 备课、组卷或分析作业…';
         if(!d.messages.length&&!controller){
           log.replaceChildren();message('assistant','告诉我班级和教学目标。比如「微观第 2 单元，备一节 45 分钟的弹性课，配 5 道退出题」。');
@@ -1096,7 +1146,7 @@ launcher.addEventListener('click',e=>{
  else void close();
 });
 $('[data-action=close]').onclick=close;$('[data-action=hide]').onclick=async()=>{await close();host.hidePopover?.();host.hidden=true;syncLauncher()};
-$('[data-action=new]').onclick=async()=>{if(!user||controller||studio?.busy)return;studio?.reset();cancelSpeech();captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
+$('[data-action=new]').onclick=async()=>{if(!user||controller||studio?.busy||collection?.busy)return;clearCollection();studio?.reset();cancelSpeech();captureVersion++;setScreenshot('');clearCitation();try{const version=scopeVersion;await api(modePath(),{method:'POST',body:JSON.stringify({action:'new'})});if(scopeVersion!==version)return;log.replaceChildren();message('assistant','已开始新对话。之前的对话可以在“历史”中查看。')}catch(e){status.textContent=e.message}};
 $('[data-action=history]').onclick=async()=>{if(!user||controller)return;cancelSpeech();try{const version=scopeVersion,d=await api(modePath());if(scopeVersion!==version)return;const box=document.createElement('div');box.className='mike-history';box.innerHTML='<strong>最近 30 天的对话</strong><button data-current>返回当前对话</button>';for(const s of d.sessions){const b=document.createElement('button');b.textContent=s.title;b.onclick=async()=>{try{const old=await api(modePath('companion/'+encodeURIComponent(s.id)));if(scopeVersion!==version)return;setMode(old.mode);log.replaceChildren();for(const m of old.messages)showPastMessage(m);message('assistant','这是历史对话。发送新问题时会继续当前会话。')}catch(e){status.textContent=e.message}};box.append(b)}if(!d.sessions.length){const p=document.createElement('p');p.textContent='还没有历史对话';box.append(p)}box.querySelector('[data-current]').onclick=async()=>{log.replaceChildren();for(const m of d.messages)showPastMessage(m)};log.replaceChildren(box);}catch(e){status.textContent=e.message}};
 $('[data-action=stop]').onclick=()=>{if(!studio?.cancel())controller?.abort()};
 const clipMenu=$('.mike-clip'), clipItems=clipMenu.querySelector(':scope > div');
@@ -1242,6 +1292,13 @@ input.addEventListener('keydown',event=>{
 });
 input.title='回车发送，Shift + 回车换行';
 form.onsubmit=async e=>{e.preventDefault();if(speech){sendSpeech();return;}if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(studio?.busy)return;
+if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&(
+ /收卷|收答卷|答题纸|扫描件|纸卷批|纸质.*(批|收)|批卷|批[改阅好].*(pdf|答卷)|pdf.*批|帮我批好/i.test(content)||
+ collection&&collectionNode?.isConnected&&collection.mode==='item'&&/^(?:第?\d+题\s*)?(?:给|打|记)\s*\d/.test(content)||
+ collection&&collectionNode?.isConnected&&/上一批|待核|复核|批阅|批改|暂缓|改上一|跳过|核对姓名|返回名单|发布成绩|跨班核对|分析.*(答卷|纸卷)|出分|更新成绩|^选[项择]?\s*[a-e]$/i.test(content))){
+ input.value='';message('user',content);
+ await collectPapers(null,content);return;
+}
 if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&teachingIntent(content)){
  await withStudio(s=>s.say(content));return;
 }

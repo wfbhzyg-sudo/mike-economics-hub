@@ -1,4 +1,8 @@
 // Run with scripts/ui-preview/server.mjs. Synthetic data, real bank queries and PDF handler.
+import {fixture} from './fixtures/scan-bank.mjs';
+import {rememberLayout} from '../homework-server/sheet-scans.mjs';
+import {openPDF} from '../homework-server/pdf-pages.mjs';
+import {teacher} from './fixtures/print-bank.mjs';
 import {fixtureBank} from './fixtures/bank-route.mjs';
 import {unit,sample,printFixture} from './fixtures/print-bank.mjs';
 import assert from 'node:assert/strict';
@@ -45,9 +49,21 @@ for(const engine of ['chromium','webkit']){
       const file=new URL(r.request().url()).pathname.slice(1);
       await r.fulfill({path:file,contentType:file.endsWith('.mjs')?'text/javascript':'application/octet-stream'});
     });
+    const f=await fixture();
+    await p.route('**/api/homework/sheet-scans**',async route=>{
+      const r=route.request(),path=new URL(r.url()).pathname.split('/sheet-scans')[1].replace(/^\//,'');
+      const result=await f.send(path,r.method(),r.postDataJSON()||{});
+      await route.fulfill(Buffer.isBuffer(result)?{body:result,contentType:'application/pdf'}:{json:result});
+    });
     await p.route('**/api/homework/library/print-pdf',async r=>{
       const body=r.request().postDataJSON();requests.push(body);
-      const bytes=await printFixture(body);
+      let spec;
+      const bytes=await printFixture(body,{inspect:({paper})=>spec=paper.print});
+      if(body.print.format==='sheets'){
+        const pdf=await openPDF(bytes);
+        const map=JSON.parse(new TextDecoder().decode((await pdf.getAttachments())['response-map.json'].content));
+        await pdf.destroy();await rememberLayout(f.db,teacher,spec,map);
+      }
       await r.fulfill({body:bytes,contentType:'application/pdf'});
     });
     await p.goto(base+'/');
@@ -59,7 +75,7 @@ for(const engine of ['chromium','webkit']){
     await pb('[data-whole]').first().check();
     await pb('[data-config] [type=submit]').click();await pb('[data-print]').waitFor();
     await pb('[data-swap]').first().click();await pb('[data-print]').click();
-    await kit('summary').click();
+    await kit('details:not([data-print-class]) summary').click();
     await kit('[data-template]').first().selectOption('combined');
     await kit('[data-template]').nth(1).selectOption('calculate');
     await kit('[data-size]').last().selectOption('double');
@@ -89,6 +105,12 @@ for(const engine of ['chromium','webkit']){
     await kit('[name=format]').selectOption('sheets');
     await download(kit('[data-download]'),'sheets.pdf');
     assert.equal(requests.at(-1).print.duplex,false);
+    await kit('[data-print-class] summary').click();
+    await kit('[data-print-group]').selectOption('a');
+    await check('.pk-shell');
+    await download(kit('[data-roster]'),'roster.pdf');
+    const batch=(await f.send()).batches.find(b=>b.flow);
+    assert(batch&&batch.classId==='a'&&batch.total===0);
     await kit('[data-close]').click();
     await pb('[data-use]').click();await $('[data-bank-pdf]').click();
     await kit('[name=format]').selectOption('teacher');

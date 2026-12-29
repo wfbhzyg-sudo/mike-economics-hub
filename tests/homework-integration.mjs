@@ -234,6 +234,36 @@ try {
     });
     const b=(await teacher.request(path)).batch;assert.equal(b.people.length,1);
     const ids=[b.people[0].id];
+    // Route the same upload in parallel and verify the private draft in PostgreSQL.
+    {
+      const fastKey=crypto.randomUUID(),fast='sheet-scans/'+fastKey;
+      await teacher.request('sheet-scans','POST',{...create,key:fastKey,flow:true});
+      const copies=await teacher.scanRequest(fast+'/copies','POST',{ids});
+      const pdf=await openPDF(Buffer.from(await copies.arrayBuffer()));
+      const incoming='sheet-scans/intake/'+crypto.randomUUID();
+      const page=await raster(pdf,1,90);
+      const send=async bytes=>{
+        const res=await teacher.scanRequest(incoming,'POST',bytes,'image/jpeg');
+        const body=await res.json();assert.equal(res.status,200,body.error);
+        return body;
+      };
+      const pair=await Promise.all([send(page),send(page)]);
+      assert.equal(pair.filter(x=>x.duplicate).length,1);
+      assert.equal(pair[0].page,pair[1].page);
+      assert.equal(pair[0].key,fastKey);
+      assert.equal((await teacher.request(fast+'/grades')).list.length,0);
+      const second=await send(await raster(pdf,2));
+      await pdf.destroy();
+      assert(second.started);
+      const {list}=await teacher.request(fast+'/grades');
+      assert(list[0].blank);
+      await teacher.request(fast+'/grades/confirm','POST',{targets:list},409);
+      const result=(await teacher.request(fast)).batch;
+      check('Mixed intake uses one receipt and holds blank sheets out of publication',()=>{
+        assert.equal(result.pages.length,2);assert(!result.assignmentId);
+      });
+      await teacher.request(fast,'DELETE',{version:result.version});
+    }
     const paper=await teacher.scanRequest(path+'/copies','POST',{ids});
     assert.equal(paper.status,200);
     const doc=await openPDF(Buffer.from(await paper.arrayBuffer()));

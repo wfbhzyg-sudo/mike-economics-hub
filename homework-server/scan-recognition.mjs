@@ -149,6 +149,11 @@ function readSymbols(data,w,h,corners,batch){
   const m=/^MP1:([0-9A-F]{16}):([1-9]\d{0,3})$/.exec(page);
   const bits=sample(data,w,h,corners,W-87);
   const parsed=m?{code:m[1],index:Number(m[2])}:bits&&readPage(bits);
+  if(!batch){
+    if(!parsed)return;
+    const tag=decodeAt(data,w,h,corners,W-147);
+    return {state:'inspected',detected:parsed,tag:/^MS1:[0-9a-f]{16}$/.test(tag)?tag.slice(4):null};
+  }
   if(parsed&&(parsed.code!==batch.code||!batch.map.pages.some(p=>p.index===parsed.index)))
     return {state:'foreign',corners,detected:parsed};
   const index=parsed?.index||bits&&closest(bits,batch.map.pages.map(p=>['MP1:'+batch.code+':'+p.index,p.index]));
@@ -188,7 +193,7 @@ export async function analyzeScan(bytes,batch,manual){
     const corners=points.slice(r).concat(points.slice(0,r));
     const hit=readSymbols(data,w,h,corners,batch);
     if(!hit)continue;
-    if(hit.state==='foreign')return hit;
+    if(hit.state==='foreign'||hit.state==='inspected')return hit;
     if(hit.state==='read'){
       if(!manual)Object.assign(hit,refineGrid(data,w,h,corners,batch.map.pages.find(p=>p.index===hit.index)));
       return hit;

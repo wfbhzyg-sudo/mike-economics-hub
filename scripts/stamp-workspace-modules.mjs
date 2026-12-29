@@ -36,6 +36,10 @@ async function scanWorkspaceJs(area,prefix=area){
  }
 }
 
+// The assistant is served from the root. Keep its deferred teacher modules
+// on exactly the same URLs as the main workspace without preloading them.
+const companion=new URL('companion.js',root);
+const companionText=await readFile(companion,'utf8').catch(e=>{if(e.code==='ENOENT')return '';throw e});
 await visit('teacher/index.html');
 await visit('homework/index.html');
 for(const area of ['homework','teacher']){
@@ -73,3 +77,9 @@ for(const [name,file] of files){
   await writeFile(new URL(name,root),updated);
  }
 }
+
+const stamped=companionText.replace(references,(match,ref)=>{
+  const dep=ref.startsWith('/teacher/')&&files.get(resolve('companion.js',ref));
+  return dep?match.split('?')[0]+'?v='+dep.version:match;
+});
+if(stamped!==companionText)await writeFile(companion,stamped);
