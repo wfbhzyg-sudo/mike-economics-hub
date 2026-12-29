@@ -70,6 +70,11 @@ function header() {
     '<div class="welcome">' +
     (teacher ? '教师' : '学生') +
     '</div><div class="actions">' +
+    (session.user.role === 'student'
+      ? btn('court',
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 13 7 7M8 3l8 8m-12-4 8 8M5 8l4-4m2 10 4-4M3 21h10M8 3l2-2 8 8-2 2M4 7l-2 2 8 8 2-2"/></svg>' +
+          '<span><span class="court-name">NEBS </span>小法庭</span>', 'pill court', 'aria-label="NEBS 小法庭"')
+      : '') +
     (session.platformManager ? btn('manage', icon('settings') + '平台管理', 'pill manage') : '') +
     btn(
       'mike',
@@ -345,6 +350,23 @@ document.addEventListener('click', async (e) => {
   if (!el || !el.closest('#panel,#app')) return;
   if (!panel.open) opener = el;
   const key = el.dataset.act;
+  if (key === 'court') {
+    if (el.disabled || session.user.role !== 'student') return;
+    const form = document.createElement('form');
+    form.method = 'post';
+    form.action = '/enter/nebs-court';
+    const token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = 'csrf';
+    token.value = session.csrf;
+    form.append(token);
+    document.body.append(form);
+    el.disabled = true;
+    form.submit();
+    form.remove();
+    setTimeout(() => { el.disabled = false; }, 1500);
+    return;
+  }
   if (routes.has(key)) return location.assign(routes.get(key));
   if (key === 'retry') return refresh();
   if (key === 'account') return account();

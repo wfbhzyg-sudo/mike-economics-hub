@@ -10,11 +10,13 @@ import {createReadStream} from 'node:fs';
 import {resolve,dirname,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {gzipSync} from 'node:zlib';
+import {courtBridge} from './auth/court.mjs';
 import {createPortalAuth} from './auth/portal.mjs';
 import {createHomework} from './homework-server/api.mjs';
 import {safePath} from './auth/shared.mjs';
 import {createTeacherGateway} from './teacher-server.mjs';
 const auth=await createPortalAuth();
+const enterCourt=courtBridge(auth);
 // The campus service loads only for game traffic. It has its own database.
 let campus;
 async function routeCampus(req,res,path){
@@ -138,6 +140,9 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/health'){res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true,"mode":"unified-portal"}');return;}
   // This header only selects the canonical URL; authentication never trusts it.
   if(process.env.NODE_ENV==='production'&&['/','/login','/login/','/login.html','/homework','/homework/','/teacher','/teacher/'].includes(path)&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){auth.redirect(res,auth.portalOrigin+safePath(req.url));return;}
+  if(path==='/enter/nebs-court'||path==='/api/nebs-court/redeem'){
+    await enterCourt(req,res,path);return;
+  }
   if(path==='/campus'||path.startsWith('/campus/')||path.startsWith('/api/campus/')){
     if(process.env.NODE_ENV==='production'&&(path==='/campus'||path==='/campus/')&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){
       auth.redirect(res,auth.portalOrigin+'/campus/');return;
