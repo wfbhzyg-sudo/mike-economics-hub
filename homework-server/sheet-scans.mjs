@@ -56,7 +56,7 @@ function checkReview(b,p,input,members){
   }
   if(approve){
     assert(index&&person&&validCorners(p.corners)&&p.state!=='foreign'&&!p.unmatchedTag,'请先核对卷号、学生及四角');
-    assert(p.state==='read'||input.manual===true,'请人工核对原卷号与页码');
+    assert(p.state==='read'&&!p.verifyLayout||input.manual===true,'请人工核对原卷号与页码');
     assert(p.alignment!=='check'||input.manual===true,'请核对题区位置或手动定位');
     assert(!b.pages.some(other=>other!==p&&other.approved&&other.student===person&&other.page===index),
       '这名学生的该页已核对，请先撤销原页确认',409);
@@ -101,7 +101,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   requireTeacher(user);
   assert(!isDemo(user),'体验账号不开放真实答题纸收取',403);
   const [,key,action,pageId]=route,owner=user.id;
-  const classes=(await availableClasses()).filter(c=>!c.archived);
+  const classes=(await availableClasses()).filter(c=>!c.archived&&!c.archivedAt&&!c.deletedAt&&c.active!==false);
   const ownsClass=k=>classes.some(c=>classKey(c.id)===k);
   const members=async k=>new Map((await availableStudents()).filter(s=>s.classIds?.some(v=>classKey(v)===k)).map(s=>[s.id,s]));
   async function dispatch(batchKey,student){
@@ -323,8 +323,10 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
       assert(p.state!=='read'||result.index===p.index,'重新定位后识别码丢失，请重新标记');
       assert(p.state!=='foreign'||result.state==='read','请移除错卷或重新准确定位');
       delete p.alignment;
+      if(result.state==='read')delete p.verifyLayout;
       Object.assign(p,result,{page:result.index||0,student:result.person||p.candidate||'',adjust:{},approved:false,checkedAt:null});
     }else checkReview(b,p,input,eligible);
+    if(p.approved)delete p.verifyLayout;
     p.manualReview=true;p.revision++;
     return {page:p};
   });

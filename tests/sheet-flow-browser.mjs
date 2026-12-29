@@ -53,11 +53,17 @@ for(const engine of ['chromium','webkit']){
       return r.fulfill({path:file,contentType:file.endsWith('.mjs')?'text/javascript':'application/octet-stream'});
     });
     await p.route('**/api/homework/library/assembled-papers',r=>r.fulfill({json:{papers:[]}}));
+    let published=0;
     await p.route('**/api/homework/sheet-scans**',async r=>{
       const req=r.request(),url=new URL(req.url()),path=url.pathname.split('/sheet-scans')[1].replace(/^\//,'');
       const data=req.headers()['content-type']==='image/jpeg'?req.postDataBuffer():req.postDataJSON()||{};
       try{
         const result=await send(path,req.method(),data,teacher,req.headers());
+        if(path.endsWith('/grades/publish')){
+          published++;
+          // Simulate losing only the response after the server committed.
+          if(width===390)return r.abort('failed');
+        }
         if(result?.layouts)result.layouts[0].title='收卷验收 · 逐点复核 · 第三次练习含选择题和计算题';
         await r.fulfill(Buffer.isBuffer(result)?{body:result,contentType:path.endsWith('copies')?'application/pdf':'image/jpeg'}:{json:result});
       }catch(e){console.log('api error',e.message);await r.fulfill({status:e.status||500,json:{error:e.message}});}
@@ -84,18 +90,35 @@ for(const engine of ['chromium','webkit']){
       await btn('score').waitFor();await check();await shot('grade'+n);
       assert.match(await ui('.pf-head').innerText(),new RegExp('第 '+n+' 题'));
       await btn('zoom').click();await check();await btn('zoom').click();
+      if(n===2){
+        await ui('[data-point]').first().fill('1');
+        await ui('[data-feedback]').fill('核对草稿');
+        await btn('item:3').click();await btn('item:2').click();await btn('score').waitFor();
+        assert.equal(await ui('[data-point]').first().inputValue(),'1');
+        assert.equal(await ui('[data-feedback]').inputValue(),'核对草稿');
+      }
       for(const point of await ui('[data-point]').all())await point.fill('0');
       await btn('score').click();
       await p.waitForFunction(n=>!document.querySelector('.pf[aria-busy=true]')&&!document.querySelector('.pf-head').innerText.includes('第 '+n+' 题'),n);
     }
     await btn('confirm').waitFor();
     assert.equal(await ui('[data-send]').count(),1);
+    await btn('person:1').click();await ui('[data-feedback]').fill('再次修改');
+    await btn('reload').click();await btn('review').waitFor();
+    assert.equal(await ui('[data-send]').count(),0);
+    await btn('review').click();await btn('discard').click();
+    await ui('[data-feedback]').waitFor();
+    await p.waitForFunction(()=>!document.querySelector('.pf[aria-busy=true]'));
+    assert.equal(await ui('[data-feedback]').inputValue(),'');
+    await btn('reload').click();await btn('confirm').waitFor();
     await ui('[data-send]').uncheck();assert(await btn('confirm').isDisabled());
     await ui('[data-send]').check();await btn('confirm').click();
     await btn('issue').waitFor();await check();await shot('preview');
     assert(!(await send(key)).batch.assignmentId);
-    await btn('issue').click();
-    await ui('[data-pf-status]').filter({hasText:'已核实'}).waitFor();
+    assert.match(await ui('.pf-main').textContent(),/未匹配到答卷/);
+    await btn('issue').evaluate(el=>{el.click();el.click()});
+    await ui('[data-pf-status]').filter({hasText:width===390?'已重新读取并核实':'已核实'}).waitFor();
+    assert.equal(published,1);
     assert.equal((await send(key+'/grades')).list.filter(r=>r.publishedAt).length,1);
     await ui('[data-close]').click();await $('#sheet-review').waitFor({state:'detached'});
     await $('#mike-companion[data-ready]').waitFor({state:'attached'});
@@ -111,6 +134,15 @@ for(const engine of ['chromium','webkit']){
     await chat('[data-thumb] canvas').last().waitFor();await shot('mike');
     assert(await chat('.pf').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     for(const sel of await chat('[data-identity] select').all())await sel.selectOption('s2');
+    for(const sel of await chat('[data-identity] select').all())assert((await sel.boundingBox()).height>=44);
+    await chat('[data-action=close]').first().click();
+    await p.waitForFunction(()=>!document.querySelector('#mike-companion').hasAttribute('data-chat-open'));
+    if(width===390){await $('#teacher-name').tap();await $('.tw-account [data-open-teacher-mike]').tap();}
+    else await $('#mike-companion .mike-launcher').first().click();
+    await chat('form [type=submit]:enabled').waitFor();
+    await chat('[data-pf=match]').waitFor();
+    assert(!await chat('form textarea').first().evaluate(el=>el===el.getRootNode().activeElement));
+    for(const sel of await chat('[data-identity] select').all())assert.equal(await sel.inputValue(),'s2');
     await chat('[data-pf=match]').click();await chat('.pf-row').waitFor();
     assert.match(await chat('.pf-main').innerText(),/空白/);
     assert.equal(await chat('[data-send]').count(),0);
@@ -140,9 +172,15 @@ for(const engine of ['chromium','webkit']){
     }
     await chat('[data-point]').first().waitFor();await say('第2题给1分');
     assert.equal(await chat('[data-point]').first().inputValue(),'1');
-    await chat('[data-pf=score]').click();
+    await say('保存并继续');
     await chat('.pf-line').filter({hasText:'另一班'}).first().waitFor();
     await chat('[data-pf=score]').waitFor();await shot('cross');
+    await say('选B吗？');
+    await chat('[data-pf-status]').filter({hasText:'未执行'}).waitFor();
+    await say('不要发布成绩');
+    await say('确认发布');
+    await chat('[data-pf-status]').filter({hasText:'预览'}).waitFor();
+    assert.equal(published,1);
     await say('发布成绩');
     assert.equal(await chat('[data-pf=issue]').count(),0);
     await chat('[data-pf=reload]').click();await chat('[data-pf=manual]').click();

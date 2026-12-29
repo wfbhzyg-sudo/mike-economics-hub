@@ -17,7 +17,7 @@ export function visionEngine(settings,device){
 export async function engineFor(db,c){
   return visionEngine(await db.get('model-settings',c),await db.get('device',c));
 }
-export const canIdentify=p=>!p.approved&&!p.publishedAt&&!p.student&&!p.person&&!p.unmatchedTag&&p.state==='read'&&p.alignment!=='check'&&validCorners(p.corners);
+export const canIdentify=p=>!p.approved&&!p.publishedAt&&!p.student&&!p.person&&!p.unmatchedTag&&!p.verifyLayout&&p.state==='read'&&p.alignment!=='check'&&validCorners(p.corners);
 export function visionPayload(engine,type,count){
   return {type,count,engine:engine.key,files:['crop-'+id()]};
 }

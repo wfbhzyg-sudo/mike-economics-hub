@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {PDFDocument,rgb} from 'pdf-lib';
 import {fixture,raster} from './fixtures/scan-bank.mjs';
-import {H} from '../teacher/scan-geometry.js';
+import {H,W} from '../teacher/scan-geometry.js';
 import {openPDF} from '../homework-server/pdf-pages.mjs';
 
 async function scan(f,k,student,blank=false){
@@ -42,6 +42,10 @@ test('mixed roster routing, incomplete sheets, blank hold, revisioned bulk confi
  let record=await send(grade);
  assert(!record.blank);
  assert.deepEqual(record.pending.map(t=>t.number),[2,4]);
+ for(const action of ['confirm','save']){
+   await assert.rejects(send(grade,'PATCH',{action,revision:record.revision,items:record.items.map(q=>({...q,scores:q.scores.map(()=>0)}))}),e=>e.status===409);
+   assert.deepEqual(await send(grade),record);
+ }
  const targets=()=>[{n:1,revision:record.revision}];
  await assert.rejects(send(k+'/grades/confirm','POST',{targets:targets()}),/未核对/);
  const first=record;record=await resolve(first,2);
@@ -49,6 +53,8 @@ test('mixed roster routing, incomplete sheets, blank hold, revisioned bulk confi
  record=await resolve(record,4);
  const {confirmed}=await send(k+'/grades/confirm','POST',{targets:targets()});
  assert.equal(confirmed.length,1);
+ const again=await send(k+'/grades/confirm','POST',{targets:confirmed});
+ assert.deepEqual(again.confirmed,confirmed);
  assert.equal((await send(k)).batch.assignmentId,undefined);
  const issue=()=>send(k+'/grades/publish','POST',{targets:confirmed});
  assert.equal((await issue()).added,1);
@@ -94,6 +100,11 @@ test('cloud consent is opt in and revision-bound, FRQ suggestions never release 
  const current=await send(path);
  assert.deepEqual(current.pending.map(q=>q.number),[2,4]);
  assert.deepEqual(current.items[1].suggestion,[1]);
+ const job=Array.from(f.jobs.values())[0];
+ const prev=structuredClone(job.result);
+ job.result.questions[0].score=0;
+ assert(!(await send(path)).items.find(q=>String(q.number)===prev.questions[0].id).suggestion);
+ job.result=prev;
  await assert.rejects(send(key+'/grades/confirm','POST',{targets:[{n:2,revision:row.revision}]}),/核对/);
  const saved=await resolve(row.revision,2,[0]);
  assert.deepEqual(saved.pending.map(q=>q.number),[4]);
@@ -158,4 +169,55 @@ test('correcting the last stray mark to unanswered makes the entire sheet inelig
  assert.equal(row.pending.length,0);
  await assert.rejects(send(key+'/grades/confirm','POST',{targets:[{n:1,revision:row.revision}]}),e=>e.status===409);
  assert(!(await send(key)).batch.assignmentId);
+});
+
+test('duplicate receipt of an anonymous page does not silently open another class or create an orphan image',async()=>{
+ const f=await fixture(),doc=await openPDF(f.original);
+ f.classes.push({id:'bookself-class:other',name:'另一班'});
+ const image=await raster(doc,1);
+ await doc.destroy();
+ const post=classId=>f.send('intake/'+randomUUID(),'POST',image,undefined,{'x-sheet-class':classId});
+ const a=await post('a');
+ assert(a.key);
+ assert.equal((await post('')).need,'class');
+ assert.equal((await post('other')).need,'other-class');
+ assert.equal((await post('a')).duplicate,true);
+ assert.equal(f.images.size,1);
+ assert.equal((await f.send()).batches.length,1);
+});
+
+test('a readable personal tag with a damaged sheet code must stay in its issued batch and require manual verification',async()=>{
+ const f=await fixture(),{send}=f,k=await f.create({flow:true});
+ const pdf=await PDFDocument.load(await send(k+'/copies','POST',{ids:['s0']}));
+ pdf.getPage(0).drawRectangle({x:W-90,y:H-94,width:52,height:54,color:rgb(1,1,1)});
+ const doc=await openPDF(await pdf.save());
+ const image=await raster(doc,1,270);
+ await doc.destroy();
+ const result=await send(incoming,'POST',image);
+ assert.equal(result.key,k);
+ const page=(await send(k)).batch.pages[0];
+ assert(page.verifyLayout&&!page.approved);
+ await assert.rejects(send(k+'/pages/'+page.id,'PATCH',{person:'s0',index:1,approve:true,revision:page.revision,adjust:{}}));
+ assert.equal((await send(k+'/grades')).list.length,0);
+});
+
+test('revoking cloud grading while slicing a paper keeps the intake and sends no AI jobs',async()=>{
+ const f=await fixture(),{send,db}=f,key=await f.create({flow:true});
+ await db.put('device',{id:'device'});
+ await db.put('settings',{id:'model-settings',execution:'cloud',provider:'openai',baseUrl:'https://api.deepseek.com',model:'deepseek-flash',cloudConsent:true,apiKeyEncrypted:'fixture'});
+ await send('preference','POST',{enabled:true,engine:(await send()).flow.engine.key});
+ const read=f.files.read;
+ let revoked=false;
+ f.files.read=async file=>{
+   if(!revoked){revoked=true;await send('preference','POST',{enabled:false})}
+   return read(file);
+ };
+ for(const page of await scan(f,key,'s0'))await send(incoming,'POST',page);
+ assert(revoked);
+ assert.equal(f.jobs.size,0);
+ assert.equal((await send(key)).batch.pages.filter(p=>p.approved).length,3);
+ assert(!(await send(key+'/grades')).list[0].revision);
+ const result=await send(key+'/grades/1','POST');
+ assert(result.pending.length&&!result.running);
+ assert.equal(f.jobs.size,0);
 });

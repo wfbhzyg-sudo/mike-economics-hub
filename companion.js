@@ -459,16 +459,33 @@ uploadMenu.onclick=()=>{
 };
 const collectMenu=document.createElement('button');
 collectMenu.type='button';collectMenu.textContent='收卷与批阅';
-let collection,collectionNode,collectionEpoch=0,dropChoice;
+let collection,collectionNode,collectionEpoch=0,dropChoice,collectionScroll;
+function compactComposer({room,virtualKeyboardOpen}=measureSafeViewport()){
+ host.toggleAttribute('data-short-keyboard',virtualKeyboardOpen&&room<350||!!collectionNode&&room<540);
+}
+function focusChat(){
+ const target=collectionNode?panel.querySelector('header [data-action=close]'):input;
+ target?.focus({preventScroll:true});
+}
 function clearCollection(){
  ++collectionEpoch;collection?.dispose();collection=null;
+ const hadCard=!!collectionNode;collectionScroll=null;
  collectionNode?.remove();collectionNode=null;dropChoice?.remove();dropChoice=null;
+ if(hadCard)compactComposer();
 }
 function showCollection(){
  const node=collectionNode;
  requestAnimationFrame(()=>{
-   if(node?.isConnected)log.scrollTop+=node.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
+   if(node?.isConnected&&!node.hidden)log.scrollTop+=node.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
  });
+}
+function paperCommand(text){
+ if(/^(?:答题纸|批阅答卷)$|收卷|收答卷|扫描件|纸卷批|纸质.*(批|收)|批卷|批[改阅好].*(pdf|答卷)|pdf.*批|帮我批好|(?:上传|收取|批阅|批改).{0,10}答题纸/i.test(text))return true;
+ if(!collection||!collectionNode?.isConnected||collectionNode.hidden)return false;
+ if(/上一批|待核|核对姓名|返回名单|跨班核对|分析.*(答卷|纸卷)|复核|批改|批阅|补交|出分|发布成绩|更新成绩|暂缓|改上一|跳过/.test(text))return true;
+ if(collection.mode==='item'&&/^(?:(?:第?\d+题\s*)?(?:给|打|记)\s*\d|选[项择]?\s*[a-h]|保存并继续|下一题|上一题)/i.test(text))return true;
+ // A paper confirmation can never confirm a different pending teaching task.
+ return collection.mode!=='home'&&/^(?:请|帮我|同意|立即|直接|确认|确定|现在|继续|全部|一起|给学生|可以|一键|就这样|好的|好|\s)*(?:发布|发送|发给|上传成绩|登分|同步成绩|提交|确认[。！!\s]*$)/.test(text);
 }
 async function collectPapers(files,text=''){
  if(!canTeachHere())return;
@@ -479,17 +496,18 @@ async function collectPapers(files,text=''){
  clearCollection();
  const owner=user.id,epoch=collectionEpoch,active=()=>epoch===collectionEpoch&&canTeachHere()&&owner===user.id;
  const node=collectionNode=document.createElement('section');
- node.textContent='正在读取收卷进度…';log.append(node);showCollection();
+ node.setAttribute('aria-label','纸卷核对');
+ node.textContent='正在读取收卷进度…';log.append(node);compactComposer();showCollection();
  try{
    const style=document.querySelector('template[data-teacher-pages="scans"]')?.content.querySelector('link');
    if(!ui.querySelector('[data-sheet-style]')){
      const css=document.createElement('link');css.rel='stylesheet';css.dataset.sheetStyle='';
      css.href=style?.href||'/teacher/sheet-scans.css?v=flow-1';ui.append(css);
    }
-   const {mountFlow}=await import('/teacher/sheet-flow.js?v=flow-1');
+   const {mountFlow}=await import('/teacher/sheet-flow.js');
    if(!active())return;
    let initial;
-   if(!files?.length&&/继续|上一批/.test(text||''))try{initial=JSON.parse(sessionStorage.getItem('sheet-return:'+owner))?.key}catch{}
+   if(!files?.length&&/继续|上一批/.test(text||'')&&!/不要|取消|别/.test(text))try{initial=JSON.parse(sessionStorage.getItem('sheet-return:'+owner))?.key}catch{}
    collection=mountFlow({host:node,csrf,files,active,owner,initial,focus:showCollection,
      manual:async(key,page)=>{await close(true);if(!active())return;clearCollection();
        window.dispatchEvent(new CustomEvent('mike:open-sheet',{detail:{key,page}}))},
@@ -502,7 +520,12 @@ panel.addEventListener('dragover',e=>{if(canTeachHere()&&e.dataTransfer.types.in
 panel.addEventListener('drop',e=>{
  if(!canTeachHere()||!e.dataTransfer.files.length)return;
  e.preventDefault();const files=Array.from(e.dataTransfer.files);
- if(collection&&collectionNode?.isConnected)return void collectPapers(files);
+ if(collection&&collectionNode?.isConnected){
+   if(collection.busy){status.textContent='收卷处理中，请完成当前操作后再添加。';return}
+   if(collection.mode==='home')return void collectPapers(files);
+   status.textContent=collection.mode==='summary'?'补交请点当前批次的「补交答卷」。新收卷请先返回收卷首页。':'请先处理当前答卷，再到收卷首页添加文件。';
+   showCollection();return;
+ }
  if(files.length===1&&!/\.pdf$|\.(png|jpe?g|webp)$/i.test(files[0].name))return void withStudio(s=>s.upload(files[0]));
  dropChoice?.remove();
  const box=dropChoice=document.createElement('div');box.className='mike-attachments';
@@ -969,7 +992,7 @@ function syncModal(){
     if(node===host||node.tagName==='SCRIPT'||backgroundState.has(node))continue;
     backgroundState.set(node,node.inert);node.inert=true;
   }
-  if(entering&&!panel.contains(ui.activeElement))input.focus({preventScroll:true});
+  if(entering&&!panel.contains(ui.activeElement))focusChat();
 }
 syncOpenLayer=syncModal;
 let connectionId=0,connection='idle';
@@ -993,11 +1016,15 @@ async function connect(showNews=false){
     const me=await api('me');if(id!==connectionId)return;
     if(!me.user)throw Object.assign(new Error(),{status:401});
     if(user&&user.id!==me.user.id)clearIdentity();
+    if(collectionNode&&(csrf!==me.csrf||me.user.role!=='teacher'||me.demo))clearCollection();
     csrf=me.csrf;user={...me.user,demo:me.demo};
     const d=await api(modePath());if(id!==connectionId)return;
     allowMemory(d.memoryAvailable);showCourse(d.course);scopeKey=modePath()+'|'+location.hash;applyProfile(d.profile);void refreshOutfit();setMode(d.mode);
     for(const b of attachButtons)b.disabled=false;
-    if(!controller){
+    const resume=canTeachHere()&&collectionNode?.isConnected;
+    if(resume){collectionNode.hidden=false;collectionNode.inert=false}
+    else if(!controller){
+      clearCollection();
       log.replaceChildren();for(const m of d.messages)showPastMessage(m);
       if(!d.messages.length)message('assistant',d.mode==='exam'?'测验中，我可以帮你找到题号、缩放和提交入口。':(d.course?.id==='@general'?'可以问我「我该先复习什么？」我会根据你的学习记录给出建议和入口。':'可以直接问我'+(d.course?.name||'经济学')+'的知识点。'));
     }
@@ -1008,11 +1035,16 @@ async function connect(showNews=false){
       if(canTeachHere()){
         $('[data-action=new]').after(taskMenu,paperMenu,gradeMenu);
         $('.mike-attachments').prepend(collectMenu,uploadMenu);
-        input.placeholder='让 Mike 备课、组卷或分析作业…';
-        if(!d.messages.length&&!controller){
+        input.placeholder='让 Mike 备课、组卷、收卷或分析作业…';
+        if(!resume&&!d.messages.length&&!controller){
           log.replaceChildren();message('assistant','告诉我班级和教学目标。比如「微观第 2 单元，备一节 45 分钟的弹性课，配 5 道退出题」。');
         }
-        try{if(sessionStorage.getItem('mike-teaching:'+user.id))void withStudio(s=>s.restore())}catch{}
+        if(resume){
+          if(collectionScroll?.head===collectionNode.firstElementChild)log.scrollTop=collectionScroll.top;
+          else showCollection();
+          collectionScroll=null;
+        }
+        else try{if(sessionStorage.getItem('mike-teaching:'+user.id))void withStudio(s=>s.restore())}catch{}
       }
       const selected=document.querySelector('#context-class')?.value;
       if(selected)lastClass=d.coachClasses?.find(c=>c.id.replace(/^bookself-class:/,'')===selected.replace(/^bookself-class:/,''))?.id||'';
@@ -1048,13 +1080,18 @@ function open(showNews=false){
   lastFocus=ui.activeElement||document.activeElement;host.dataset.chatOpen='';
   panel.hidden=false;panel.inert=false;launcher.setAttribute('aria-expanded','true');
   launcher.setAttribute('aria-label','收起 Mike 学习伙伴');idleLauncher();
-  updateCitationLabel();syncModal();animate(true);input.focus({preventScroll:true});void connect(showNews);
+  updateCitationLabel();syncModal();animate(true);focusChat();void connect(showNews);
 }
 async function close(immediate=false){
  cancelSpeech();
+ if(collectionNode&&!collectionNode.hidden){
+   collectionScroll={head:collectionNode.firstElementChild,top:log.scrollTop};
+   collectionNode.inert=true;collectionNode.hidden=true;
+ }
+ dropChoice?.remove();dropChoice=null;
  if(citedPaper&&!screenshot&&citedPaper.querySelector('.question-slice img'))clearCitation();
  ++connectionId;
- for(const d of panel.querySelectorAll('details[open]'))d.open=false;
+ for(const d of panel.querySelectorAll('details[open]'))if(!collectionNode?.contains(d))d.open=false;
  leaveDrawer();captureVersion++;
  if(!controller)$('[type=submit]').disabled=false;
  if(immediate!==true&&!nativePanelMotion()){
@@ -1292,11 +1329,10 @@ input.addEventListener('keydown',event=>{
 });
 input.title='回车发送，Shift + 回车换行';
 form.onsubmit=async e=>{e.preventDefault();if(speech){sendSpeech();return;}if(controller||connection!=='ready'||$('[type=submit]').disabled)return;if(citedPaper&&citedPaper!==questionPaper()){updateCitationLabel();status.textContent='题目已切换，请重新选择引用。';return;}const content=input.value.trim()||(screenshot?'请解释截图中的学科概念或页面操作。':'');if(!content)return;if(!user){status.textContent='请先登录后提问';return;}if(studio?.busy)return;
-if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&(
- /收卷|收答卷|答题纸|扫描件|纸卷批|纸质.*(批|收)|批卷|批[改阅好].*(pdf|答卷)|pdf.*批|帮我批好/i.test(content)||
- collection&&collectionNode?.isConnected&&collection.mode==='item'&&/^(?:第?\d+题\s*)?(?:给|打|记)\s*\d/.test(content)||
- collection&&collectionNode?.isConnected&&/上一批|待核|复核|批阅|批改|暂缓|改上一|跳过|核对姓名|返回名单|发布成绩|跨班核对|分析.*(答卷|纸卷)|出分|更新成绩|^选[项择]?\s*[a-e]$/i.test(content))){
- input.value='';message('user',content);
+if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&paperCommand(content)){
+ if(collection?.busy){status.textContent='请先完成卡片中的操作，消息已保留。';showCollection();return}
+ if(matchMedia('(pointer:coarse)').matches)input.blur();
+ input.value='';status.textContent='';message('user',content);
  await collectPapers(null,content);return;
 }
 if(canTeachHere()&&!captured&&!screenshot&&!citedPaper&&teachingIntent(content)){
@@ -1550,7 +1586,7 @@ function resize(){
   }
   if(libraryTools)placeLibraryButton();
   host.toggleAttribute('data-keyboard',kbOpen);
-  host.toggleAttribute('data-short-keyboard',kbOpen&&room<350);
+  compactComposer({room,virtualKeyboardOpen:kbOpen});
   if(!drag&&!examBlocked&&position&&Number.isFinite(position.x)&&Number.isFinite(position.y)&&!launcher.hidden){
     launcher.style.right=launcher.style.bottom='auto';
     launcher.style.left=Math.max(4,Math.min(innerWidth-launcher.offsetWidth-4,position.x*(innerWidth-launcher.offsetWidth)))+'px';

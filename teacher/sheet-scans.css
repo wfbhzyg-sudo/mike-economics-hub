@@ -229,3 +229,72 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
  .pf [data-review-form] .pf-actions{position:sticky;bottom:0;z-index:1;background:white;padding-block:8px calc(8px + env(safe-area-inset-bottom))}
  .pf .pf-main .pf-image{max-height:50dvh}
 }
+
+/* Keep intake, work in progress and navigation visually distinct. */
+.sr-root .sr-home{width:min(100%,1080px);gap:24px;align-items:start;flex:none}
+.sr-intake,.sr-history{display:grid;gap:12px}
+.sr-home form{margin:0}
+.sr-history{gap:0}
+.sr-history h3{padding-bottom:8px}
+.sr-root .sr-history .sr-batch{border:0;border-bottom:1px solid #dce5e9;border-radius:0;padding:12px 4px}
+.sr-history .sr-batch b{text-align:right;font-variant-numeric:tabular-nums;color:#215956}
+.sr-history .sr-batch small{font-size:13px}
+.sr-history .sr-batch:focus-visible,.sr-history .sr-batch:hover{background:#f1f6f7}
+.sr-intake [data-prefs]{justify-self:start;border:0;padding:0 4px}
+@media(min-width:880px) and (min-height:561px){
+ .sr-root .sr-home{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:32px;padding:24px}
+ .sr-intake{position:sticky;top:16px}
+}
+@media(max-width:540px){
+ .sr-root .sr-home,.sr-body>.pf{padding:12px}
+ .sr-home form{padding:12px}
+}
+.pf .pf-head{border-bottom:1px solid #dce5e9;padding-bottom:4px;flex-wrap:nowrap}
+.pf .pf-head button,.pf .pf-main .pf-tools button,.pf .pf-row button,.pf .pf-person button,.pf .pf-main .pf-sheet button,.pf .pf-main [data-pf=discard]{
+ border:0;padding:4px 8px;color:#196560;background:transparent;font-weight:600;min-width:44px}
+.pf .pf-head button:hover,.pf .pf-main button:not(.pf-primary,[aria-pressed=true]):hover{background:#eef5f4}
+.pf .pf-head strong{line-height:1.35}
+.pf .pf-context{font-size:14px;color:#506576}
+.pf .pf-context small{max-width:100%}
+.pf .pf-next,.pf .pf-tools,.pf .pf-confirm{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pf .pf-next:empty,.pf .pf-roster:empty{display:none}
+.pf .pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#f0f6f5;border-radius:12px;text-align:center;padding:12px 0}
+.pf .pf-stats span+span{border-inline-start:1px solid #cfdddc}
+.pf .pf-stats b{display:block;color:#194e4d;font:600 22px/1.25 system-ui;font-variant-numeric:tabular-nums}
+.pf .pf-name{font-weight:600;display:block}
+.pf .pf-name small{font-size:13px;font-weight:400}
+.pf .pf-main .pf-state{color:#266259;font-weight:500}
+.pf .pf-roster .pf-row b{font-variant-numeric:tabular-nums}
+.pf .pf-main .pf-row input{margin:0}
+.pf .pf-main .pf-person select,.pf .pf-main select[data-assign]{grid-column:1/-1;height:44px;padding:4px 28px 4px 8px;text-overflow:ellipsis;overflow:hidden}
+.pf .pf-main .pf-person button{grid-area:1/2;justify-self:end}
+.pf .pf-main .pf-person b{grid-column:1}
+.pf .pf-main .pf-person small{grid-row:auto}
+.pf .pf-main .pf-person [data-thumb]{grid-column:1/-1}
+.pf .pf-main .pf-person{grid-template-columns:minmax(0,1fr) auto;gap:4px}
+.pf .pf-main [data-pf-status] button,.pf [data-pf-status] button{margin-inline-start:4px}
+.pf .pf-main .pf-sheet .pf-actions{margin:4px 0 0}
+.pf .pf-main [data-review-form]>label:not(.pf-point){display:grid;gap:4px;margin-top:12px}
+.pf .pf-main .pf-rubric>*:first-child{margin-top:0}
+@container (min-width:680px){
+ .pf .pf-main .pf-person{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto;gap:8px}
+ .pf .pf-main .pf-person [data-thumb]{grid-area:2/1}
+ .pf .pf-main .pf-person select{grid-area:2/2}
+ .pf .pf-main .pf-person button{grid-area:2/3}
+ .pf .pf-main .pf-person small{grid-area:1/2/2/-1}
+ .pf .pf-main .pf-name{display:flex;gap:8px;align-items:baseline}
+ .pf .pf-main .pf-row label>span{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 16px}
+}
+@container (max-width:420px){
+ .pf .pf-head strong{font-size:16px}
+ .pf .pf-tools{gap:4px}
+ .pf .pf-main .pf-tools button{padding:4px}
+ .pf .pf-context span{flex-basis:100%}
+ .pf .pf-context{gap:0}
+ .pf .pf-main .pf-row{gap:4px}
+ .pf .pf-confirm{gap:4px}
+ .pf .pf-confirm button{width:100%}
+ .pf .pf-main .pf-marks{gap:4px}
+ .pf .pf-main .pf-marks button{padding:4px}
+ .pf .pf-main .pf-point{grid-template-columns:minmax(0,1fr) 68px}
+}

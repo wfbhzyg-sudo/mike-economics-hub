@@ -150,9 +150,10 @@ function readSymbols(data,w,h,corners,batch){
   const bits=sample(data,w,h,corners,W-87);
   const parsed=m?{code:m[1],index:Number(m[2])}:bits&&readPage(bits);
   if(!batch){
-    if(!parsed)return;
-    const tag=decodeAt(data,w,h,corners,W-147);
-    return {state:'inspected',detected:parsed,tag:/^MS1:[0-9a-f]{16}$/.test(tag)?tag.slice(4):null};
+    const value=decodeAt(data,w,h,corners,W-147);
+    const tag=/^MS1:[0-9a-f]{16}$/.test(value)?value.slice(4):null;
+    if(!parsed&&!tag)return;
+    return {state:'inspected',detected:parsed,tag};
   }
   if(parsed&&(parsed.code!==batch.code||!batch.map.pages.some(p=>p.index===parsed.index)))
     return {state:'foreign',corners,detected:parsed};
