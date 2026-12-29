@@ -341,6 +341,13 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,isCurr
 
  function lockConflict(){if(disposed)return;root.querySelectorAll('button,textarea,select,input').forEach(el=>{if(!el.matches('[data-local],[data-cloud],[data-keep-local]'))el.disabled=conflict;});}
  lockConflict();
+ let syncError='';
+ function showSyncError(message){
+   if(disposed)return;
+   const el=$('.ink-error');
+   if(message||el.textContent===syncError)el.textContent=message;
+   syncError=message;
+ }
  function status(s){if(!disposed){$('[data-status]').textContent=s;onStatus?.(s);}}
  // Group rapid pen lifts, but checkpoint on a bounded cadence and before leaving.
  let localTimer,localSince;
@@ -410,15 +417,16 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,isCurr
      try{
        const d=await put('library/notes',payload);
        note.revision=d.note.revision;
+       showSyncError('');
        if(desk)note.deskWriteId=d.note.deskWriteId;
        if(v===version){
          dirty=false;cancelLocal();localStorage.removeItem(key);status('已保存');
        }else if(active!==null)deferLocal();
        else persist();
      }catch(e){
-       if(e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}
-       status('未同步 · 本机草稿已保留');
-       if(!disposed)$('.ink-error').textContent=e.message;
+       if(!disposed&&e.status===409){conflict=true;$('[data-local]').hidden=false;$('.ink-conflict').hidden=false;lockConflict();}
+       status(conflict?'请先选择草稿版本':'未同步 · 本机草稿已保留');
+       showSyncError(e.message);
        throw e;
      }
    });
@@ -889,14 +897,42 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,isCurr
  if($('[data-redo]'))$('[data-redo]').onclick=()=>{settleBeforeAction();if(redo.length){undo.push(note.pages[page]);note.pages[page]=redo.pop();changed();schedule()}};
  $('.ink-note textarea').oninput=e=>{note.text=e.target.value;changed()};
  if(!background){$('[data-prev]').onclick=()=>{settleBeforeAction();page--;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-next]').onclick=()=>{settleBeforeAction();page++;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});schedule()};$('[data-add]').onclick=()=>{settleBeforeAction();if(note.pages.length<8){note.pages.push([]);page=note.pages.length-1;undo=[];redo=[];if(desk)viewport?.scrollTo({top:0,behavior:'instant'});changed();schedule()}};}
- $('[data-local]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(stored()||note)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='手写草稿备份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};$('[data-cloud]').onclick=async()=>{note=(await api('library/notes?'+query)).note;note.annotations||=[];dirty=false;conflict=false;localStorage.removeItem(key);$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');if(desk)onContent?.(content());page=0;undo=[];redo=[];schedule();status('已读取云端')};
- $('[data-keep-local]').onclick=async()=>{try{const local=stored(),cloud=(await api('library/notes?'+query)).note;if(!local)throw Error('没有可恢复的本机草稿');note={...cloud,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText,positionedText:local.positionedText};conflict=false;$('.ink-conflict').hidden=true;lockConflict();$('.ink-note textarea').value=note.text;seedLegacy();if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');page=0;changed();await save();schedule()}catch(e){$('.ink-error').textContent=e.message}};
+ $('[data-local]').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(stored()||note)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='手写草稿备份.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)};
+ async function resolveDraft(keepLocal){
+   const cloudButton=$('[data-cloud]'),localButton=$('[data-keep-local]');
+   if(disposed||!conflict||cloudButton.disabled)return;
+   cloudButton.disabled=localButton.disabled=true;
+   try{
+     const snapshot=localStorage.getItem(key);
+     const cloud=(await api('library/notes?'+query))?.note;
+     if(disposed||!root.isConnected)return;
+     if(!cloud)throw Error('读取云端草稿失败，请重试');
+     if(snapshot!==localStorage.getItem(key))throw Error('本机草稿已变化，请重新核对后再选择');
+     const local=keepLocal&&JSON.parse(snapshot);
+     if(keepLocal&&!local)throw Error('没有可恢复的本机草稿');
+     if(!keepLocal)localStorage.removeItem(key);
+     note=keepLocal?{...cloud,pages:local.pages,text:local.text,annotations:local.annotations,
+       answerText:local.answerText,positionedText:local.positionedText}:cloud;
+     note.annotations||=[];
+     dirty=false;conflict=false;pendingWrite='';cancelLocal();showSyncError('');
+     $('.ink-conflict').hidden=true;lockConflict();
+     $('.ink-note textarea').value=note.text;seedLegacy();
+     if(desk&&note.positionedText)onAnswerText?.(note.answerText||'');
+     page=0;undo=[];redo=[];schedule();
+     if(keepLocal){changed();await save();}
+     else{if(desk)onContent?.(content());status('已读取云端');}
+   }catch(e){showSyncError(e.message);}
+   finally{if(!disposed)cloudButton.disabled=localButton.disabled=false;}
+ }
+ $('[data-cloud]').onclick=()=>resolveDraft(false);
+ $('[data-keep-local]').onclick=()=>resolveDraft(true);
  const exportPdf=inkExporter({
    read:()=>note,save:async()=>{paper?.finish();await save();},
    send:async snapshot=>{
      const start=version;
      const task=post('library/notes/export',{...scope,...snapshot,...(scope.correctionId||scope.mockCorrection?{reuseCorrectionPdf:true}:{})}).then(d=>{
        note.revision=d.note.revision;
+       showSyncError('');
        if(version!==start){persist();throw Error('笔迹有更新，请重新提交');}
        return {file:d.file,exported:d.exported};
      });
@@ -930,7 +966,7 @@ export async function mountInk(root,{api,put,post,userId,scope,desk=false,isCurr
  window.addEventListener('pagehide',checkpointLocal);
  window.addEventListener('online',online);
  window.addEventListener('beforeunload',unload);
- schedule();status(dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
+ schedule();status(conflict?'请先选择草稿版本':dirty?'恢复了本机草稿':'已保存');if(dirty&&!conflict)void save().catch(()=>{});
  if(desk)onContent?.(content());
  function clearDraft(){
    settleBeforeAction();

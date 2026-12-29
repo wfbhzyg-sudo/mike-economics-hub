@@ -25,7 +25,7 @@ async function check(page,width){
   const records=new Map(),errors=[],requests=[];
   const db={get:async id=>records.get(id),put:async(kind,d)=>records.set(d.id,d),tx:async fn=>fn({}),audit:async()=>{}};
   const library=createLibrary({db,files:{},requireAssignment:async()=>assignment});
-  let fail=true,delay=false,delayed,release;
+  let outage=true,fail=true,delay=false,delayed,release;
   const held=new Promise(resolve=>{delayed=resolve});
   const gate=new Promise(resolve=>{release=resolve});
   page.setDefaultTimeout(9000);
@@ -51,6 +51,7 @@ async function check(page,width){
     const scope=method==='GET'?Object.fromEntries(url.searchParams):request.postDataJSON();
     requests.push([method,scope.questionId,scope.deskRun]);
     const req=Object.assign(Readable.from(method==='GET'?[]:[request.postDataBuffer()]),{url:url.pathname+url.search});
+    if(method==='PUT'&&outage)return r.fulfill({status:503,json:{error:'暂时断线'}});
     let json;
     try{
       await library.handle({req,res:{},user,route:['library','notes'],method,json:(_,out)=>{json=out}});
@@ -108,6 +109,15 @@ async function check(page,width){
   await el('#mcq-palette').click();
   await page.waitForFunction(()=>document.querySelector('.mcq-palette-dialog [data-done]')?.textContent==='1');
   await el('.mcq-palette-dialog [data-close]').click();
+  // The first save fails. Acknowledgement after reconnect must remove the stale error.
+  const key='mike-ink:'+user.id+':'+JSON.stringify({assignmentId:assignment.id,questionId:'q1',deskRun:run,paperVersion:1});
+  await page.waitForFunction(()=>document.querySelector('[data-ink] .ink-error')?.textContent.includes('暂时断线'));
+  const backup=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  assert(backup.dirty && backup.pages[0].length===1);
+  outage=false;
+  await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(k=>!localStorage.getItem(k),key);
+  assert.equal(await el('[data-ink] .ink-error').textContent(),'');
   delay=true;
   await el('#mcq-next').click();
   await Promise.race([held,page.waitForTimeout(5000).then(()=>{throw Error('No second sheet request')})]);
@@ -140,13 +150,43 @@ async function check(page,width){
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
   assert.deepEqual(errors,[]);
   if(process.env.CAPTURE_DIR)await page.screenshot({path:process.env.CAPTURE_DIR+'/sheet-'+width+'.png'});
+  // Another device changed this sheet. A failed fetch or a late choice cannot discard our copy.
+  backup.pages[0].push(backup.pages[0][0]);
+  await page.evaluate(([k,value])=>localStorage.setItem(k,JSON.stringify(value)),[key,backup]);
+  await page.reload();
+  await el('.uw-frq-desk').waitFor({state:'attached'});
+  await ready();
+  const cloud=el('[data-ink] [data-cloud]'),local=el('[data-ink] [data-keep-local]');
+  await cloud.waitFor();
+  fail=true;
+  await cloud.click();
+  await page.waitForFunction(()=>document.querySelector('[data-ink] .ink-error')?.textContent.includes('暂不可用'));
+  assert(await cloud.isEnabled()&&await local.isEnabled());
+  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).pages[0].length,key),2);
+  const choosing=page.waitForRequest(r=>r.method()==='GET'&&r.url().includes('/library/notes?'));
+  let finish;
+  const waitForSwitch=new Promise(resolve=>{finish=resolve});
+  await page.route('**/api/homework/library/notes?**',async r=>{await waitForSwitch;await r.fallback()},{times:1});
+  await cloud.click();await choosing;
+  assert(await cloud.isDisabled()&&await local.isDisabled());
+  await el('#mcq-next').click();await ready();
+  finish();
+  await el('#mcq-prev').click();await ready();
+  await local.waitFor();
+  const keep=width<1000;
+  await (keep?local:cloud).click();
+  await page.waitForFunction(k=>!localStorage.getItem(k),key);
+  assert.equal(await el('[data-ink] .ink-error').textContent(),'');
+  assert.equal(await el('[data-ink] .ink-conflict').isVisible(),false);
+  assert.equal([...records.values()].find(n=>n.id===saved[0].id).pages[0].length,keep?2:1);
+  assert.deepEqual(errors,[]);
 }
 for(const engine of ['chromium',...(process.env.WEBKIT_EXECUTABLE_PATH?['webkit']:[])]){
   const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
   try{
     for(const [width,height] of [[1918,964],[1280,720],[1194,834],[834,1194],[390,844],[360,740]]){
       const page=await browser.newPage({viewport:{width,height},hasTouch:width<1200,isMobile:width<1024,reducedMotion:'reduce'});
-      try{await check(page,width);console.log('PASS',engine,width,height,'PDF, retry, late response, switch and draft')}
+      try{await check(page,width);console.log('PASS',engine,width,height,'PDF, retry, late response, switch, offline and draft conflict')}
       finally{await page.close()}
     }
   }finally{await browser.close()}
