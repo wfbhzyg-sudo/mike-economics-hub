@@ -3223,3 +3223,27 @@ body #app{height:auto; min-height:100%; padding-bottom:28px}
   .account-menu #choices { padding: 8px; }
   .account-menu .row { padding: 8px; min-height: 44px; font-size: 15px; }
 }
+
+/* Keep the student actions on one line even with a long account name. */
+#tools .court {
+  color: #81252b;
+  border-color: #d4b787;
+  background: #fffaea;
+  white-space: nowrap;
+  flex: none;
+}
+@media (max-width: 940px) {
+  #tools .court-name {display: none}
+  header:has(.court) .account span {max-width: 5em}
+}
+@media (max-width: 780px) {
+  header:has(.court) .buddy span {display: none}
+}
+@media (max-width: 480px) {
+  header:has(.court) .brand {width: clamp(85px, 29vw, 121px)}
+  #tools .court {gap: 4px; padding-inline: 9px}
+}
+@media (max-width: 359px) {
+  #tools .court {padding-inline: 7px}
+  #tools .court svg {display: none}
+}
