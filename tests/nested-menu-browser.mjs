@@ -139,7 +139,14 @@ async function check(browser, width, height, touch) {
     await press('.ui-decision [value=cancel]');await focused(wideClass?rename:settings);
     await press('[data-manage]');await panel('#account-drawer[open]','account');
     assert.ok(await first('#account-detach').isVisible());
+    const edited='测试姓名 · 未保存';
+    await first('#account-form [name=name]').fill(edited);
     await press('#account-detach');await panel('.ui-decision[open]','detach');
+    assert.equal(await page.locator('dialog:modal').count(),1);
+    assert.equal(await first('#account-form').isVisible(),false);
+    await escape();await focused('#account-detach');
+    assert.equal(await first('#account-form [name=name]').inputValue(),edited);
+    await press('#account-detach');
     await press('.ui-decision [value=cancel]');await focused('#account-detach');
     await press('.tw-drawer-head [data-close-account]');await focused('[data-manage]');
 
@@ -207,6 +214,10 @@ async function check(browser, width, height, touch) {
     const title='.lo-work-title-trigger:visible';
     if(await first(title).isVisible()){
       await press(title);await panel('.lo-work-title[open]','title');
+      // Keep the 34px desktop command baseline and the 44px touch target.
+      const closeBox=await first('.lo-work-title button').boundingBox();
+      assert(closeBox.height>=(touch?44:34) && closeBox.width>=44);
+      assert(await first('.lo-work-title').evaluate(d=>d.offsetHeight<innerHeight*.65 && d.scrollWidth<=d.clientWidth+1));
       await escape();await focused(title);
     }
     assert.deepEqual(errors,[]);

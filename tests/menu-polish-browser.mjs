@@ -30,7 +30,9 @@ for(const engine of ['chromium','webkit']){
       const rows=await page.locator('.assignment-mode').evaluateAll(nodes=>nodes.map(n=>n.offsetTop));
       assert.equal(rows.length,5);
       assert.equal(rows[0],rows[1]);
-      assert.equal(new Set(rows).size,mode==='tablet'?3:2);
+      // Both wide layouts use two large entries above three compact ones.
+      assert.equal(new Set(rows).size,2);
+      assert(rows[2]>rows[1] && rows[2]===rows[3] && rows[3]===rows[4]);
       await page.locator('.assignment-mode').last().click({trial:true});
     }
   }

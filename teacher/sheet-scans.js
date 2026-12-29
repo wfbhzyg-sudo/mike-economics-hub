@@ -452,14 +452,14 @@ export function openScans(trigger,csrf,onPublished,initialKey,first,{manualPage,
         download(blob,'名单答题纸-'+batch.code+'.pdf');tell('已生成 '+ids.length+' 份，请双面长边打印');return;
       }
       if('removeBatch'in a){
-        if(await confirmAction('删除本批次的全部扫描件、核对与批阅记录？此操作无法撤销。',{confirmLabel:'删除批次'})){
+        if(await confirmAction('删除本批次的全部扫描件、核对与批阅记录？此操作无法撤销。',{title:'删除批次',confirmLabel:'确认删除',destructive:true})){
           await request(url(),'DELETE',{version:batch.version});dirty=false;await home();
         }
         return;
       }
       if('prev'in a||'next'in a)return select(batch.pages[batch.pages.indexOf(current)+('prev'in a?-1:1)].id);
       if('delete'in a){
-        if(await confirmAction('移除本张扫描件、核对记录及关联的批阅草稿？',{confirmLabel:'移除本页'}))return update('DELETE',{});
+        if(await confirmAction('移除本张扫描件、核对记录及关联的批阅草稿？',{title:'移除本页',confirmLabel:'确认移除',destructive:true}))return update('DELETE',{});
         return;
       }
       if('original'in a||'align'in a)return original('align'in a);

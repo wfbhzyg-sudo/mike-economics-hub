@@ -23,7 +23,7 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
  const $=s=>dialog.querySelector(s);
  const fresh=()=>dialog.isConnected&&(inline||dialog.open);
  let scan;
- const mayDiscard=()=>!quickUpload||!parts.length||confirmAction('离开后需要重新上传并核对未交回的切片。',{confirmLabel:'放弃未交回的切片'});
+ const mayDiscard=()=>!quickUpload||!parts.length||confirmAction('离开后需要重新上传并核对未交回的切片。',{title:'离开核对',confirmLabel:'放弃未交回的切片',destructive:true});
  async function close(){
    if(scan){scan.abort();return;}
    if(working||!(await mayDiscard()))return;
@@ -180,12 +180,18 @@ export function openBooks({ctx,selection,assignments,assignmentId,onRefresh,trig
    section.innerHTML='<summary>管理错题册</summary><label>册名<input maxlength="60" data-name value="'+h(book.title||book.code)+'"></label><button data-rename>保存册名</button>';
    const personal=!book.assignmentId;
    if(personal)section.insertAdjacentHTML('beforeend','<ol>'+book.items.map((i,n)=>'<li><span>'+h(title(i))+'</span><button data-up="'+n+'" aria-label="上移 '+h(i.tag)+'" '+(!n?'disabled':'')+'>↑</button><button data-down="'+n+'" aria-label="下移 '+h(i.tag)+'" '+(n===book.items.length-1?'disabled':'')+'>↓</button><button data-remove="'+h(i.tag)+'">移出</button></li>').join('')+'</ol><a href="#mistakes">从错题本加题</a> <button data-delete>删除或归档此册</button>');
-   section.onclick=e=>{
+   section.onclick=async e=>{
      const b=e.target.closest('button');if(!b)return;
      if(b.hasAttribute('data-rename'))return act(()=>editBook({title:section.querySelector('input').value}));
      if(b.dataset.remove)return act(()=>editBook({removeTags:[b.dataset.remove]}));
      if(b.hasAttribute('data-delete')){
-       if(confirm('移除此错题册？已交回的订正将归档保留。'))act(async()=>{await api('correction-books/'+book.id,{method:'DELETE',body:{revision:book.revision}});await shelf();});
+       const {id,revision}=book;
+       const ok=await confirmAction('移除《'+(book.title||book.code)+'》？已交回的订正将归档保留。',{
+         title:'移除错题册',confirmLabel:'确认移除',destructive:true,trigger:b
+       });
+       if(ok && fresh() && b.isConnected && id===book?.id && revision===book.revision){
+         act(async()=>{await api('correction-books/'+id,{method:'DELETE',body:{revision}});await shelf();});
+       }
        return;
      }
      const tags=book.items.map(i=>i.tag),up=b.hasAttribute('data-up'),n=Number(up?b.dataset.up:b.dataset.down),j=n+(up?-1:1);

@@ -206,7 +206,10 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
     for(let n=0;n<30&&!await recorded();n++)await p.waitForTimeout(50);
     assert.ok(await recorded(),'No pen stroke was recorded');
     await click('[data-ink-host] [data-add]');await shot('page2');
-    await click('.v3-summary');await click('.v3-check button:has-text("清空")');
+    await click('.v3-summary');
+    await l('.v3-check[open]').waitFor();
+    assert(await l('.v3-check').evaluate(d=>d.offsetHeight<innerHeight*.75 && d.scrollWidth<=d.clientWidth+1));
+    await click('.v3-check button:has-text("清空")');
     await click('.v3-check button:has-text("撤销")');await click('.v3-check [data-close]');
     if(await l('#v3-extra:popover-open').isVisible())await p.keyboard.press('Escape');
     await click('[data-correction-save=next]');
@@ -265,7 +268,14 @@ for(const engine of (process.env.ENGINES||'chromium webkit').split(' ')){
       return r.fulfill({json:{note,verification}});
     });
     await p.evaluate(()=>window.dispatchEvent(new Event('student:correction')));
-    await click('.v2-context a');await l('[data-focus-copy]:has-text("2 题待订正")').waitFor();
+    await click('.v2-context a');
+    const focusCount=l('[data-focus-copy]:has-text("2 题待订正")');
+    await focusCount.waitFor({state:'attached'});
+    if (width<768 && await focusCount.getAttribute('data-repeat-count')!==null) {
+      // On phones the active bucket carries the count exactly once.
+      await l('[data-bucket=todo]:has-text("待订正 2")').waitFor();
+      assert.equal(await focusCount.isVisible(),false);
+    } else await focusCount.waitFor();
     await click('#topic-start');
     await l('.correction-question-nav[data-position="1 / 2"]').waitFor({state:'attached'});
     if(width<768)await click('[data-pane=edit]');

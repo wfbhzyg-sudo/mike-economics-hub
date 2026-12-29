@@ -31,7 +31,7 @@ export function createScoreEditors({state, classes, filter, getData, h, fill, re
     const cls = form.elements.classId, work = form.elements.work;
     let cells = [], busy = false, currentClass = '', currentWork = '';
     const dirty = () => [...roster.querySelectorAll('input')].some(i => i.value !== i.defaultValue || i.validity.badInput);
-    const canLeave = async () => !busy && (!dirty() || confirmAction('放弃这次尚未保存的成绩？',{confirmLabel:'放弃修改'}));
+    const canLeave = async () => !busy && (!dirty() || confirmAction('放弃这次尚未保存的成绩？',{title:'成绩尚未保存',confirmLabel:'放弃修改',cancelLabel:'继续填写',destructive:true}));
     const close = async () => { if (await canLeave() && dialog.open) dialog.close(); };
     form.querySelector('[data-close]').onclick = close;
     dialog.oncancel = e => {e.preventDefault(); void close();};

@@ -61,6 +61,13 @@ async function check(browser,width,height,touch){
    await at('[data-map]').selectOption('Q02');await press('[data-crop]');
    await press('[data-save]');await press('[data-split]');
    assert.equal(await p.locator('[data-map]').count(),2);
+   await press('.cb-dialog [data-close]');
+   await at('.ui-decision [value=cancel]').waitFor();
+   assert.equal(await p.locator('dialog:modal').count(),1);
+   assert.equal(await at('.cb-dialog .cb-body').isVisible(),false);
+   await press('.ui-decision [value=cancel]');
+   assert.equal(await p.locator('[data-map]:visible').count(),2);
+   assert.equal(await at('[data-map]').inputValue(),'Q02');
    assert.equal(returns.length,2);
    assert.deepEqual(errors,[]);
    console.log('PASS',width);

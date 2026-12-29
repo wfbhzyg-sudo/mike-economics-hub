@@ -91,7 +91,9 @@ async function check(browser,width,height,touch){
     await capture('drawer');
     assert(await first('#account-detach').isVisible());
     await click('#account-detach');
-    assert.equal(await first('.ui-decision [value=accept]').innerText(),'移出本班');
+    assert.equal(await p.locator('dialog:modal').count(),1);
+    assert.equal(await first('#account-drawer .ui-decision h2').innerText(),'移出本班');
+    assert.equal(await first('.ui-decision [data-destructive][value=accept]').innerText(),'确认移出');
     await click('.ui-decision [value=cancel]');await wait(250);
     await click('.tw-drawer-head [data-close-account]');
     await p.goto(origin+'/teacher/#work/assignments');
