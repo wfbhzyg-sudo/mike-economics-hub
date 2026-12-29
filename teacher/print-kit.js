@@ -1,3 +1,4 @@
+import {showPaperStep} from '../homework/workspace-dialogs.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {automaticGradeReady,readGradingPoints} from '../homework/library-grading.js';
 
@@ -263,12 +264,9 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
   $('[data-zip]').onclick=()=>run('zip');
   const close=()=>d.close();
   $('[data-close]').onclick=close;
-  d.onclose=()=>{
-    reset();cache.clear();narrow.removeEventListener('change',resize);
-    window.removeEventListener('hashchange',close);d.remove();
-    if(trigger?.isConnected)trigger.focus({preventScroll:true});
-  };
   narrow.addEventListener('change',resize);
-  window.addEventListener('hashchange',close);
-  reset();document.body.append(d);d.showModal();
+  reset();document.body.append(d);
+  showPaperStep(d,trigger,()=>{
+    reset();cache.clear();narrow.removeEventListener('change',resize);d.remove();
+  });
 }

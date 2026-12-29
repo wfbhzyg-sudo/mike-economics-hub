@@ -75,7 +75,26 @@ export async function queueFlow({db,work,students,m,b,t,act,check}){
  assert.equal(doc.lists[1].cursor,manual(3).key);
  assert.equal(doc.lists.find(l=>l.id==='student-requests').cursor,manual(1).key);
  await ask(3,2);
- await act(m,'queueRefresh');await act(m,'queueTab:student');
+ // Switching lists is local. Hold back the response so the test also covers
+ // a fast tap on a slow connection, without projecting a stale row.
+ const pending=Promise.withResolvers();
+ const started=m.waitForRequest('**/live/catalog?**queues=1*');
+ await m.route('**/live/catalog?**queues=1*',async route=>{
+   await pending.promise;await route.continue();
+ },{times:1});
+ await act(m,'queueRefresh');
+ await started;
+ try{
+   await act(m,'queueTab:student');
+   assert.equal(await m.locator('[data-act="queueTab:student"]').getAttribute('aria-pressed'),'true');
+   assert(await rows.first().isDisabled());
+   await act(m,'queueSort:recent');
+   await act(m,'queueSort:popular');
+   assert.equal((await desk()).lists[1].cursor,manual(3).key);
+ }finally{pending.resolve()}
+ await m.locator('.queue-item:enabled').first().waitFor();
+ await board(3);
+ assert.equal(await m.locator('[data-act="queueTab:student"]').getAttribute('aria-pressed'),'true');
  assert.match(await rows.first().innerText(),/第 2 题.*2 人点题/s);
  await act(m,'dismiss');
  await act(t,'takeover');await t.waitForSelector('[data-act="jump"]');

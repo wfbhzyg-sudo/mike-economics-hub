@@ -1,4 +1,4 @@
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {removeClosedDialog,showPaperStep} from './workspace-dialogs.js';
 import {audienceClasses} from './assignment-audience.js';
 import {classKey} from './course-scope.js';
 
@@ -28,8 +28,13 @@ export function paperCheckButton(before,read){
     button.disabled=true;
     const dlg=node('dialog');dlg.className='paper-check-dialog';dlg.setAttribute('aria-label','学生视角验卷');
     dlg.innerHTML='<header><div><h2>学生视角验卷</h2><p data-work-title></p></div><button type="button" data-close>关闭</button></header><section data-controls></section><p role="status">正在读取接收范围…</p><section data-question></section>';
-    document.body.append(dlg);dlg.showModal();const at=s=>dlg.querySelector(s);let reader,epoch=0;
-    const abort=new AbortController();const leave=()=>dlg.close();window.addEventListener('hashchange',leave,{once:true});dlg.onclose=()=>{window.removeEventListener('hashchange',leave);epoch++;abort.abort();reader?.destroy();removeClosedDialog(dlg);if(button.isConnected){button.disabled=false;button.focus({preventScroll:true});}};at('[data-close]').onclick=()=>dlg.close();
+    document.body.append(dlg);const at=s=>dlg.querySelector(s);let reader,epoch=0;
+    const abort=new AbortController();
+    showPaperStep(dlg,button,()=>{
+      epoch++;abort.abort();reader?.destroy();removeClosedDialog(dlg);
+      if(button.isConnected)button.disabled=false;
+    });
+    at('[data-close]').onclick=()=>dlg.close();
     try{
       const {questions=[],audience,classes=[],students=[],files=[],source,meta,title=''}=await read();
       if(!dlg.open)return;const status=at('[role=status]'),bar=at('[data-controls]'),paper=at('[data-question]');

@@ -743,6 +743,19 @@ html[data-ui-mode] body[data-section="bank"] #workspace #bank-cart-dialog[open] 
 #bank-cart-dialog [data-bank-cart-body] {display:flex;flex-direction:column;min-height:0}
 #bank-cart-dialog .bank-cart-list {min-height:0;flex:auto}
 .bank-cart-pages {flex:none}
+#bank-cart-dialog .bank-cart-pages {
+  border-top:1px solid var(--tw-line); padding-top:8px; margin-top:0;
+}
+#bank-cart-dialog .bank-cart-list {scroll-padding-block:8px}
+@media (pointer:coarse) {
+  body #workspace #bank-cart-dialog :is(header,.bank-cart-head,.bank-cart-pages) button {
+    min-height:44px; min-width:44px;
+  }
+  #bank-cart-dialog .bank-cart-move {gap:4px}
+  #bank-cart-dialog .bank-cart-move button, #bank-cart-dialog .bank-grip {
+    min-width:44px; min-height:44px;
+  }
+}
 
 .tw-brand > .phone-scans { display:none; }
 html[data-ui-mode="phone"] body[data-phone-shell=teacher] > .tw-brand > .phone-scans:not([hidden]) {
@@ -1136,4 +1149,34 @@ html[data-ui-mode=tablet][data-mike-floating] .tw-shell>.tw-sidebar[data-mike-ra
     html[data-ui-mode=desktop] #workspace .guide-tile :is(nav,h2) a {min-height:30px!important}
     html[data-ui-mode=desktop] #workspace .guide-tile h2 {margin:0 0 4px!important}
   }
+}
+
+/* Account identity, credentials and class membership are independent groups. */
+#account-form { gap:16px; padding-inline:20px; }
+#account-form .tw-drawer-head { gap:12px; }
+#account-form .tw-drawer-head h2 { font-size:18px; }
+#account-form .tw-drawer-head p { margin:4px 0 0; line-height:1.5; }
+#account-form .tw-account-fields { gap:12px; min-width:0; }
+#account-form .tw-field { min-width:0; gap:8px; }
+#account-form .tw-check { align-items:flex-start; gap:8px; line-height:1.5; }
+#account-form .tw-check input { flex:none; margin:2px 0 0; }
+#account-form :is(.tw-drawer-actions,.tw-actions) { gap:8px; }
+#account-form .tw-form-error:empty { display:none; }
+#account-form hr { margin:0; }
+#account-form h3 { font-size:16px; margin:0; }
+#account-form h3 + .tw-note { margin:-8px 0 0; line-height:1.5; }
+:is(#account-form,#create-student) .tw-class-choices { min-width:0; }
+:is(#account-form,#create-student) .tw-class-choices .tw-check {
+  align-items:center; min-height:44px; padding:8px 12px; min-width:0;
+}
+:is(#account-form,#create-student) .tw-class-choices .tw-check > span {
+  flex:1; display:flex; min-width:0; gap:8px; align-items:baseline;
+  justify-content:space-between; overflow-wrap:anywhere;
+}
+:is(#account-form,#create-student) .tw-class-choices small {
+  flex:none; white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+@media (max-width:600px) {
+  #account-form {padding-inline:16px;}
+  :is(#account-form,#create-student) .tw-class-choices .tw-check {flex-basis:100%;}
 }

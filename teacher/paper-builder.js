@@ -1,4 +1,4 @@
-import {removeClosedDialog} from '../homework/workspace-dialogs.js';
+import {removeClosedDialog,showPaperStep} from '../homework/workspace-dialogs.js';
 import {subjectInfo,unitCourse} from '../homework/subject-catalog.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {automaticGradeReady} from '../homework/library-grading.js';
@@ -149,12 +149,10 @@ export function openPaperBuilder({catalog,hw,owner,questions,loadPool,loadQuesti
     const {showPrintKit}=await import('./print-kit.js');
     if(dlg.open)showPrintKit({items:paper.map(r=>r.q),title:labels.get(f.course.value)+' · '+spec.count+' 题练习',csrf,trigger:$('[data-print]')});
   });
-  $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),labels.get(f.course.value)+' · '+spec.count+' 题练习');
+  $('[data-use]').onclick=()=>arrange(paper.map(r=>r.q),labels.get(f.course.value)+' · '+spec.count+' 题练习',$('[data-use]'));
   $('[data-close]').onclick=()=>dlg.close();
-  const leave=()=>dlg.close();
-  window.addEventListener('hashchange',leave,{once:true});
-  dlg.onclose=()=>{window.removeEventListener('hashchange',leave);removeClosedDialog(dlg);if(trigger.isConnected)trigger.focus({preventScroll:true});};
-  document.body.append(dlg);dlg.showModal();
+  document.body.append(dlg);
+  showPaperStep(dlg,trigger,()=>removeClosedDialog(dlg));
   const toggle=$('[data-advisor]');
   if(hw&&owner){
     toggle.hidden=false;

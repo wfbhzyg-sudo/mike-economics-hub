@@ -1,3 +1,4 @@
+import {showPaperStep} from '../homework/workspace-dialogs.js';
 import {escapeHTML as h} from '../homework/search-text.js';
 import {undoToast} from '../homework/workspace-undo.js';
 
@@ -13,13 +14,7 @@ function dialog(trigger,title,body){
  const close=()=>d.close();
  d.querySelector('[data-close]').onclick=close;
  d.addEventListener('click',e=>{if(e.target===d)close();});
- window.addEventListener('hashchange',close,{once:true});
- d.onclose=()=>{
-   window.removeEventListener('hashchange',close);
-   d.remove();
-   if(trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true});
- };
- document.body.append(d);d.showModal();return d;
+ document.body.append(d);showPaperStep(d,trigger,()=>d.remove());return d;
 }
 export function confirmPaper(trigger,title,action){
  return new Promise(resolve=>{

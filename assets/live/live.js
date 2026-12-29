@@ -703,6 +703,13 @@ function queueTime(at){
  const d=new Date(at),pad=n=>String(n).padStart(2,'0');
  return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes());
 }
+// Switching lists or sorting only changes the private remote view. A pending
+// catalog read must not drop those taps or project by an obsolete row index.
+function queuePending(pending){
+ picker.pending=pending;
+ panel.querySelector('.queue-rows').setAttribute('aria-busy',String(pending));
+ for(const el of panel.querySelectorAll('.queue-item,[data-act="queueRefresh"],select[name=manual]'))el.disabled=pending;
+}
 function paintPicker(focus){
  const {manual,requests,lists,student}=picker;
  const data=student?requests:manual,ref=currentRef();
@@ -724,6 +731,7 @@ function paintPicker(focus){
  }).join('');
  dialog('讲评题单',tabs+div('queue-filter',filter+btn('queueRefresh','','RefreshCw','',false,'刷新题单'))+
    div('queue-rows',rows||'<p>'+(student?'本班还没有学生点题':'这份题单暂无可讲评的题目')+'</p>'),'queue-picker');
+ if(picker.pending)queuePending(true);
  if(focus)panel.querySelector('[data-act="'+focus+'"]')?.focus({preventScroll:true});
  if(!focus?.startsWith('queueSort:'))panel.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
 }
@@ -734,7 +742,8 @@ async function openQueues(manual,student=info.listId===requestsId){
    dialog('讲评题单','<p role="status">正在读取本班题单…</p>','queue-picker');
  }
  if(manual===requestsId)manual=storage.get(queuePref('manual'));
- const previousAsset=room.last?.asset;
+ const previousAsset=room.last?.asset,previous=picker;
+ if(previous)queuePending(true);
  let data;
  try{data=await call('catalog'+prefix()+'&queues=1'+(manual?'&manual='+encodeURIComponent(manual):''))}
  catch(e){
@@ -742,16 +751,19 @@ async function openQueues(manual,student=info.listId===requestsId){
      dialog('讲评题单',btn('review','重新读取','RefreshCw'),'queue-picker');
    }
    throw e;
+ }finally{
+   if(previous&&picker===previous&&panel.open&&panel.classList.contains('queue-picker'))queuePending(false);
  }
- if(g!==generation||room?.sid!==sid||room.version!==version||!room.control||!panel.open)return;
+ if(g!==generation||room?.sid!==sid||room.version!==version||!room.control||!panel.open||picker!==previous||!panel.classList.contains('queue-picker'))return;
  // A board receipt can arrive between the server read and opening the picker.
  if(room.last?.asset!==previousAsset&&room.last?.asset===room.content?.id&&currentRef()?.kind==='queue'){
    for(const row of [...data.requests.queue,...data.manual.queue])if(row.key===currentRef().key)row.explained=true;
  }
  orderQueue(data.requests);
  if(data.manual.listId)storage.set(queuePref('manual'),data.manual.listId);
- picker={...data,student};
- paintPicker();
+ const focus=panel.contains(document.activeElement)?document.activeElement.dataset.act:null;
+ picker={...data,student:previous?.student??student};
+ paintPicker(focus);
 }
 async function projectRow(i){
  const target=picker.student?picker.requests:picker.manual;
@@ -1024,10 +1036,6 @@ async function action(a){
  if(name==='include'&&candidate?.i===i&&panel.open)return command('prepare',{ref:candidate.ref});
  if(name==='review')return openQueues(info.listId);
  if(name==='resumeQueue')return show(queueRef(info.cursor));
- if(name==='queueTab'){picker.student=id==='student';return paintPicker(a)}
- if(name==='queueSort'){
-   storage.set(queuePref('sort'),id);orderQueue(picker.requests,id);return paintPicker(a)
- }
  if(name==='queueRefresh')return openQueues(picker.manual.listId,picker.student);
  if(name==='projectRow')return projectRow(i);
  if(name==='jump'){
@@ -1084,6 +1092,13 @@ document.addEventListener('click',e=>{
  if(e.target.closest('.peek'))return;
  const b=e.target.closest('[data-act]');
  if(b?.dataset.act==='dismiss'){panel.close();return}
+ if(b&&picker&&panel.contains(b)&&(!active||picker.pending)){
+   const [name,id]=b.dataset.act.split(':');
+   if(name==='queueTab'){picker.student=id==='student';return paintPicker(b.dataset.act)}
+   if(name==='queueSort'){
+     storage.set(queuePref('sort'),id);orderQueue(picker.requests,id);return paintPicker(b.dataset.act)
+   }
+ }
  if(b&&!b.disabled&&!b.closest('dialog.image .media'))execute(()=>action(b.dataset.act))
 });
 document.addEventListener('keydown',e=>{

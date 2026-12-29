@@ -1,7 +1,7 @@
 import {localDateTime} from './ui-labels.js';
 import {bindWeekly,weeklyEnabled} from './weekly-schedule.js';
 import {guardLesson,examFocusMessage,lessonLocked} from './closed-book.js';
-import {removeClosedDialog} from './workspace-dialogs.js';
+import {removeClosedDialog,showPaperStep} from './workspace-dialogs.js';
 import {handdrawnIcon} from './handdrawn-icons.js';
 import {calculatorPolicyField,categoryField} from './assessment-category.js';
 import {paperCheckButton} from './paper-check.js';
@@ -518,13 +518,17 @@ export async function showLibrary({main,state,api,post,put,go,toast,picking=fals
     const r=sheet.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();
   });
-  sheet.addEventListener('close',()=>{
+  const restoreFocus=()=>{
     if(disposed||dialog?.open)return;
     const back=source&&!trigger?.getClientRects().length?
       [...main.querySelectorAll('[data-release]')].find(el=>el.getClientRects().length):trigger;
     if(back?.isConnected)back.focus({preventScroll:true});
-  },{once:true});
-  sheet.showModal();
+  };
+  if(sheet.querySelector('.lib-publish:not(.access-form)'))showPaperStep(sheet,null,restoreFocus);
+  else {
+    sheet.addEventListener('close',restoreFocus,{once:true});
+    sheet.showModal();
+  }
   bind?.(sheet);
  }
   async function release(trigger){try{

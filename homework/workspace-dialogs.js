@@ -37,11 +37,100 @@ export function openWorkspaceDialog(dialog, trigger = document.activeElement) {
   dialog.addEventListener('close', restore);
 }
 
+// A paper can have several steps (build, configure, print). Keep each form
+// mounted, but give only the current step a place in the browser's top layer.
+const paperSteps = new WeakMap();
+export function showPaperStep(dialog, trigger, dispose) {
+  const parent = trigger?.closest('dialog:modal');
+  const previous = paperSteps.get(parent);
+  const url = location.href;
+  const step = {child:null};
+  paperSteps.set(dialog, step);
+  const scroll = [];
+  if (previous) {
+    for (const el of [parent, ...parent.querySelectorAll('form,.pb-scroll,[data-papers],.lib-publish')]) {
+      if (el.scrollTop || el.scrollLeft) scroll.push([el, el.scrollLeft, el.scrollTop]);
+    }
+    previous.child = dialog;
+    parent.close();
+  }
+  function leave() {
+    if (dialog.open) dialog.close();
+    else finish();
+  }
+  function finish() {
+    if (!paperSteps.delete(dialog)) return;
+    window.removeEventListener('hashchange', leave);
+    if (previous?.child === dialog) {
+      previous.child = null;
+      if (location.href === url && parent.isConnected && paperSteps.has(parent)) {
+        parent.showModal();
+        for (const [el,x,y] of scroll) el.scrollTo({left:x,top:y,behavior:'instant'});
+      }
+    }
+    dispose();
+    if (location.href === url && trigger?.isConnected && !trigger.disabled) trigger.focus({preventScroll:true});
+  }
+  dialog.addEventListener('close', () => {
+    if (!step.child && !dialog.open) finish();
+  });
+  dialog.showModal();
+  window.addEventListener('hashchange', leave);
+}
+
+// Keep one native modal, including its draft, focus trap and close handler.
+// A child step is an ordinary section. Escape only backs out of this step.
+export function enterDialogView(host, view, {trigger, onExit, canCancel} = {}) {
+  const back = trigger || document.activeElement;
+  const label = host.getAttribute('aria-label');
+  const labelledBy = host.getAttribute('aria-labelledby');
+  host.removeAttribute('aria-labelledby');
+  const scrolled = [host, ...host.querySelectorAll('form,.study-feed,.sr-body,.cb-body,.lo-entry-table')]
+    .filter(el => el.scrollTop || el.scrollLeft).map(el => [el, el.scrollLeft, el.scrollTop]);
+  const listeners = new AbortController();
+  function finish(accepted = false) {
+    if (listeners.signal.aborted) return;
+    listeners.abort();
+    view.remove();
+    host.removeAttribute('data-dialog-view');
+    if (label == null) host.removeAttribute('aria-label');
+    else host.setAttribute('aria-label', label);
+    if (labelledBy) host.setAttribute('aria-labelledby', labelledBy);
+    if (host.open) {
+      for (const [el,x,y] of scrolled) el.scrollTo({left:x,top:y,behavior:'instant'});
+      if (back?.isConnected) {
+        back.focus({preventScroll:true});
+        // An async action can keep its own button disabled until the next microtask.
+        if (back.disabled) requestAnimationFrame(() => {
+          if (host.open && !host.dataset.dialogView && back.isConnected &&
+             (document.activeElement === document.body || document.activeElement === host)) back.focus({preventScroll:true});
+        });
+      }
+    }
+    onExit?.(accepted);
+  }
+  host.setAttribute('aria-label', view.getAttribute('aria-label'));
+  host.dataset.dialogView = view.classList.contains('ui-decision') ? 'decision' : 'list';
+  view.setAttribute('open', '');
+  view.setAttribute('data-current-view', '');
+  host.append(view);
+  const options = {capture:true, signal:listeners.signal};
+  host.addEventListener('cancel', e => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!canCancel || canCancel()) finish();
+  }, options);
+  host.addEventListener('close', () => finish(), options);
+  (view.querySelector('[autofocus]') || view.querySelector('button'))?.focus({preventScroll:true});
+  return finish;
+}
+
 let activeDecision;
-function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消', trigger} = {}) {
+function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取消', trigger, destructive = false} = {}) {
   // A second navigation or button press cannot share the first approval.
   if (activeDecision) return Promise.resolve(null);
-  const dialog = document.createElement('dialog');
+  const host = document.querySelector('dialog:modal:is(#account-drawer,#sheet-review,.cb-dialog,.lo-class-entry-dialog)');
+  const dialog = document.createElement(host ? 'section' : 'dialog');
   dialog.className = 'ui-decision';
   dialog.setAttribute('aria-label', title);
   dialog.innerHTML = '<form method="dialog"><h2></h2><p></p><label hidden><span></span><input name="answer"></label><footer><button type="submit" value="cancel" autofocus></button><button type="submit" value="accept" class="ui-control-primary"></button></footer></form>';
@@ -61,14 +150,34 @@ function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取
   dialog.querySelector('[value="cancel"]').textContent = cancelLabel;
   const accept = dialog.querySelector('[value="accept"]');
   accept.textContent = confirmLabel;
+  accept.toggleAttribute('data-destructive', destructive);
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing) {
       event.preventDefault();
       input.form.requestSubmit(accept);
     }
   });
-  document.body.append(dialog);
   activeDecision = dialog;
+  if (host) {
+    const form = dialog.querySelector('form');
+    form.removeAttribute('method');
+    return new Promise(resolve => {
+      const finish = enterDialogView(host, dialog, {
+        trigger,
+        onExit: accepted => {
+          activeDecision = null;
+          resolve(accepted && host.open ? (editing ? input.value : true) : null);
+        }
+      });
+      form.onsubmit = event => {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(event.submitter === accept);
+      };
+      if (editing) input.select();
+    });
+  }
+  document.body.append(dialog);
   openWorkspaceDialog(dialog,trigger);
   if (editing) input.select();
   return new Promise(resolve => {
@@ -82,7 +191,7 @@ function ask(title, {message, value, confirmLabel = '确认', cancelLabel = '取
 }
 
 export async function confirmAction(message, options) {
-  return (await ask('请确认操作', {message, ...options})) === true;
+  return (await ask(options?.title || '请确认操作', {message, ...options})) === true;
 }
 
 export function requestText(title, value, options) {

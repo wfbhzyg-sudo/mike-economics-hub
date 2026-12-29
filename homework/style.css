@@ -821,9 +821,12 @@ progress {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* Only the file preview needs a tall canvas. A prompt sizes to its contents. */
+dialog:where(#preview) {
+  height: min(90svh, 1000px);
+}
 dialog {
   width: min(1100px, 94vw);
-  height: min(90svh, 1000px);
   padding: 50px 20px 20px;
   border: 0;
   background: #ede8de;

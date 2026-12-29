@@ -359,10 +359,24 @@ body[data-correction-active] .lesson-panel[open] {animation:v3-lesson-entry .18s
 #main .v3-studio .correction-save-actions .v3-queue{position:static;transform:none;margin:0;max-width:45%;overflow:auto}
 #main .v3-studio .correction-save-actions [data-save-draft]{margin-left:auto}
 #main .v3-studio .correction-save-actions :is([data-correction-nav],[data-correction-save]){white-space:nowrap;flex:none}
-.v3-check{border:0;border-radius:16px;padding:20px;width:min(400px,92vw);color:#173554}
+.v3-check{
+  box-sizing:border-box;width:min(408px,calc(100vw - 24px));max-width:none;
+  max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+  border:1px solid var(--ui-line);border-radius:16px;padding:0;
+  background:white;color:#173554;box-shadow:var(--shadow-lg)
+}
+.v3-check[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:clamp(16px,3vw,24px)}
+.v3-check h2{margin:0;font-size:18px;line-height:1.4}
+.v3-check [role=status]{margin:0}
+.v3-check [role=status]:empty{display:none}
+.v3-check>div{display:grid;gap:8px;line-height:1.5;font-size:14px}
+.v3-check>div>button{justify-self:start}
+.v3-check section+section{border-top:1px solid var(--ui-line);padding-top:8px}
+.v3-check section button:last-child{color:#923d30;background:transparent;border-color:transparent}
+.v3-check section button:last-child:is(:hover,:focus-visible){background:#fdf2ef}
 .v3-check::backdrop{background:#10294466}
-.v3-check section{display:flex;align-items:center;gap:8px;margin:8px 0}
-.v3-check strong{flex:1}
+.v3-check section{display:flex;align-items:center;gap:8px;margin:0;flex-wrap:wrap}
+.v3-check strong{flex:1;min-width:5em;overflow-wrap:anywhere}
 .v3-check button{min-height:44px;border:1px solid #d3dde7;border-radius:10px;background:white;padding:0 12px;color:inherit}
 .v3-check [data-close]{background:#19416c;color:white;width:100%}
 .v3-choice-hint{color:#9e4525}

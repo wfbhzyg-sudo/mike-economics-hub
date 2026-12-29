@@ -11,7 +11,7 @@ import {windowClosed,deadlineText} from './late-window.js';
 import {mountCalculatorButton} from './calculator-button.js';
 import {mockTaskPage} from './mock-tasks.js';
 import {scoreBadge} from './score-bands.js';
-import {openWorkspaceDialog, confirmAction, removeClosedDialog} from './workspace-dialogs.js';
+import {openWorkspaceDialog, confirmAction, removeClosedDialog, showPaperStep} from './workspace-dialogs.js';
 import {openPhoneMenu, closePhoneMenu} from './phone-menu.js';
 import {anchorWorkspacePopover} from './workspace-popover.js?v=menus-20261217';
 import {watchWorkspaceView} from './workspace-motion.js';
@@ -572,7 +572,7 @@ async function answerPage(id) {
       main.append(d);
       paperCheckButton(d.querySelector('[data-return]'),async()=>({questions,audience:a,classes:state.classes,students:(await api('students')).students,title:a.title,files:qu.ids(),meta:file=>api('files/'+encodeURIComponent(file)+'?meta=1')}));
       d.querySelector('[data-paper-step]').onclick=()=>{d.close();go('edit/'+id);};
-      d.querySelector('[data-return]').onclick=()=>d.close();d.querySelector('[data-confirm]').onclick=()=>{accepted=true;d.close()};d.onclose=()=>{removeClosedDialog(d);if(trigger?.isConnected)trigger.focus({preventScroll:true});resolve(accepted)};d.showModal();
+      d.querySelector('[data-return]').onclick=()=>d.close();d.querySelector('[data-confirm]').onclick=()=>{accepted=true;d.close()};showPaperStep(d,trigger,()=>{removeClosedDialog(d);resolve(accepted)});
     });
     if(!confirmed||!isCurrent())return;
     await withLockedEditor(async()=>{

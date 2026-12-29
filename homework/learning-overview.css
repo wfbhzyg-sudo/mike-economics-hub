@@ -1572,9 +1572,17 @@ body[data-section=analytics]:has(.lo-page[data-tab=reports]) .tw-page{width:100%
 
 .lo-work-title-trigger, #lo-panel-matrix .lo-tools-trigger[hidden] {display:none}
 #lo-matrix-tools:not([popover]) {display:flex;gap:6px}
-.lo-work-title form {display:flex;align-items:center;justify-content:space-between}
+/* A column title is a short read, unlike a student report drawer. */
+dialog.lo-work-title {
+  box-sizing:border-box;inset:0;margin:auto;width:min(460px,calc(100vw - 24px));
+  height:fit-content;max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+  border-radius:16px;padding:0 20px 20px;
+}
+.lo-work-title form {display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;background:inherit;padding-block:12px 8px}
+.lo-work-title form button.lo-btn {min-width:56px;height:44px}
+.lo-work-title form h2 {font-size:17px;line-height:1.4}
 .lo-work-title h2,.lo-work-title p {margin:0}
-.lo-work-title p {padding-block:12px;overflow-wrap:anywhere}
+.lo-work-title p {font-size:15px;line-height:1.6;overflow-wrap:anywhere}
 @media (max-width:767px) {
   #lo-page {gap:4px}
   #lo-page .lo-toolbar {display:flex;align-items:center;justify-content:space-between;min-height:34px;padding:0;gap:8px}

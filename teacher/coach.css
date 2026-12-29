@@ -63,6 +63,24 @@
  .ca-dialog footer{justify-content:space-between}
  .ca-person summary{gap:3px}
 }
+.ca-dialog .ca-bar b{min-width:0}
+.ca-dialog .ca-bar button{flex:none}
+@media (pointer:coarse){
+ .ca-dialog .ca-picker{gap:8px;margin-bottom:8px}
+ .ca-dialog .ca-picker button,.ca-dialog header button.ca-close{width:44px;min-height:44px;flex:none}
+ .ca-dialog :is(.ca-picker,.ca-reportbar,.ca-form) select{min-height:44px!important}
+ .ca-dialog .ca-names button.ca-member{min-height:44px;min-width:44px}
+ .ca-dialog .ca-person summary,
+ .ca-dialog :is(.ca-bar,.ca-tabs,.ca-meta,footer) button:not(.ca-date),.ca-dialog footer button.ca-date{min-height:44px}
+ .ca-dialog :is(.ca-tabs,.ca-bar) button.ca-link{min-width:44px}
+}
+@media (max-width:700px){
+ .ca-dialog header,.ca-dialog footer{padding:8px 12px}
+ .ca-dialog section{padding:12px}
+ .ca-dialog .ca-bar{gap:8px;flex-wrap:wrap}
+ .ca-dialog .ca-bar b{font-size:14px}
+ .ca-dialog .ca-tip{margin:8px 0 12px;padding:12px}
+}
 .ca-print{display:none}
 @media print{
  body:has(.ca-print)>:not(.ca-print){display:none!important}
