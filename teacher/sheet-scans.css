@@ -172,6 +172,8 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
 
 /* The same review workspace also mounts inside the assistant's shadow root. */
 .pf{container-type:inline-size;min-width:0;width:100%;max-width:1024px;margin:0 auto;color:#263b4c;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+.sr-body>.pf{box-sizing:border-box;padding:12px 16px 16px;flex:none}
+.sr-body:has(>.pf){scroll-padding-bottom:72px}
 .pf *,.pf-drop{box-sizing:border-box;min-width:0}
 .pf [hidden]{display:none!important}
 .pf .pf-head,.pf .pf-line,.pf .pf-actions,.pf .pf-marks,.pf-drop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -206,7 +208,7 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
 .pf .pf-marks button{min-width:44px}
 .pf .pf-main canvas,.pf .pf-main img{display:block;width:100%;max-width:100%;height:auto;border-radius:8px}
 .pf .pf-image{overflow:auto;overscroll-behavior-x:contain;margin-top:8px}
-.pf .pf-image.pf-wide canvas{width:175%;max-width:none}
+.pf .pf-image.pf-wide canvas{width:var(--pf-scale,175%);max-width:none}
 .pf .pf-stage{display:grid;align-items:start;gap:16px}
 @container (min-width:680px){
  .pf .pf-stage{grid-template-columns:1.4fr 1fr}
@@ -217,7 +219,6 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
  .pf .pf-person small{grid-row:3}
 }
 
-.pf .pf-image.pf-wide canvas{width:var(--pf-scale,175%)}
 .pf .pf-image{touch-action:pan-x pan-y}
 @container (min-width:680px){
  .pf .pf-frq .pf-sheet{grid-column:2;grid-row:1}

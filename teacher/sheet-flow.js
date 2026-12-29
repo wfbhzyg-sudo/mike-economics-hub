@@ -55,7 +55,7 @@ export function mountFlow({host,csrf,library,initial,files,manual,exit,published
  function paint(title,html){
    if(!ok())return;
    clearTimeout(timer);version++;
-   host.innerHTML=`<div class="pf-head"><strong tabindex="-1">${h(title)}</strong>${button('exit',mode==='home'?'收起':'收卷首页')}</div>
+   host.innerHTML=`<div class="pf-head"><strong tabindex="-1">${h(title)}</strong>${mode==='item'?button('reload','返回名单'):button('exit',mode==='home'?'收起':'收卷首页')}</div>
      <div data-pf-status role="status"></div><div class="pf-main">${html}</div>`;
    host.closest('.sr-body')?.scrollTo(0,0);
    focus?.();
@@ -289,7 +289,10 @@ export function mountFlow({host,csrf,library,initial,files,manual,exit,published
  async function showQuestion(target){
    if(target?.key&&(lanes.has(target.key)||target.key!==group.key)){
      const lane=lanes.get(target.key);
-     if(!lane)return open(target.key);
+     if(!lane){
+       await open(target.key);
+       return showQuestion({n:target.n,number:target.number});
+     }
      group=lane.batch;records=lane.list;refreshTasks();
    }
    if(!target)return summary();
@@ -322,7 +325,7 @@ export function mountFlow({host,csrf,library,initial,files,manual,exit,published
      points.map((p,i)=>`<label class="pf-point"><span>${h(p.criterion)}<small>满分 ${p.maxPoints}${q.suggestion?' · AI 建议 '+q.suggestion[i]:''}</small></span>
       <input type="number" inputmode="decimal" aria-label="评分点 ${i+1}" min="0" max="${p.maxPoints}" step=".01" value="${q.scores[i]??''}" required data-point></label>`).join('');
    const prev=record.items[record.items.indexOf(q)-1],next=record.items[record.items.indexOf(q)+1];
-   paint('第 '+q.number+' 题 · '+who(person),`<div class="pf-line"><span>${h(label(group))}</span>${button('reload','返回名单')}</div>
+   paint('第 '+q.number+' 题 · '+who(person),`<div class="pf-line"><span>${h(label(group))}</span></div>
     <div class="pf-stage ${choice?'pf-mcq':'pf-frq'}">
       <div class="pf-sheet"><div class="pf-line"><b>学生作答</b>${button('zoom','放大')}</div>
       <div class="pf-image">${images.map((s,i)=>`<small>第 ${s.page.page} 页${i?' · 续答':''}</small><div data-img="${i}">读取原图…</div>`).join('')}</div>
