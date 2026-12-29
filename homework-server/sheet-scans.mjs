@@ -4,13 +4,9 @@ import {isDemo} from './demo-access.mjs';
 import {classKey} from '../homework/course-scope.js';
 import {W,H,validCorners,cropBox} from '../teacher/scan-geometry.js';
 
-const layoutId=(owner,code)=>'sheet-layout:'+hash(JSON.stringify([owner,code]));
-const batchId=(owner,key)=>'sheet-batch:'+hash(JSON.stringify([owner,key]));
+import {layoutId,batchId,newBatch,meta,preference,preferences,routingKey,receive} from './sheet-intake.mjs';
 const uuid=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value);
 const validCode=code=>typeof code==='string'&&/^[A-F0-9]{16}$/.test(code);
-const meta=b=>({id:'sheet-head:'+b.id,key:b.key,owner:b.owner,code:b.code,classId:b.classId,
-  title:b.title,createdAt:b.createdAt,total:b.pages.length,confirmed:b.pages.filter(p=>p.approved).length});
-
 export async function rememberLayout(db,user,spec,map){
   if(user.role!=='teacher'||isDemo(user))return;
   const owner=user.id,code=spec.code,key=layoutId(owner,code);
@@ -108,10 +104,34 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
   const classes=(await availableClasses()).filter(c=>!c.archived);
   const ownsClass=k=>classes.some(c=>classKey(c.id)===k);
   const members=async k=>new Map((await availableStudents()).filter(s=>s.classIds?.some(v=>classKey(v)===k)).map(s=>[s.id,s]));
+  async function dispatch(batchKey,student){
+    try{
+      const get=async c=>{
+        const b=await db.get(batchId(owner,batchKey),c);
+        assert(b?.flow&&b.owner===owner&&ownsClass(b.classId),'请重新打开收卷',409);
+        return b;
+      };
+      const b=await get();
+      const person=b.people.find(p=>p.id===student);
+      if(!person||!confirmedSlices(b,student).length)return false;
+      const {gradeRoutes}=await import('./sheet-grading.mjs');
+      await gradeRoutes({db,files,user,req,method:'POST',respond:()=>{},body:async()=>({}),rate,
+        batch:b,read:get,members,layout:await db.get(layoutId(owner,b.code)),canTeach,
+        group:classes.find(c=>classKey(c.id)===b.classId),n:String(person.n)});
+      return true;
+    }catch{return false;} // The page receipt survives a failed dispatch. Resume from its batch.
+  }
+  if(key==='intake'&&method==='POST')return receive({db,user,files,req,route,rate,ownsClass,members,respond,dispatch});
+  if(key==='preference'&&method==='POST'){
+    const input=await body(req,2048),{engine}=await preferences(db,owner);
+    assert(input.enabled===false||input.enabled===true&&engine&&input.engine===engine.key,'服务已变化，请重新确认',409);
+    await db.put('sheet-preference',{id:preference(owner),owner,engine:input.enabled?engine.key:null,at:now()});
+    return respond({consent:input.enabled});
+  }
   if(!key&&method==='GET'){
-    const [layouts,batches]=await Promise.all([db.find('sheet-layout-header',{owner}),db.find('sheet-batch-header',{owner})]);
-    return respond({layouts:layouts.map(({code,title,count})=>({code,title,count})),
-      batches:batches.filter(b=>ownsClass(b.classId)),classes:classes.map(c=>({id:classKey(c.id),name:c.name}))});
+    const [layouts,batches,flow]=await Promise.all([db.find('sheet-layout-header',{owner}),db.find('sheet-batch-header',{owner}),preferences(db,owner)]);
+    return respond({flow,layouts:layouts.map(({code,title,count})=>({code,title,count})),
+      batches:batches.filter(b=>ownsClass(b.classId)),classes:classes.map(c=>({id:classKey(c.id),teachingId:c.id,name:c.name}))});
   }
   if(!key&&method==='POST'){
     rate(req,'scan-create',60,owner);
@@ -123,9 +143,7 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     assert(map.code===input.code,'模板卷号不一致');
     const roster=await members(k);
     assert(roster.size,'该班还没有可匹配的学生');
-    const people=[...roster.keys()].map((id,i)=>({id,tag:hash([owner,input.key,id].join('|')).slice(0,16),n:i+1}));
-    const record={id:batchId(owner,input.key),key:input.key,owner,classId:k,people,code:input.code,map,
-      title:layout?.spec.title||text(input.title,120)||'导入答题纸',registered:!!layout,pages:[],createdAt:now(),version:1};
+    const record=newBatch(owner,input.key,k,roster,layout||{map},!!layout&&input.flow===true,text(input.title,120)||'导入答题纸');
     await db.tx(async c=>{
       const old=await db.get(record.id,c);
       if(old){assert(old.code===record.code&&old.classId===k,'请重新创建批次',409);return;}
@@ -234,6 +252,11 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     assert(printing<2,'正在打印，请稍后重试',503);printing++;
     try{
       const bytes=await printNames(layout.spec,selected.map(p=>({tag:p.tag,label:p.n+' '+students.get(p.id).name})));
+      if(batch.flow)await db.tx(async c=>{
+        const current=await read(c);
+        assert(current.flow&&current.code===batch.code,'请重新核对试卷',409);
+        for(const person of selected)await db.put('sheet-tag',{id:routingKey(owner,person.tag),batch:batch.id},c);
+      },bid);
       res.writeHead(200,{'Cache-Control':'private, no-store','Content-Type':'application/pdf','Content-Disposition':'attachment; filename="class-sheets.pdf"'}).end(bytes);
       return true;
     }finally{printing--;}
@@ -306,5 +329,6 @@ export async function scanRoutes({db,files,user,req,res,route,method,respond,bod
     return {page:p};
   });
   if(value.deleted)await files.removeScan(row.id);
+  if(batch.flow&&value.page?.approved)value.started=await dispatch(key,value.page.student);
   return respond(value);
 }

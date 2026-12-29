@@ -3,6 +3,7 @@ import {hash,id,now} from './store.mjs';
 import {assert,boundedText} from './validation.mjs';
 import {automaticGradeReady,libraryOptions,dualKey} from '../homework/library-grading.js';
 import {validateSelection} from './library-model.mjs';
+import {meta,preference} from './sheet-intake.mjs';
 import {confirmedSlices} from './sheet-scans.mjs';
 import {scanPixels,readMarks,answerCrop,hasWriting,inkCandidates} from './sheet-reader.mjs';
 import {visionEngine,visionPayload,marksCrop} from './sheet-vision.mjs';
@@ -80,14 +81,16 @@ async function standards(db,user,canTeach,spec){
     if(q.scoringPoints.some(p=>p.maxPoints!==Math.round(p.maxPoints*100)/100))
       return {...base,reason:'评分点精度超过两位小数，请人工按题评分'};
     const points=q.scoringPoints.map((p,k)=>({id:String(k+1),criterion:p.criterion,maxPoints:p.maxPoints}));
-    return {...base,points,criteria:q.criteria,answer:q.answer||q.criteria,prompt:q.apBankPhase?'':q.searchText||''};
+    return {...base,points,reference:q.questionImages||[],criteria:q.criteria,answer:q.answer||q.criteria,prompt:q.apBankPhase?'':q.searchText||''};
   });
 }
 
 async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
   const items=await standards(db,user,canTeach,spec);
   const [settings,device]=await Promise.all([db.get('model-settings'),db.get('device')]);
-  const queued=[],engine=visionEngine(settings,device);
+  const queued=[];
+  let engine=visionEngine(settings,device);
+  if(batch.flow&&engine&&(await db.get(preference(user.id)))?.engine!==engine.key)engine=null;
   let group,source;
   let page,sample;
   // The answer sheet groups choices before written responses even when the
@@ -121,17 +124,21 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
           }else item.reason='笔迹待核对 · 批改引擎未启用';
         }
       }
-    }else if(item.points){
+    }else{
+      let writing=false;
+      if(batch.flow||item.points&&engine){
+        for(const s of parts){
+          if(page!==s.source){sample=await scanPixels(files,batch,s);page=s.source;}
+          if(hasWriting(sample,s))writing=true;
+        }
+        if(batch.flow)item.writing=writing;
+      }
+      if(!item.points)continue;
       const qid=String(item.number);
       const rubric={id:qid,type:'short',maxPoints:item.max,prompt:item.prompt,answer:item.answer,
         criteria:item.criteria,scoringPoints:item.points};
       delete item.prompt;
       if(!engine){item.reason='批改引擎未启用';continue;}
-      let writing=false;
-      for(const s of parts){
-        if(page!==s.source){sample=await scanPixels(files,batch,s);page=s.source;}
-        if(hasWriting(sample,s))writing=true;
-      }
       if(!writing){item.reason='空白或笔迹过少';continue;}
       const ids=parts.map(()=>'answer-'+id());
       queued.push([item,{engine:engine.key,rubric:[rubric],files:ids,responses:{[qid]:{text:'',files:ids}}}]);
@@ -139,7 +146,8 @@ async function prepare({db,files,batch,student,slices,user,canTeach,spec}){
   }
   for(const pair of queued)if(Array.isArray(pair[0]))pair.push(visionPayload(engine,'marks',pair[0].length));
   return {record:{id:recordId(batch,student),batch:batch.id,owner:user.id,student,source:stamp(slices),
-    items,revision:id(),createdAt:now()},queued};
+    items,revision:id(),createdAt:now(),...(batch.flow?{flow:true,
+      blank:!items.some(q=>q.writing||q.marked?.length||q.ink),resolved:[]}:{} )},queued};
 }
 
 function view(record,jobs){
@@ -180,7 +188,13 @@ function view(record,jobs){
     return {...q,scores,note:record.review?.[i]?.note||'',feedback:record.review?.[i]?.feedback||''};
   });
   const sum=total(items.map(q=>total(q.scores)));
-  return {items,publishedAt:record.publication?.at,drafted:!!record.review,revision:record.revision,final:!!record.final,sum,max:total(items.map(q=>q.max)),running,held,failed};
+  const pending=record.flow&&!record.final?items.filter(q=>
+    q.scores.includes(null)||(!record.resolved?.includes(q.number)&&(q.type==='short'||q.reason)))
+    .map(q=>({number:q.number,type:q.type})):undefined;
+  // A teacher can eliminate the last apparent mark on an otherwise empty sheet.
+  const blank=record.flow&&(record.blank||!items.some(q=>q.type==='short'?q.writing:
+    q.selection!==undefined?q.selection:q.marked?.length||q.ink));
+  return {items,...(record.flow?{pending,blank}:{}),publishedAt:record.publication?.at,drafted:!!record.review,revision:record.revision,final:!!record.final,sum,max:total(items.map(q=>q.max)),running,held,failed};
 }
 
 export function reviewScores(items,rows,complete){
@@ -202,12 +216,59 @@ export function reviewScores(items,rows,complete){
   });
 }
 
+// A new scan of the same physical slot is never an implicit replacement.
+// Keep existing annotations and hold the whole student until the conflict is resolved.
+function conflict(b,student){
+  return b.flow&&b.pages.some(p=>p.student===student&&!p.approved);
+}
+function reviewable(b,row){
+  assert(!b.flow||row.flow&&!row.blank&&!conflict(b,row.student),'空白卷或归属、页序有疑问，请先核对原卷',409);
+}
+function ready(b,row,latest){
+  reviewable(b,row);
+  assert(!latest.blank&&!latest.running&&!latest.held&&!latest.pending?.length,'还有未核对的题目，请刷新名单',409);
+}
+
 export async function gradeRoutes({db,files,user,req,method,respond,body,rate,batch,read,members,layout,canTeach,group,n}){
   assert(batch.registered&&layout?.spec.links,'旧卷无可信评分依据，请使用题库导出的新版答题纸',409);
   const roster=await members(batch.classId);
   const seen=new Map();
   for(const page of batch.pages)if(page.approved)seen.set(page.student,(seen.get(page.student)||0)+1);
   const complete=batch.people.filter(p=>roster.has(p.id)&&seen.get(p.id)===batch.map.pages.length);
+  if(n==='confirm'&&batch.flow&&method==='POST'){
+    rate(req,'sheet-confirm',90,user.id);
+    const {targets}=await body(req,64000);
+    assert(Array.isArray(targets)&&targets.length&&targets.length<=complete.length&&
+      new Set(targets.map(t=>t?.n)).size===targets.length,'请核对名单');
+    const selected=targets.map(t=>{
+      const person=complete.find(p=>p.n===t?.n);
+      check(person&&typeof t.revision==='string');return person;
+    });
+    const confirmed=await db.tx(async c=>{
+      const b=await read(c);
+      const records=await db.getMany(selected.map(p=>recordId(b,p.id)),c,'sheet-grade');
+      const jobs=await tasks(db,records,c);
+      const results=[];
+      for(const [i,person] of selected.entries()){
+        const row=records.find(r=>r.student===person.id);
+        const parts=confirmedSlices(b,person.id);
+        check(row&&row.owner===user.id&&row.batch===b.id&&!row.publication&&row.revision===targets[i].revision&&
+          parts.length&&row.source===stamp(parts));
+        const latest=view(row,jobs);
+        ready(b,row,latest);
+        if(!row.final){
+          row.review=reviewScores(row.items,latest.items,true);
+          row.final=true;row.revision=id();row.updatedAt=now();row.reviewer=user.id;
+          await db.put('sheet-grade',row,c);
+        }
+        results.push({n:person.n,revision:row.revision,sum:latest.sum,max:latest.max});
+      }
+      b.version++;await db.put('sheet-batch',b,c);
+      await db.audit(user.id,'sheet_confirm',b.id,c);
+      return results;
+    },batch.id);
+    return respond({confirmed});
+  }
   if(n==='publish'&&method==='POST'){
     rate(req,'sheet-publish',60,user.id);
     const targets=(await body(req,64000))?.targets;
@@ -226,10 +287,16 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
         const row=rows.find(r=>r.student===v),parts=confirmedSlices(b,v);
         check(row?.final&&row.owner===user.id&&row.batch===b.id&&row.revision===targets[i].revision&&
           parts.length&&row.source===stamp(parts));
+        if(!row.publication){
+          reviewable(b,row);
+          if(b.flow)assert(!view(row,new Map()).blank,'整份答卷未作答',409);
+        }
         row.review=reviewScores(row.items,row.review,true);
         return row;
       });
-      return publishReviewed({db,c,batch:b,records,roster,user,spec:layout.spec,canTeach,group});
+      const receipt=await publishReviewed({db,c,batch:b,records,roster,user,spec:layout.spec,canTeach,group});
+      if(b.flow)await db.put('sheet-batch-header',meta(b),c);
+      return receipt;
     },batch.id);
     return respond(result);
   }
@@ -240,7 +307,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
       const row=records.find(r=>r.student===p.id);
       if(!row)return {n:p.n};
       const {items,...summary}=view(row,jobs);
-      return {n:p.n,...summary};
+      return {n:p.n,...summary,...(batch.flow?{conflict:!!conflict(batch,p.id)}:{})};
     })});
   }
   const person=complete.find(p=>String(p.n)===n);
@@ -272,6 +339,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
     const {record:next,queued}=await prepare({db,files,user,canTeach,batch,student,slices,spec:layout.spec});
     const batchVersion=await db.tx(async c=>{
       const b=await verify(c);
+      if(b.flow)check(!conflict(b,student));
       b.hasGrades=true;b.version++;await db.put('sheet-batch',b,c);
       if(record){
         const old=view(record,await tasks(db,[record],c));
@@ -299,6 +367,22 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
       check(!record.final&&!record.review);
       const pending=(await c.query('DELETE FROM '+db.jobs+" WHERE id=ANY($1::text[]) AND target=$2 AND status IN ('queued','running') RETURNING id",[jobIds([record]),key])).rows;
       for(const q of record.items)if(pending.some(j=>j.id===q.task)){delete q.task;q.reason='已转人工';}
+    }else if(input.action==='resolve'&&b.flow){
+      check(!record.final);
+      const latest=view(record,await tasks(db,[record],c));
+      assert(!latest.running,'请等待批阅完成',409);
+      const i=input.number-1,q=latest.items[i];
+      assert(q&&q.number===input.number,'题目已变化');
+      if(q.type==='choice'&&q.labels){
+        assert(typeof input.selection==='string','请选择作答或明确标记未答');
+        q.selection=[...input.selection].sort().join('');
+        q.scores=[q.selection===q.key.join('')?q.max:0];
+      }else q.scores=input.scores;
+      if(input.feedback!==undefined)q.feedback=input.feedback;
+      const review=reviewScores(record.items,latest.items,false);
+      assert(!review[i].scores.includes(null),'请逐项确认得分');
+      record.review=review;
+      record.resolved=[...new Set([...(record.resolved||[]),q.number])];
     }else if(input.action==='reopen'){
       check(record.final);record.final=false;
     }else{
@@ -307,6 +391,10 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
       const latest=view(record,await tasks(db,[record],c));
       assert(!latest.running,'请等待批阅完成后再复核',409);
       record.final=input.action==='confirm';
+      if(b.flow&&record.final){
+        reviewable(b,record);
+        assert(!latest.blank&&!latest.pending?.length,'请先在集中核对中确认疑难题和简答题',409);
+      }
       record.review=reviewScores(record.items,input.items,record.final);
     }
     record.revision=id();record.updatedAt=now();record.reviewer=user.id;

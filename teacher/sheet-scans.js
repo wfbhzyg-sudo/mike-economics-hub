@@ -25,7 +25,7 @@ function pageLabel(p,i,people){
   const state=p.state==='foreign'?'卷号不符':p.state==='corners'?'需定位':p.unmatchedTag?'名单码不符':p.approved?'已确认':'待核对';
   return (i+1)+' · '+state+' · '+(name||'未匹配')+' · '+(p.page?'第 '+p.page+' 页':'页码待定');
 }
-export function openScans(trigger,csrf,onPublished,initialKey,first){
+export function openScans(trigger,csrf,onPublished,initialKey,first,{manualPage,forceManual,owner}={}){
   let published=false;
   const dialog=document.createElement('dialog'),root=document.createElement('div');
   dialog.id='sheet-review';dialog.setAttribute('aria-label','收卷核对');dialog.append(root);
@@ -79,14 +79,20 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
     const {layouts,batches,classes}=library;
     const name=id=>classes.find(c=>c.id===id)?.name||'';
     body.innerHTML=`<div class="sr-start">
-      <h3>新建收卷批次</h3>
+      <div class="pf-drop" data-drop><button type="button" class="sr-primary" data-quick-upload>上传答卷 PDF 或照片</button><input type="file" data-quick-file multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" hidden><small>按班打印的答题纸可混扫 · 只生成教师草稿</small></div>
+      ${library.flow?.consent?'<button data-prefs>云端批阅设置</button>':''}
+      <h3>按名单打印或手动收卷</h3>
       <form><label>班级<select name="group" required>${option('','请选择班级')}${classes.map(c=>option(c.id,c.name)).join('')}</select></label>
       <label><span>试卷<small data-code></small></span><select name="paper">${layouts.map(l=>option(l.code,l.title+' · '+l.count+' 页 · '+l.code)).join('')}${option('old','导入原始答题纸 PDF')}</select></label>
       <label data-old ${layouts.length?'hidden':''}>原始学生卷或答题纸<input type="file" accept="application/pdf,.pdf"></label>
-      <button class="sr-primary" type="submit">创建批次</button></form>
+      <button type="submit">创建批次</button></form>
       <h3>最近批次</h3>
-      ${batches.map(b=>`<button class="sr-batch" data-open="${b.key}"><span>${h(b.title)} · ${h(name(b.classId))}<small>${h(new Date(b.createdAt).toLocaleString())} · ${h(b.code)}</small></span><b>${b.confirmed} / ${b.total} 页</b></button>`).join('')||'<p>打印导出学生完整卷或答题纸后，可在这里收卷。</p>'}
+      ${batches.map(b=>`<button class="sr-batch" data-open="${b.key}"><span>${h(b.title)} · ${h(name(b.classId))}<small>${h(new Date(b.createdAt).toLocaleString())} · ${h(b.code)}</small></span><b>${b.flow?'集中核对 · ':''}${b.confirmed} / ${b.total} 页</b></button>`).join('')||'<p>打印导出学生完整卷或答题纸后，可在这里收卷。</p>'}
     </div>`;
+    const choose=list=>{const files=Array.from(list);if(files.length)void run(()=>launchFlow(null,files))};
+    $('[data-quick-file]').onchange=e=>choose(e.target.files);
+    $('[data-drop]').ondragover=e=>e.preventDefault();
+    $('[data-drop]').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files)};
     const form=$('form'),f=form.elements;
     body.scrollTop=0;
     f.paper.onchange=()=>{
@@ -110,6 +116,16 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
       });
     };
   }
+  async function launchFlow(key,files){
+    const {mountFlow}=await import('./sheet-flow.js');
+    if(!dialog.open)return;
+    clearPage();clearTimeout(nameTimer);tell();batch=null;
+    $('[data-home]').hidden=true;$('h2').textContent='收卷与批阅';
+    const host=document.createElement('section');body.replaceChildren(host);
+    grading=mountFlow({host,csrf,library,owner,initial:key,files,exit:()=>run(home),published:()=>{published=true},
+      manual:(k,page)=>run(()=>open(k,page))});
+  }
+  const resume=key=>library.batches.some(b=>b.key===key&&b.flow)?launchFlow(key):open(key);
   async function open(key,focusId){
     clearPage();tell('正在打开批次…');
     const [result]=await Promise.all([request('/'+key),prepareTools()]);
@@ -118,6 +134,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
     $('[data-home]').hidden=false;
     $('h2').textContent=library.classes.find(c=>c.id===b.classId)?.name+' · '+b.title;
     body.innerHTML=`<div class="sr-tools">
+      ${b.flow?'<button data-resume>集中核对</button>':''}
       <button data-upload class="sr-primary">批量上传</button><input data-files type="file" accept="application/pdf,image/jpeg,image/png,image/webp,.pdf,.jpg,.jpeg,.png,.webp" multiple hidden>
       <button data-copies ${b.registered?'':'hidden'}>按名单打印</button>
       <button data-assist>智能核对</button><button data-progress>缺页名单</button><button data-grades hidden>AI 批阅</button><button data-remove-batch ${b.assignmentId?'hidden':''}>删除批次</button>
@@ -148,7 +165,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
     const stats=['卷号 '+batch.code,'读码 '+pages.filter(p=>p.state==='read').length+' 张',
       '已确认 '+count(batch)+' / '+pages.length+' 张','齐卷 '+complete+' / '+people.length+' 人'];
     $('.sr-stats').innerHTML=stats.map(text=>'<span>'+h(text)+'</span>').join('');
-    $('[data-grades]').hidden=!batch.registered||!complete;
+    $('[data-grades]').hidden=batch.flow||!batch.registered||!complete;
     $('.sr-pager').hidden=!pages.length;
     $('[data-choose]').innerHTML=pages.map((p,i)=>option(p.id,pageLabel(p,i,people))).join('');
     if(current)$('[data-choose]').value=current.id;
@@ -163,7 +180,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
     const ready=pages.filter(p=>p.canIdentify&&(!p.nameTask||p.nameStatus==='failed')).length;
     pane.dataset.key='assistant';pane.hidden=false;
     pane.innerHTML=`<div class="sr-line"><h3>智能核对</h3><button data-hide>收起</button></div>
-      ${registered?`<label class="sr-switch"><input type="checkbox" data-auto ${autoKey===batch.key?'checked':''}>本批次确认齐卷后自动批阅，仅存教师草稿</label>`:''}
+      ${registered&&!batch.flow?`<label class="sr-switch"><input type="checkbox" data-auto ${autoKey===batch.key?'checked':''}>本批次确认齐卷后自动批阅，仅存教师草稿</label>`:''}
       <div class="sr-actions">
         <button data-recheck ${retry?'':'disabled'}>重识别未核页（${retry}）</button>
         <button data-unresolved ${pages.some(pending)?'':'disabled'}>下一张待核页</button>
@@ -360,6 +377,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
   async function update(method,data){
     if(batch.hasGrades&&current.approved&&method==='PATCH'&&!await confirmAction('修改已确认页将清除该生本卷的批阅草稿。',{confirmLabel:'修改原页'}))return;
     const result=await request(pageUrl(),method,{...data,revision:current.revision,batchVersion:batch.version});
+    if(result.started){dirty=false;await open(batch.key,current.id);tell('已确认本页，答卷已进入集中核对');return;}
     if(result.version!==batch.version+1){dirty=false;await open(batch.key,current.id);tell('批次同时有更新，已回读最新状态');return;}
     batch.version=result.version;dirty=false;
     if(result.deleted){
@@ -388,13 +406,15 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
   }
   root.addEventListener('click',e=>{
     const btn=e.target.closest('button');
-    if(!btn||btn.closest('.sg-desk')||btn.type==='submit'&&btn.form)return;
+    if(!btn||btn.closest('.sg-desk,.pf')||btn.type==='submit'&&btn.form)return;
     const a=btn.dataset;
     if('close'in a){void close();return;}
+    if('quickUpload'in a){$('[data-quick-file]').click();return;}
     if('upload'in a){$('[data-files]').click();return;}
     if('undo'in a)return;
     run(async()=>{
       if('grades'in a){
+        if(batch.flow)return launchFlow(batch.key);
         if(!await safeLeave())return;
         const {gradeDesk}=await import('./sheet-grading.js');
         const focus=current?.id;
@@ -403,7 +423,9 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
         dirty=false;return;
       }
       if('home'in a||'refresh'in a)return home();
-      if(a.open)return open(a.open);
+      if('resume'in a)return launchFlow(batch.key);
+      if('prefs'in a)return launchFlow();
+      if(a.open)return resume(a.open);
       if('reload'in a)return open(batch.key,current?.id);
       if('assist'in a)return assistant();
       if('recheck'in a)return retryPages();
@@ -465,7 +487,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
   async function close(){
     if(loadingList){dialog.close();return;}
     if(upload){upload.abort();return;}
-    if(busy){tell('正在处理，请稍候');return;}
+    if(busy||grading?.busy&&!grading?.prompting){tell('正在处理，请稍候');return;}
     if(await safeLeave())dialog.close();
   }
   const routeLeave=()=>dialog.close();
@@ -481,6 +503,6 @@ export function openScans(trigger,csrf,onPublished,initialKey,first){
   document.body.append(dialog);dialog.showModal();window.addEventListener('hashchange',routeLeave);
   void run(async()=>{
     await home();
-    if(dialog.open&&initialKey&&library.batches.some(b=>b.key===initialKey))await open(initialKey);
+    if(dialog.open&&initialKey&&library.batches.some(b=>b.key===initialKey))await (forceManual?open(initialKey,manualPage):resume(initialKey));
   });
 }

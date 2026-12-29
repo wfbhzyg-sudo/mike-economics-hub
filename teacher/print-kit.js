@@ -27,7 +27,7 @@ async function packagePDFs(files){
   });
   let offset=0;
   for(const [format,blob] of files){
-    const name=encoder.encode((format==='teacher'?'教师专用/':'学生用卷/')+formats[format]+'.pdf');
+    const name=encoder.encode((format==='teacher'?'教师专用/':'学生用卷/')+(formats[format]||format)+'.pdf');
     let crc=-1;
     for(const b of new Uint8Array(await blob.arrayBuffer()))crc=(crc>>>8)^table[(crc^b)&255];
     const local=new DataView(new ArrayBuffer(30)),central=new DataView(new ArrayBuffer(46));
@@ -69,6 +69,9 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
         <label class="pk-check"><input type="checkbox" name="qr" checked>答题纸卷号二维码</label>
         ${manual?`<div class="pk-pair">${manual}</div>`:''}
         ${written.length?`<details><summary>简答题版式（${written.length} 题）</summary>${written.join('')}</details>`:''}
+        <details data-print-class><summary>按班打印答题纸</summary>
+        <select data-print-group aria-label="打印班级"><option value="">选择班级</option></select>
+        <button type="button" data-roster>下载名单答题纸</button></details>
         <button type="button" data-zip>下载整套 ZIP（含教师答案）</button>
       </form>
       <div class="pk-preview">
@@ -106,7 +109,7 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
   const resize=()=>pane(d.dataset.pane);
   function feedback(s){status.hidden=!s;status.textContent=s;}
   function busy(value){
-    for(const b of [preview,download,$('[data-zip]')])b.disabled=value;
+    for(const b of [preview,download,$('[data-zip]'),$('[data-roster]')])b.disabled=value;
   }
   function reset(){
     revision++;
@@ -178,7 +181,28 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
     controller=new AbortController();
     const {signal}=controller;
     try{
-      if(action==='zip'){
+      if(action==='roster'){
+        const select=$('[data-print-group]'),classId=select.value;
+        if(!classId)throw Error('请先选择打印班级');
+        if(!data.print.qr)throw Error('按班打印需要勾选识别码');
+        const label=filename(select.selectedOptions[0].textContent);
+        const [{paperClient},{importMap},blob]=await Promise.all([import('./sheet-flow.js'),import('./scan-input.js'),fetchPDF(data,'sheets',signal)]);
+        const map=await importMap(blob),api=paperClient(csrf,signal);
+        const {key}=await api('','POST',{key:crypto.randomUUID(),code:map.code,classId,flow:true});
+        const {batch}=await api('/'+key);
+        const groups=[],limit=Math.floor(200/batch.map.pages.length);
+        if(!limit)throw Error('答题纸过长，请分卷打印');
+        for(let i=0;i<batch.people.length;i+=limit){
+          feedback('正在按班生成 '+(i+1)+' – '+Math.min(batch.people.length,i+limit));
+          const ids=batch.people.slice(i,i+limit).map(p=>p.id);
+          const blob=await api('/'+key+'/copies','POST',{ids});
+          groups.push({name:name+'-'+label+'-'+(i+1)+'.pdf',blob});
+        }
+        if(!groups.length)throw Error('没有可打印的在班学生');
+        if(signal.aborted)return;
+        if(groups.length===1)save(groups[0].blob,groups[0].name);
+        else save(await packagePDFs(groups.map((it,i)=>['答题纸-'+(i+1),it.blob])),name+'-'+label+'.zip');
+      }else if(action==='zip'){
         const files=[];
         let total=0;
         for(const kind of Object.keys(formats)){
@@ -193,7 +217,7 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
       }else{
         const blob=await fetchPDF(data,format,signal);
         if(signal.aborted)return;
-        if(action==='download')save(blob,name+'-'+formats[format]+'.pdf');
+        if(action==='download')save(blob,name+'-'+(formats[format]||format)+'.pdf');
         else{
           if(!pdf){
             const {pdfLibrary,openReviewPDF}=await import('../homework/pdf-reader.js');
@@ -221,6 +245,21 @@ export function showPrintKit({items,title,points,calculator='auto',csrf,trigger,
   pageNo.onchange=()=>paint(Number(pageNo.value));
   preview.onclick=()=>run('preview');
   download.onclick=()=>run('download');
+  const groups=$('[data-print-group]'),roster=$('[data-print-class]');
+  roster.ontoggle=async()=>{
+    if(!roster.open||groups.options.length>1)return;
+    try{
+      const {paperClient}=await import('./sheet-flow.js');
+      const {classes}=await paperClient(csrf)();
+      if(!d.open)return;
+      groups.replaceChildren(new Option('选择班级',''),...classes.map(c=>new Option(c.name,c.id)));
+      const preset=document.querySelector('#context-class')?.value;
+      const current=classes.find(c=>c.id===preset||c.teachingId===preset);
+      if(current)groups.value=current.id;
+      if(!classes.length)feedback('没有可用的教学班');
+    }catch(e){feedback(e.message)}
+  };
+  $('[data-roster]').onclick=()=>run('roster');
   $('[data-zip]').onclick=()=>run('zip');
   const close=()=>d.close();
   $('[data-close]').onclick=close;

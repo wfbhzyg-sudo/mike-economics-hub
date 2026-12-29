@@ -768,12 +768,21 @@ void start();
 
 document.addEventListener('click',async event=>{const b=event.target.closest('[data-platform-feedback]');if(b){const {openFeedback}=await import('/homework/platform-feedback.js');openFeedback(b);}});
 
-document.addEventListener('click',async e=>{
+document.addEventListener('click',e=>{
    const trigger=e.target.closest('[data-scans]');
-   if(!trigger)return;
+   if(trigger)void launchScans(trigger,trigger.dataset.batch);
+});
+window.addEventListener('mike:sheet-changed',discardScanIndex);
+window.addEventListener('mike:open-sheet',e=>{
+   const {key,page}=e.detail||{};
+   const trigger=document.querySelector('[data-open-teacher-mike]');
+   if(trigger&&key)void launchScans(trigger,key,{manualPage:page,forceManual:true});
+});
+async function launchScans(trigger,key,options){
    const version=state.version,renderedHash=location.hash;
    if(trigger.disabled||document.getElementById('sheet-review'))return;
    trigger.disabled=true;
+   if(key)discardScanIndex();
    const first=takeScanIndex(state.csrf);
    try{
      const [{openScans}]=await loadScanDesk();
@@ -785,6 +794,6 @@ document.addEventListener('click',async e=>{
        const y=$('#teacher-content').scrollTop;
        await render();
        if(location.hash===renderedHash)$('#teacher-content').scrollTop=y;
-     },trigger.dataset.batch,first);
+     },key,first,{...options,owner:state.user.id});
    }catch(e){first.controller.abort();toast(e.message);}finally{trigger.disabled=false;}
-});
+}

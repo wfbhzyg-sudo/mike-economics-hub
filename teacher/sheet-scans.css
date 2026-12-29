@@ -169,3 +169,63 @@ body dialog#sheet-review .sr-root select:not([multiple]):not([size]) {min-height
 @media(max-width:700px),(max-height:560px){
   .sr-extra {padding:8px 12px;}
 }
+
+/* The same review workspace also mounts inside the assistant's shadow root. */
+.pf{container-type:inline-size;min-width:0;width:100%;max-width:1024px;margin:0 auto;color:#263b4c;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+.sr-body>.pf{box-sizing:border-box;padding:12px 16px 16px;flex:none}
+.sr-body:has(>.pf){scroll-padding-bottom:72px}
+.pf *,.pf-drop{box-sizing:border-box;min-width:0}
+.pf [hidden]{display:none!important}
+.pf .pf-head,.pf .pf-line,.pf .pf-actions,.pf .pf-marks,.pf-drop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pf .pf-head,.pf .pf-line{justify-content:space-between}
+.pf .pf-head strong,.pf .pf-line span{flex:1}
+.pf .pf-head strong{font-size:18px}
+.pf-drop{justify-content:center;padding:20px 12px;border:1px dashed #acbfc2;border-radius:16px;background:#f2f7f4;text-align:center}
+.pf-drop small{flex:1 0 100%;color:#4f6462}
+.pf .pf-main{display:grid;gap:12px;padding:12px 0}
+.pf [data-pf-status]:not(:empty){padding:8px 0;color:#375964}
+.pf .pf-main button,.pf .pf-head button,.pf button[data-pf],.pf .pf-main select,.pf .pf-main input:not([type=checkbox]),.pf .pf-main textarea{
+ font:inherit;font-weight:500;color:#28475a;background:#fff;border:1px solid #c6d3d8;border-radius:12px;padding:8px 12px;min-height:44px;height:auto;max-width:100%;line-height:1.4;white-space:normal}
+.pf .pf-main button{cursor:pointer;justify-self:start}
+.pf .pf-main button:disabled{opacity:.5;cursor:default}
+.pf .pf-main button.pf-primary,.pf .pf-marks button[aria-pressed=true]{color:#fff;background:#215956;border-color:#215956}
+.pf .pf-main .pf-file{display:block;text-align:left;width:100%}
+.pf .pf-main button:focus-visible,.pf select:focus-visible{outline:2px solid #16646d;outline-offset:2px}
+.pf .pf-main p,.pf .pf-main h3{margin:4px 0}
+.pf .pf-main small,.pf .pf-stats{display:block;color:#506576;font-size:14px}
+.pf .pf-person,.pf .pf-row,.pf .pf-point{display:grid;gap:8px;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;padding:8px 0;border-bottom:1px solid #dfe5e8}
+.pf .pf-main .pf-person{grid-template-columns:minmax(0,1fr) auto}
+.pf .pf-person b,.pf .pf-person [data-thumb],.pf .pf-person small{grid-column:1/-1}
+.pf .pf-row label{display:flex;align-items:center;min-height:44px;gap:8px}
+.pf .pf-row input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:#215956}
+.pf .pf-main .pf-point{grid-template-columns:minmax(0,1fr) 80px}
+.pf .pf-main textarea,.pf .pf-main select,.pf .pf-main input[type=number]{width:100%;font-size:16px}
+.pf .pf-main textarea{resize:vertical;min-height:72px}
+.pf .pf-main summary{cursor:pointer;padding:12px 0;font-weight:600}
+.pf .pf-main details{white-space:pre-line;overflow-wrap:anywhere}
+.pf .pf-main .pf-warn{color:#865115}
+.pf .pf-main .pf-actions,.pf .pf-main .pf-marks{margin-top:12px}
+.pf .pf-marks button{min-width:44px}
+.pf .pf-main canvas,.pf .pf-main img{display:block;width:100%;max-width:100%;height:auto;border-radius:8px}
+.pf .pf-image{overflow:auto;overscroll-behavior-x:contain;margin-top:8px}
+.pf .pf-image.pf-wide canvas{width:var(--pf-scale,175%);max-width:none}
+.pf .pf-stage{display:grid;align-items:start;gap:16px}
+@container (min-width:680px){
+ .pf .pf-stage{grid-template-columns:1.4fr 1fr}
+ .pf .pf-sheet{position:sticky;top:0}
+ .pf .pf-image{max-height:56dvh}
+ .pf .pf-main .pf-person{grid-template-columns:1.6fr 1fr auto}
+ .pf .pf-person [data-thumb]{grid-column:1}
+ .pf .pf-person small{grid-row:3}
+}
+
+.pf .pf-image{touch-action:pan-x pan-y}
+@container (min-width:680px){
+ .pf .pf-frq .pf-sheet{grid-column:2;grid-row:1}
+ .pf .pf-frq .pf-rubric{grid-column:1;grid-row:1}
+ .pf .pf-frq{grid-template-columns:1fr 1.4fr}
+}
+@container (max-width:540px){
+ .pf [data-review-form] .pf-actions{position:sticky;bottom:0;z-index:1;background:white;padding-block:8px calc(8px + env(safe-area-inset-bottom))}
+ .pf .pf-main .pf-image{max-height:50dvh}
+}

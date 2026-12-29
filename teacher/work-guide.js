@@ -32,6 +32,8 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
  let current=classes.find(c=>c.id===state.classId)||classes[0];
  if(current)onSelectClass(current.id);
  const date=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'long'}).format(new Date());
+ let paperKey;
+ try{paperKey=JSON.parse(sessionStorage.getItem('sheet-return:'+state.user.id))?.key}catch{}
  const footer='<footer class="guide-foot"><details class="action-disclosure"><summary>更多功能</summary>'+link('feedback','反馈中心')+link('books','教材资源')+(state.meta.capabilities.admin?link('settings','批改设置'):'')+'</details><button class="teacher-mike" data-open-teacher-mike aria-label="打开 Mike 经济学伙伴"><img src="/assets/mike-companion-sketch.svg" alt="" width="24" height="24">问问 Mike</button></footer>';
  grid.innerHTML=`<div class="guide-masthead">
    <div><h1>教学工作台</h1><p>${date} · ${classes.length} 个在授班级<span data-total></span></p></div>
@@ -40,6 +42,7 @@ export function showGuide({main,state,hw,api,h,icon,fromToday,todos,onSelectClas
    <div class="guide-alert" role="status" hidden>部分数据暂不可用 <button type="button" data-retry>重新读取</button></div>
    ${current?`<div class="guide-hero">
     <section class="guide-classes-panel"><div class="guide-row"><h2>多班教学总览</h2>
+    ${/^[a-f0-9-]{36}$/.test(paperKey)?'<button data-scans data-batch="'+paperKey+'">继续收卷</button>':''}
     ${all.length>classes.length?'<a href="#classes" data-archive-link>查看归档班级 ›</a>':''}
     ${classes.length>6?'<button data-expand aria-expanded="false" aria-controls="guide-cards">全部 '+classes.length+' 班 ↓</button>':''}</div>
     <div id="guide-cards"></div></section>

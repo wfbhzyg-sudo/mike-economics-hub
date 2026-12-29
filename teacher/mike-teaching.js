@@ -419,5 +419,5 @@ export function createStudio({ui,api,log,input,form,status,message,close,host,cs
    reveal(box);
  }
  const restore=()=>{const id=remembered();if(id&&!busy)return read(id)};
- return {say,list,upload,restore,reset:clear,cancel:()=>{inflight?.abort();return busy},get active(){return !!task},get busy(){return busy}};
+ return {analyzeSheet:(classId,workId)=>act('analyze',{classId,workId,task:undefined,version:undefined,paper:undefined,token:undefined},'分析这份已发布纸卷'),say,list,upload,restore,reset:clear,cancel:()=>{inflight?.abort();return busy},get active(){return !!task},get busy(){return busy}};
 }
