@@ -174,12 +174,14 @@ export function financials(s,table,{meals,slept,work,maintenance,travel,played,c
 // Close a five-day review only after a full set of comparable school days.
 // A transfer removes the final roster entries, matching the bed list on settlement.
 export function review(history,endDay){
- const days=history.filter(r=>r.day<=endDay&&r.cash)
- if(days.length<5||days.length%5)return null
- const latest=days.slice(-5)
+ // Saves keep only the last 100 days. Anchor reviews to the calendar, and
+ // never combine disjoint or pre-ledger days into a single school week.
+ if(!Number.isInteger(endDay)||endDay<5||endDay%5)return null
+ const latest=history.filter(r=>r.day<=endDay&&r.day>endDay-5&&r.cash)
+ if(latest.length!==5||latest.some((r,i)=>r.day!==endDay-4+i))return null
  const total=f=>latest.reduce((v,r)=>v+f(r),0)
  const net=total(r=>r.income-r.upkeep)
  const quality=Math.round(total(r=>r.n*r.quality)/total(r=>r.n))
  const exits=total(r=>r.leaving),growth=total(r=>r.admitted)-exits
- return {number:days.length/5,net,quality,growth,exits,passed:net>=0&&quality>=75&&!exits}
+ return {number:endDay/5,net,quality,growth,exits,passed:net>=0&&quality>=75&&!exits}
 }

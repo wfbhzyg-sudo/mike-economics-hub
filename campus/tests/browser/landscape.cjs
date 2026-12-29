@@ -64,21 +64,7 @@ const device=async(b,width,height)=>{
    }
   }
   await click('lobby')
-  await click('learn')
-  if(width===844||width===1440){
-   for(let i=0;i<13;i++){
-    const coach=await p.locator('#coach').innerText()
-    assert(coach.includes((i+1)+' / 13'),coach)
-    if(i===1||i===5||i===9)await photo('coach'+i)
-    if(i===1)await click('confirm')
-    else if(i===6)await click('admit')
-    else await click('coach')
-    if(i===1)assert.match(await p.locator('#funds').innerText(),/55,040/)
-    if(i===6)assert.match(await p.locator('#count').innerText(),/12 \/ 20/)
-   }
-   await p.locator('#dialog[data-kind=graduate]').waitFor({timeout:60000})
-   await photo('result');await p.locator('#dialog [data-a=lobby]').click()
-  }else {await click('coach');await p.locator('#coach [data-a=lobby]').click()}
+  await require('./workshop.cjs').practice(p,{width,wk,photo})
   await p.locator('#menu').waitFor()
   assert.equal(await p.evaluate(()=>localStorage.getItem('nebs.principal.v1')),null)
   assert.deepEqual(errors,[])

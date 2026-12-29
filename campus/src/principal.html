@@ -41,7 +41,10 @@
  </div>
 </section>
 <div id="rotate" role="status"><div><i>↻</i>请将屏幕横过来<small>横屏后即可继续</small></div></div>
-<section id="coach" class="card" hidden></section>
+<section id="coach" class="card" aria-label="建校实习" hidden>
+ <div><button data-a="compact" aria-expanded="true" aria-controls="task" title="收起或展开实习卡"><small></small><span aria-hidden="true">⌃</span></button><button data-a="hint">提示</button><button data-a="lobby">退出</button></div>
+ <section id="task" aria-live="polite"><h3></h3><p></p><section class="route-options" hidden><button data-a="gate" class="mini yes">看全校</button><button data-a="grass" class="mini">先走草地</button></section></section>
+</section>
 <section id="visiting" class="card" hidden><b></b><button data-music></button><span>只读参观</span><button data-a="lobby" class="mini yes">离开校园</button></section>
 <button id="syncState" hidden></button>
 
