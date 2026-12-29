@@ -67,7 +67,7 @@ export function classroom(s,{votes,rows}) {
   const readout=['微观演示班','1 / 2','2 / 2',submitted+' / '+count,count+' 人已交',count+' 人已交',votes[0]+' 人答对'][step];
   return `<div class="stage">
     <div class="screen">
-      <div class="screen-head"><span>AP 微观经济学　/　票价上限</span><span>课堂示例</span></div>
+      <div class="screen-head"><span>AP 微观经济学　/　票价上限</span><button data-replay="current" aria-haspopup="dialog">实机画面 ${icon("external")}</button></div>
       <div class="slide" aria-live="polite">
         <h2>${titles[step]}</h2>
         ${step===5 ? `<div class="vote-chart">${votes.map((v,i)=>`<div><b>${letters[i]}　${q.options[i]} 张</b><span><i style="width:${100*v/count}%"></i></span><strong>${v} 人</strong></div>`).join('')}</div>` : graph(q,step>=2,step===6?0:null)}
@@ -78,7 +78,7 @@ export function classroom(s,{votes,rows}) {
       <div class="phone-head">${icon('phone')} 教师遥控</div>
       <div class="phone-state">${status[step]}</div>
       <div class="remote-page${step>0&&step<4?' digits':''}" aria-live="polite">${readout}</div>
-      <div class="phone-info">${step===0?`最高票价 ${q.price} 元`:step<3?'互动课件':step===3?`<progress value="${submitted}" max="${count}"></progress>`:step===4?'分布仅教师可见':step===5?'尚未揭晓':'全班 '+count+' 人'}</div>
+      <div class="phone-info">${step===0?`最高票价 ${q.price} 元`:step<3?'课件放映':step===3?`<progress value="${submitted}" max="${count}"></progress>`:step===4?'分布仅教师可见':step===5?'尚未揭晓':'全班 '+count+' 人'}</div>
       <div class="remote-actions">${next}
         ${step===6?button('reset','重新演示'):button('back',icon('left')+'上一步','',step===0?'disabled':'')}
       </div>

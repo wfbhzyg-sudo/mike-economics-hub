@@ -32,3 +32,19 @@ for (const price of [22,24,26]) test('one teacher, one price and one set of ball
     assert.equal(update(fixed,'vote',(pick+1)%3).corrected,false);
   }
 });
+
+import { frames } from '../scripts/brochure-src/replay.js';
+import { readdirSync } from 'node:fs';
+test('public capture set matches all nine paths including skip on first correct',()=>{
+  const used=new Set();
+  for(const p of [22,24,26])for(const pick of [0,1,2]){
+    const list=frames({...start(p),pick,voted:true});
+    assert.equal(list.length,pick?10:8);
+    const key=p+'ABC'[pick];
+    assert.equal(list[3][3].file,key+'-student');
+    assert.equal(list[5][3].file,key+'-board');
+    if(pick)assert.equal(list.at(-1)[2].file,key+'-teacher-after');
+    for(const shot of list)for(const d of shot.slice(2))used.add(d.file+'.webp');
+  }
+  assert.deepEqual(used,new Set(readdirSync('assets/brochure')));
+});

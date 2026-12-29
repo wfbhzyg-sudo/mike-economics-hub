@@ -6,13 +6,15 @@ import {pathToFileURL} from 'node:url';
 const pw=await import(process.env.PLAYWRIGHT_MODULE_URL||'playwright');
 const assets=Object.fromEntries([...readFileSync('unified-server.mjs','utf8').matchAll(/'(\/brochure[^']*)':'([^']+)'/g)].map(m=>m.slice(1)));
 const file=process.env.BROCHURE_PREVIEW;
+const deployed=process.env.BROCHURE_LIVE;
+if(deployed)assert.equal(deployed,'https://econbymike.com');
 for(const engine of ['chromium','webkit']){
  const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
   for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
    const errors=[], requests=[];
-   page.setDefaultTimeout(3500);
+   page.setDefaultTimeout(deployed?20000:4500);
    page.on('pageerror',e=>errors.push(e.message));
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,160))});
    // Preserve closed mode. Only the test runner can inspect the captured roots.
@@ -24,21 +26,22 @@ for(const engine of ['chromium','webkit']){
      };
      window.testRoots=roots;
    });
-   if(!file)await page.route('**/*',route=>{
+   if(deployed)page.on('request',r=>{if(r.method()!=='GET')requests.push(r.method())});
+   else if(!file)await page.route('**/*',route=>{
      const path=new URL(route.request().url()).pathname;
      if(path==='/api/portal/session')return route.fulfill({json:{user:null,csrf:'fixture'}});
-     const item=assets[path]||(path==='/assets/companion/quest-mike-0.webp'?path.slice(1):null);
+     const item=assets[path]||(path.startsWith('/assets/brochure/')||path==='/assets/companion/quest-mike-0.webp'?path.slice(1):null);
      if(item)return route.fulfill({path:resolve(item)});
      requests.push(path);return route.abort();
    });
    else page.on('request',r=>{if(r.url().startsWith('http'))requests.push(r.url())});
-   await page.goto(file?pathToFileURL(file).href:'http://localhost/brochure/');
+   await page.goto(deployed?deployed+'/brochure/':file?pathToFileURL(file).href:'http://localhost/brochure/');
    await page.evaluate(()=>document.fonts.ready);
    const snap=async name=>{if(process.env.BROCHURE_SHOTS)await page.screenshot({path:resolve(process.env.BROCHURE_SHOTS,engine+'-'+width+'-'+name+'.jpg'),quality:91})};
    const layout=async()=>assert.deepEqual(await page.evaluate(()=>{
      const issues=[];
      if(document.documentElement.scrollWidth>innerWidth)issues.push(document.documentElement.scrollWidth);
-     for(const root of [document,...testRoots.values()]){
+     for(const root of document.querySelector('dialog[open]')?[document.querySelector('dialog[open]')]:[document,...testRoots.values()]){
        const bounds=[...root.querySelectorAll('button,a,input,summary')].filter(el=>el.getClientRects().length&&!el.closest('.lp-overlay,.skip-link')).map(el=>{
          const r=el.getBoundingClientRect(),clip=el.closest('.list')?.getBoundingClientRect();
          return [el.textContent.slice(0,18),clip?{left:r.left,right:r.right,top:Math.max(clip.top,r.top),bottom:Math.min(clip.bottom,r.bottom)}:r];
@@ -63,6 +66,29 @@ for(const engine of ['chromium','webkit']){
    const at=async id=>{
      await page.waitForFunction(id=>location.hash==='#'+id&&document.querySelector('[aria-current="location"]')?.dataset.navLink===id,id);
      assert((await page.locator('#'+id).boundingBox()).y>=(await page.locator('header').boundingBox()).height-1);
+   };
+   const replay=async(price,choice)=>{
+     const dialog=page.locator('dialog.replay');
+     const click=async sel=>width<1000?await page.locator(sel).tap():await page.locator(sel).click();
+     await click('.watch');
+     const count=choice?10:8;
+     for(let step=0;step<count;step++){
+       await page.waitForFunction(()=>[...document.querySelectorAll('.frames img')].every(img=>img.complete&&img.naturalWidth));
+       const images=await dialog.locator('img').evaluateAll(imgs=>imgs.map(img=>{
+         const r=img.getBoundingClientRect(),f=img.closest('.frames').getBoundingClientRect();
+         return [img.src.split('/').pop(),r.width,r.height,r.left-f.left,f.right-r.right,r.top-f.top,f.bottom-r.bottom];
+       }));
+       assert(images.length>0&&images.every(i=>i[1]>80&&i[2]>90&&i.slice(3).every(n=>n>=-1)),JSON.stringify({step,width,images}));
+       assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth&&d.scrollHeight<=d.clientHeight));
+       if([3,5,6,8,9].includes(step))assert(images.at(-1)[0].startsWith(price+'ABC'[choice]+'-'));
+       if(price===24&&[1,3,5,8,9].includes(step))await snap('replay-'+step);
+       if(step===1||step===8){
+         await click('.device:last-child');assert(await dialog.locator('[data-zoom]').count());
+         await click('.device:last-child');assert.equal(await dialog.locator('[data-zoom]').count(),0);
+       }
+       await click('[data-next]');
+     }
+     await dialog.waitFor({state:'hidden'});
    };
    const initial=await pos();
    assert(initial<height-40);
@@ -91,6 +117,14 @@ for(const engine of ['chromium','webkit']){
        }
      }
      assert.match(await text('classroom','h2'),new RegExp(result));
+     if(!file){
+       await replay(price,choice);
+       assert.match(await text('classroom','h2'),new RegExp(result));
+       await tap('classroom','[data-replay]');
+       assert.match(await page.locator('#shot-title').innerText(),/揭晓/);
+       await page.keyboard.press('Escape');
+       await page.locator('dialog.replay').waitFor({state:'hidden'});
+     }
      await tap('classroom','a.primary');await at('workflow');
      if(choice!==0){
        await tap('correction','.ask');
@@ -127,7 +161,7 @@ for(const engine of ['chromium','webkit']){
    await tap('courses','[data-course=macro]');
    await tap('courses','summary');assert.match(await text('courses','.book'),/42 节/);
    assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-   console.log('PASS',file?'offline':'bundle',engine,width,height);
+   console.log('PASS',deployed?'production':file?'offline':'bundle',engine,width,height);
    await page.close();
   }
  } finally {await browser.close()}

@@ -15,7 +15,7 @@ export function correction(s,{rows}){
   const note=annotation(s);
   return `<div class="split">
     <div class="copy">
-      <div class="folio">课后　/　作业批阅</div>
+      <div class="folio">课后　/　作业批阅 ${pick?'<button data-replay="paper" aria-haspopup="dialog">看学生端'+icon('external')+'</button>':''}</div>
       <h2>批注写在原题旁，<br>学生接着改。</h2>
       <p>这道随堂练，课后还能直接留作业。小禾第一次圈的数、老师的批注和订正后的分数都留在这里。</p>
       <button type="button" class="ask" aria-expanded="${s.hint}" data-key="hint-" data-act="hint"><img src="/assets/companion/quest-mike-0.webp" alt="" loading="lazy" width="30" height="42">问 Mike　怎样读这张图？ ${icon(s.hint?'up':'right')}</button>
@@ -52,7 +52,7 @@ export function feedback(s,{rows,pending,gained,votes}){
   ];
   return `<div class="split">
     <div class="copy">
-      <div class="folio">反馈　/　下节课</div>
+      <div class="folio">反馈　/　下节课 <button data-replay="review" aria-haspopup="dialog">${s.pick?'看教师端':'看课堂小结'} ${icon('external')}</button></div>
       <h2>还有 ${pending.length} 人没改对。<br>下节课接着讲。</h2>
       <p>${demandErrors} 人把「想买多少」当成了「能卖多少」。${pending.length>demandErrors?'还有 1 人沿用了原来的均衡数量。':''}把这道题放进讲评题单，下次上课直接调出来。</p>
       ${button('queue',icon(s.queue?'check':'plus')+(s.queue?'已加入讲评题单':'加入讲评题单'),'',`class="queue" aria-pressed="${s.queue}"`)}

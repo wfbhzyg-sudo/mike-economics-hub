@@ -18,7 +18,10 @@ function sharedStyles(){
 }
 const sheet=sharedStyles();
 const mount = id => createClosedRoot(host(id),css,sheet);
+import { replay } from './replay.js';
 let state=start();
+const openReplay=replay(()=>state);
+document.querySelector('.watch').onclick=()=>openReplay('start');
 function render(root, html){
   const key=root.activeElement?.dataset.key;
   root.querySelector('.panel').innerHTML=html;
@@ -31,6 +34,8 @@ const roots=Object.keys(views).map(id=>{
   panel.className='panel';
   root.append(panel);
   root.addEventListener('click',e=>{
+    const opener=e.target.closest('[data-replay]');
+    if(opener)return openReplay(opener.dataset.replay);
     const button=e.target.closest('button[data-act]');
     if(!button)return;
     const {act,value}=button.dataset;

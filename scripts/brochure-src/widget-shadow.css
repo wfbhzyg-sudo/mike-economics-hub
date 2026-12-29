@@ -172,3 +172,9 @@ button[aria-pressed=true]{background:#e0ede6;color:#105340;border-color:var(--gr
  .remote-page.digits{font-size:14px}
  .detail{min-height:219px}
 }
+[data-replay]{font-size:13px;gap:4px;font-weight:550}
+[data-replay] .ui-icon{width:15px;height:15px}
+.folio{display:flex;align-items:center;gap:18px}
+.folio [data-replay]{color:var(--green)}
+.screen-head [data-replay]{color:#fff;margin-block:-10px}
+[data-replay]:hover{text-decoration:underline;text-underline-offset:4px}
