@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const {chromium, webkit} = await import(process.env.PLAYWRIGHT_MODULE_URL || 'playwright');
 const widths = [320, 390, 568, 768, 844, 1024, 1440];
-for (const at of [355, 370, 389, 459, 699, 779, 899, 999])
+for (const at of [349, 374, 389, 419, 489, 559, 699, 829, 940, 999, 1079])
   widths.push(at - 1, at, at + 1);
 const base = 'https://portal.invalid';
 const local = file => fileURLToPath(new URL('../' + file, import.meta.url));
@@ -25,13 +25,14 @@ for (const engine of [chromium, webkit]) {
           campusRequests.push(route.request().url());
           return route.fulfill({body:'campus',contentType:'text/html'});
         }
-        if (/^\/(apps\.js|assets\/(bento|live)\/[\w.-]+\.(js|css))$/.test(pathname))
+        if (/^\/(apps\.js|assets\/mike-companion-sketch\.svg|assets\/(bento|live)\/[\w.-]+\.(js|css|svg))$/.test(pathname))
           return route.fulfill({path:local(pathname.slice(1))});
         return route.fulfill({status:204,contentType:'application/javascript'});
       });
       await page.goto(base);
       const link = page.getByRole('link',{name:'NEBS Simulator',exact:true});
       await link.waitFor({timeout:5000});
+      assert.equal(await page.locator('.court').count(), role === 'student' ? 1 : 0);
       assert.equal(await link.getAttribute('href'),'/campus/');
       for (const width of new Set(widths)) {
         await page.setViewportSize({width, height:width < 700 ? 844 : 768});
@@ -40,7 +41,13 @@ for (const engine of [chromium, webkit]) {
           const logo = document.querySelector('.brand').getBoundingClientRect();
           const account = document.querySelector('.account').getBoundingClientRect();
           const hit = x => el.contains(document.elementFromPoint(x, r.y + r.height / 2));
-          return r.left >= logo.right && account.right <= innerWidth && r.height >= 44 &&
+          const court = document.querySelector('.court');
+          const controlHit = button => {
+            const b = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(b.x+b.width/2, b.y+b.height/2));
+          };
+          return (!court || controlHit(court)) && controlHit(document.querySelector('.account')) &&
+            logo.width >= (court && innerWidth <= 374 ? 42 : 80) && r.left >= logo.right && account.right <= innerWidth - 10 && r.height >= 44 &&
             document.documentElement.scrollWidth <= innerWidth + 1 &&
             el.scrollWidth <= el.clientWidth + 1 && hit(r.left+3) && hit(r.right-3) && hit(r.x+r.width/2);
         });

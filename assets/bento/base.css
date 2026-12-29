@@ -205,43 +205,6 @@ header {
 #app .campus-link:active {
   background: #dce9d2;
 }
-@media (min-width: 700px) and (max-width: 899px) {
-  #tools .buddy span {
-    display: none;
-  }
-  #tools .buddy {
-    padding-inline: 5px;
-  }
-}
-@media (min-width: 700px) and (max-width: 779px) {
-  #tools .welcome { display: none; }
-}
-@media (max-width: 459px) {
-  #app .campus-link {
-    padding-inline: 6px;
-    gap: 4px;
-    font-size: 12px;
-    line-height: 1.2;
-    white-space: normal;
-    text-align: center;
-  }
-  .campus-link span {
-    width: 5em;
-  }
-}
-@media (max-width: 389px) {
-  .campus-link svg {
-    display: none;
-  }
-  #app header .brand {
-    width: min(30vw, 111px);
-  }
-}
-@media (max-width: 355px) {
-  #app:has(#tools) header {
-    margin-inline: -6px;
-  }
-}
 .account,
 .buddy {
   padding-left: 6px;
@@ -3281,7 +3244,7 @@ body #app{height:auto; min-height:100%; padding-bottom:28px}
   .account-menu .row { padding: 8px; min-height: 44px; font-size: 15px; }
 }
 
-/* Keep the student actions on one line even with a long account name. */
+/* Allow room for both destinations before the floating companion is ready. */
 #tools .court {
   color: #81252b;
   border-color: #d4b787;
@@ -3289,18 +3252,55 @@ body #app{height:auto; min-height:100%; padding-bottom:28px}
   white-space: nowrap;
   flex: none;
 }
+@media (min-width: 700px) and (max-width: 1079px) {
+  #tools .buddy span {display: none}
+  #tools .buddy {padding-inline: 5px}
+  header:has(.court) {gap: 10px}
+  #tools .actions {gap: 7px}
+}
 @media (max-width: 940px) {
   #tools .court-name {display: none}
   header:has(.court) .account span {max-width: 5em}
 }
-@media (max-width: 780px) {
-  header:has(.court) .buddy span {display: none}
-}
-@media (max-width: 480px) {
-  header:has(.court) .brand {width: clamp(85px, 29vw, 121px)}
+@media (max-width: 829px) {
+  #tools .welcome {display: none}
   #tools .court {gap: 4px; padding-inline: 9px}
 }
-@media (max-width: 359px) {
+@media (max-width: 559px) {
+  #app .campus-link {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 12px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+  .campus-link span {width: 5em}
+}
+@media (max-width: 489px) {
   #tools .court {padding-inline: 7px}
-  #tools .court svg {display: none}
+  #tools .court svg,
+  #tools:has(.court) .campus-link svg {display: none}
+  #tools .actions {gap: 4px}
+}
+@media (max-width: 419px) {
+  header:has(.court) .brand {width: clamp(90px, calc(100vw - 283px), 121px)}
+  #tools:has(.court) .account {padding: 0 5px}
+  #tools:has(.court) .account svg {display: none}
+}
+@media (max-width: 389px) {
+  .campus-link svg {display: none}
+}
+@media (max-width: 374px) {
+  /* Show the book mark from the existing AP wordmark. */
+  header:has(.court) .brand {
+    width: 43px;
+    height: 34px;
+    object-fit: cover;
+    object-position: left center;
+  }
+  #tools .actions {gap: 3px}
+}
+@media (max-width: 349px) {
+  #app header .brand {max-width: calc(100vw - 235px)}
 }
