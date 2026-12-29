@@ -1,0 +1,77 @@
+/* A scrollable sheet with one persistent heading, whether opening a report or hiring staff. */
+#dialog{
+ --heading:55px;--gutter:20px;--panelwidth:432px;
+ margin:auto var(--pad) auto auto;width:var(--panelwidth);max-width:calc(100vw - 2 * var(--pad));
+ max-height:calc(100dvh - var(--top) - var(--base));padding:0 var(--gutter) 18px;color:inherit;
+ border:2px solid #b69159;box-shadow:inset 0 0 0 3px #fff8e9,inset 0 0 0 4px #cbb287b3,0 9px 32px #15271f30;
+ overscroll-behavior:contain;scroll-padding-top:var(--heading);scrollbar-width:thin;scrollbar-color:#b69560 transparent;user-select:text
+}
+#dialog::backdrop{background:#0c302524}
+body[data-mode=menu] #dialog{margin:auto}
+body[data-mode=menu] #dialog::backdrop{background:#081d1a6b}
+#dialog.admin{--panelwidth:clamp(470px,40vw,624px);scroll-padding-top:calc(var(--heading) + 53px)}
+#dialog.agenda{--panelwidth:475px}
+#dialog:is([data-kind=contract],[data-kind=exit],[data-kind=reset],[data-kind=remove],[data-kind=name],[data-kind=graduate]){margin:auto;--panelwidth:400px}
+#dialog .panel-head{
+ position:sticky;top:0;z-index:3;margin:0 calc(-1 * var(--gutter)) 14px;
+ height:var(--heading);display:flex;align-items:center;gap:9px;padding:0 var(--gutter);
+ background:var(--blueprint);color:#fff9e8;border-bottom:2px solid #c4a068;box-shadow:inset 0 -4px #144b41,inset 0 -5px #d8b36d66
+}
+#dialog h2{font:700 19px/1.18 var(--serif);margin:0;flex:1}
+#dialog .panel-head small{color:#ecd3a6;font:600 13px var(--serif);white-space:nowrap}
+#dialog .quiet{color:#fff8dd;background:#ffffff0c;border:1px solid #e8ca8d77;padding:5px 11px;min-height:35px}
+#dialog button{min-height:36px}
+#dialog .tabs{position:sticky;top:var(--heading);z-index:2;margin-top:-14px;margin-inline:calc(5px - var(--gutter));padding:5px 8px;border-radius:0;background:#f6ecd7;border-bottom:1px solid #c9af83}
+#dialog .tabs button,.prices button{font-size:14px;border-radius:4px;padding:6px 0}
+#dialog .tabs .active,.prices .active,#heatTools .layers [aria-pressed=true]{background:var(--green);color:var(--cream);box-shadow:none}
+#dialog p{font-size:14px;line-height:1.7;font-weight:500;margin:10px 0;color:#514737}
+#dialog .primary{width:100%;margin-top:12px}
+#dialog input{background:#fffefa;border-radius:4px;border:1px solid #ad935e;font:inherit;width:100%;padding:12px;color:inherit}
+#dialog .totals,.sheet{padding:8px 0;margin:12px 0;line-height:1.8;border-block:1px dashed #cdb48e;font-size:14px}
+#dialog .row{display:flex;justify-content:space-between;gap:9px;align-items:center;padding:3px 0}
+#dialog .option,.campuslist button{width:100%;white-space:normal;text-align:left;padding:11px 13px;border:1px solid #c7af85;background:#fffdf5;margin:7px 0}
+#dialog .option.current{background:#d8e8d8;border-color:#639075}
+#dialog .option small{margin-top:4px}
+#dialog .option span,.points{font-weight:700;color:var(--green)}
+#dialog .option:enabled:hover,.campuslist button:hover{background:#faebcc}
+.campuslist{margin:14px 0}
+.campuslist button{display:flex;align-items:center;gap:9px}
+.campuslist span{flex:1}
+.campuslist b{color:var(--rust)}
+#dialog :is(.candidate,.accounts section,.hint,.notice,.week,.choice,.eventline,.assets,.outlook div,.learn,.prices,.mini),#heatTools :is(.layers,.envstats,.layers button){border-radius:5px}
+#dialog .candidate b,.subhead{font-family:var(--serif)}
+#dialog .candidate span{border-radius:4px;background:#e3ecdb}
+#dialog .candidate{padding:11px}
+#dialog .gridplan{grid-template-columns:46px 1fr 1.55fr 49px;gap:8px}
+#dialog .gridplan select{border-radius:4px;min-height:36px;padding:6px}
+#dialog .statsheet{margin:11px 0;padding-bottom:11px}
+#dialog .statsheet b{font-size:17px}
+#dialog .planrow{margin-bottom:10px}
+#dialog .notice,#dialog .hint{margin:10px 0}
+#dialog .outlook div:first-child{background:#d5e7da}
+#heatTools{width:260px;padding:14px}
+#heatTools .layers{gap:2px}
+#heatTools button{min-height:36px}
+#heatTools .line:first-child strong{font:700 17px var(--serif)}
+#heatTools .actions{gap:4px}
+#heatTools .place{margin-top:10px;padding-top:10px}
+#coach{left:auto;right:var(--pad);width:min(305px,31vw);padding:15px;z-index:4}
+#coach div,#visiting{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#coach div{background:var(--blueprint);padding:6px 14px;margin:-15px -15px 12px;color:#fff8e4}
+#coach small{color:#f5da9f}
+#coach h3{font:700 21px var(--serif);margin:0}
+#coach p{font-size:14px;margin:7px 0 12px;line-height:1.6}
+#coach .next{width:100%;justify-content:center;min-height:42px;font-size:15px}
+#visiting{z-index:4;width:auto;top:var(--top);padding:6px 9px}
+#visiting span{font-size:12px;color:#785d34}
+[data-mode=visit] :is(#planner,header,footer,#levels .add,[data-a=heat]),[data-mode=learn] :is(#lens,#planner,#levels,#go,#day,#context,#clearView){display:none!important}
+[data-mode=learn] :is(header,footer,#view){pointer-events:none}
+[data-mode=learn] #bar{max-width:83vw}
+[data-mode=learn] :is(header,footer) [data-a]:not(.target){opacity:.65;pointer-events:none}
+[data-mode=learn] .target,[data-mode=learn] header [data-a=lobby]{pointer-events:auto!important;opacity:1!important}
+[data-mode=learn] .target{outline:3px solid #db8532;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+ #dialog[open]{animation:unfold .2s ease-out}
+ [data-mode=play] #dialog:is(.admin,.agenda,[data-kind=mood],[data-kind=report]){animation:sheet .21s ease-out}
+ @keyframes sheet{from{opacity:.6;transform:translateX(14px)}}
+}

@@ -1,4 +1,6 @@
 const paths={
+ cup:'<path fill="#f4d18b" d="M11 7H3c0 9 4 12 10 12m12-12h8c0 9-4 12-10 12M16 19h4v9h-4z"/><path fill="#f0c675" d="M8 4h20c-1 13-4 18-10 18S9 17 8 4Z"/><path d="M13 8q0 6 3 9" stroke="#fff1ba" stroke-width="3"/><path fill="#a55c35" d="M11 27h14l2 5H9z"/>',
+ guide:'<path fill="#a85d40" d="M4 5Q11 3 18 7q6-4 14-2v25q-8-2-14 1-7-3-14-1z"/><path fill="#f6e6b9" d="M6 3q6-1 12 3 6-4 12-3v23q-6-1-12 3-6-4-12-3Z"/><path d="M18 6v23M9 10l6 1M9 14l6 1M9 18l6 1m6-8 6-1m-6 5 6-1m-6 5 6-1" stroke-width="1.4"/>',
  stair:'<path fill="#ffbf67" d="M3 31v-6h8v-6h7v-6h7V6h7v25Z"/><path stroke="#29624f" stroke-width="2.6" d="M4 17 17 4M9 4h8v8"/>',
  hall:'<path d="M3 7h30v22H3z" fill="#96d1bd"/><path d="M3 11h30M3 25h30"/><path d="M9 18h17m-4-4 5 4-5 4" stroke-width="2.6"/>',
  person:'<circle cx="18" cy="10" r="7" fill="#ffc26d"/><path d="M5 31v-4c0-13 26-13 26 0v4z" fill="#4a9682"/><path d="M13 19l5 7 5-7" fill="#fff4dc"/>',

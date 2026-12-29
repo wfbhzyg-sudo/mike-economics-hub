@@ -1,3 +1,4 @@
+const {planPoint}=require('./board.cjs')
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
 const url=require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-横屏校长版.html').href
 const key='nebs.principal.v1',mobile=process.argv.includes('--touch')
@@ -56,13 +57,13 @@ const key='nebs.principal.v1',mobile=process.argv.includes('--touch')
   // Edit a real shared exterior window via the wall editor, verify a score
   // change and undo without losing the selected room.
   await click('flat')
-  const point=(x,z)=>mobile?[457+(x-25)*3*265/147,195+(z-23)*3*265/147]:[798+(x-25)*3*745/147,450+(z-23)*3*745/147]
+  const point=(x,z)=>planPoint(mobile,x,z)
   await tap(...point(14.5,17.5));assert.match(await text(),/工坊/)
   const before=await p.locator('.envstats').innerText()
   await click('retrofit');await click('opening-wall')
   // view.detail frames a 2 x 3 room around (14, 17.5).
-  const px=mobile?844*3/Math.max(22,17*Math.sin(1.26)*844/265):1440*3/Math.max(22,17*Math.sin(1.26)*1440/745)
-  await tap((mobile?457:798)+px,(mobile?195:450)-.76*px*Math.cos(1.26)/3)
+  const px=mobile?844*3/Math.max(22,17*Math.sin(1.26)*844/280):1440*3/Math.max(22,17*Math.sin(1.26)*1440/750)
+  await tap((mobile?430:782)+px,(mobile?195:450)-.76*px*Math.cos(1.26)/3)
   assert.equal((await data()).items.find(a=>a.kind==='lab').openings?.at(-1).type,'wall')
   await click('done');await click('map')
   assert.notEqual(before,await p.locator('.envstats').innerText())

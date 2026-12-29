@@ -1,6 +1,10 @@
 # NEBS Simulator · 校长模式
 
-学生以校长身份从空地规划学校，在 3 米网格绘制楼层和房间，管理师资、课程和收支。 登录一页通后，学生和教师都可从首页顶部点击「NEBS Simulator」。在学生作业页和教师工作台，也可从账户菜单打开游戏。[在线入口](https://econbymike.com/campus/) 复用一页通的登录会话。主菜单可进入 13 步独立练习，或只读参观新纪元校园。示范校按校区平面图与照片简化，室内布置和经营数据为游戏设定。
+学生以校长身份从空地规划学校，在 3 米网格绘制楼层和房间，管理师资、课程和收支。 登录一页通后，学生和教师都可点击首页的「NEBS Simulator」卡片。在学生作业页和教师工作台，也可从账户菜单打开游戏。[在线入口](https://econbymike.com/campus/) 复用一页通的登录会话。主菜单可进入 13 步独立练习，或只读参观新纪元校园。示范校按校区平面图与照片简化，室内布置和经营数据为游戏设定。
+
+## 视图与操作
+
+主菜单和工具栏共用入口的制图网格与校舍插画。触屏手机默认收起左侧工具，点「建造」切换基础、设施和地标。相机旁的四角图标或 F 可切换净屏，净屏时只能查看和移动视角，Esc 或再次点击恢复工具和草稿。右侧校务面板关闭后恢复打开前的视角。
 
 ## 运行和验证
 
@@ -11,12 +15,13 @@ npm ci
 npm run build
 npm test
 npm run check
+node tests/browser/workspace.cjs
 ```
 
 - 双击上一级的「NEBS Simulator-横屏校长版.html」即可离线建校。旧版离线存档沿用 nebs.principal.v1，浏览器会按文件路径或来源隔离存储。在线学校单独保存，不能将本机存档直接导入排行榜。
 - npm run web 只构建线上 dist。由 Portal 同源提供，普通静态服务器缺少登录与存档接口。npm run build -- --legacy 可同时重建早期双院和固定地块版。
 - npm test 执行规则与服务端用例。集成用例需要完全独立的临时 PostgreSQL，端口 57953，Unix 套接字目录通过 NEBS_TEST_SOCKET 传递，须匹配 /tmp/nebsdb.*。缺少时自动跳过数据库用例。禁止在正式数据库执行测试。
-- 浏览器用例需要本机 Chrome 和可解析的 Playwright。未安装时可用 npm install --no-save --package-lock=false playwright。可选安装 WebKit 并用 npm run check -- --webkit 验证。tests/browser 中七组 *-check.cjs 回归可加 --touch，facade-check 同时需要两份旧版构建。截图在 checks。
+- 浏览器用例需要本机 Chrome 和可解析的 Playwright。未安装时可用 npm install --no-save --package-lock=false playwright。可选安装 WebKit 并用 npm run check -- --webkit 验证。workspace.cjs 也可加 --webkit。线上复用首页的 /assets/bento/campus-model.webp，离线包从 src/assets/ui/ 内嵌同一插画。tests/browser 中七组 *-check.cjs 回归可加 --touch，facade-check 同时需要两份旧版构建。截图在 checks。
 - 电脑使用 WASD 或方向键平移，Q/E 旋转，＋/− 缩放，H 全校，PageUp/PageDown 切层。触屏单指画图，选择模式下可单指平移，双指平移、缩放或旋转。竖屏暂停。
 
 ## 代码归属
@@ -27,7 +32,7 @@ npm run check
 |src/game|无 DOM 的游戏规则、天气、财务、积分、示范校和寻路。浏览器与服务端共用。|
 |src/scene|Three.js 相机、预览、合批场景生命周期和落成效果。|
 |src/controls|键盘与多点指针手势。|
-|src/ui、src/styles|面板、教程、排行与样式，横屏断点集中在 landscape.css 和 menu.css。|
+|src/ui、src/styles|面板、教程、排行与样式，横屏断点集中在 landscape.css 和 menu.css，纸面和图纸材质在 paper.css，操作窗通用样式在 panels.css，workspace.js 管理分组与收起状态。|
 |src/online、server|客户端顺序保存，服务端授权、持久化、操作校验、增量撤销、模拟工作线程。|
 |src/principal.html、src/principal.js|页面和主流程，连接输入、视图与规则。|
 |scripts、tests、docs|构建和历史资料脚本、自动化用例、[玩法备查](docs/gameplay.md)。|
