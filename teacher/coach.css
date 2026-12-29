@@ -38,7 +38,9 @@
 .ca-cells i{display:inline-block;min-width:46px;padding:4px;background:#fbe8da;color:#8f3d1c;border-radius:6px;font:600 12px/1.5 system-ui;text-align:center}
 .ca-cells i.ca-ok{background:#e5f5ee;color:#116657}
 .ca-meta{margin-top:12px;flex-wrap:wrap;border-top:1px solid var(--ca-border);padding-top:9px}
-.ca-dialog .ca-tabs{flex-wrap:wrap;margin-bottom:12px}.ca-tabs .ca-link{margin-left:auto}
+.ca-dialog .ca-tabs{flex-wrap:wrap;margin-bottom:12px}.ca-tabs .ca-link:first-of-type{margin-left:auto}
+.ca-numbers{display:flex;gap:6px;min-width:0}
+.ca-dialog .ca-numbers button{white-space:nowrap}
 .ca-images img{display:block;max-width:100%;height:auto;max-height:55vh;margin:0 auto;object-fit:contain}
 .ca-form label,.ca-time{justify-content:space-between;flex-wrap:wrap}
 .ca-progress{margin-bottom:12px;padding:10px;background:#edf6f3;border-radius:9px}
@@ -148,3 +150,17 @@
 }
 .ca-dialog :is(.ca-picker,.ca-reportbar) select{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ca-person [data-ca=source]{margin-inline-start:6px;text-decoration:underline;text-underline-offset:3px}
+
+/* Keep group actions together even when the diagnosis spans several lines. */
+.ca-person summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.ca-person .ca-cells{min-width:0;max-width:68%;flex-wrap:wrap;justify-content:flex-end}
+.ca-dialog .ca-cells i{white-space:nowrap}
+.ca-dialog header b{min-width:0;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .ca-dialog .ca-group-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+ .ca-dialog .ca-group-head b{overflow-wrap:anywhere}
+ .ca-dialog .ca-tabs{gap:4px 12px}
+ .ca-dialog .ca-numbers{flex:1 1 auto}
+ .ca-dialog .ca-tabs [data-ca=q]{padding-inline:2px;min-width:44px;flex:1}
+ .ca-dialog .ca-numbers:has(:nth-child(4)){flex-basis:100%}
+}

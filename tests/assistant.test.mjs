@@ -5,9 +5,9 @@ import {createStore} from '../homework-server/store.mjs';
 import {createLibrary} from '../homework-server/library.mjs';
 import {bankDraftQuestion} from '../homework/library-draft.js';
 import {coach,refresh} from '../homework-server/assistant.mjs';
-import {scope} from '../homework-server/assistant-data.mjs';
+import {scope,results,busy} from '../homework-server/assistant-data.mjs';
 import {studentCanAccessAssignment} from '../homework-server/assignment-audience.mjs';
-import {collect,divide} from '../homework-server/assistant-model.mjs';
+import {collect,divide,shortlist,usable} from '../homework-server/assistant-model.mjs';
 
 test('two independent misses, correction and recovery, even split without singleton leftovers',()=>{
  const xs=[1,2,3,4].map(time=>({time,unit:'u',topic:'4.2',skill:'A',sid:'x',correct:time>2}));
@@ -24,6 +24,24 @@ test('group evidence excludes unrelated choices and corrected work, including cr
  const [mixed]=divide([['s',rows]],{groups:[{title:'T',codes:['q0|B','q2|B','q3|B']}]},'T',8);
  assert.equal(mixed.skill,'');
  assert.deepEqual(mixed.members[0].rows.map(r=>r.basis),[true,false,true,false]);
+});
+test('practice selection ranks the supporting skill, ignores unrelated and corrected misses, and skips reused diagrams',()=>{
+ const group={members:[{sid:'s',rows:[{basis:true,skill:'A'},{basis:true,skill:'A'},...Array(4).fill({skill:'B',fixed:true})]}],prefer:[]};
+ const q=(id,skill)=>({id,skill,type:'choice',answer:'A',status:'ready',questionImages:['pic'+id]});
+ const pool=[q('0','B'),q('1','A'),q('2','A'),q('3','A')];
+ const seen=new Map([['s',new Set(['1'])]]);
+ assert.deepEqual(shortlist(group,pool,seen,2).slice(0,2).map(q=>q.id),['2','3']);
+ assert.equal(usable({...pool[0],optionLabels:['A','A','C']}),false);
+ assert.equal(usable({...pool[0],optionLabels:['A','C','D']}),false);
+});
+test('Beijing daily cap, weekly cap, and submitted but incomplete work',()=>{
+ const now=Date.parse('2026-12-20T16:01:00Z'),item={ids:['s'],aid:'a',qids:['a1','a2']};
+ const log=at=>({cls:'c',at,items:[item]});
+ assert(!busy('s',[log(now-120000)],now));
+ assert(busy('s',[log(now-1000)],now));
+ assert(busy('s',[1,2,3].map(n=>log(now-n*86400000)),now));
+ const [r]=results([{sid:'s',aid:'a',qid:'a1',correct:true}],[log(now)],{id:'c'},[{assignmentId:'a',studentId:'s'}]);
+ assert.equal(r.completed,1);assert.equal(r.passed,0);
 });
 const url=process.env.TEST_DATABASE_URL;
 test('coach: real SQL, anonymous clustering, transactional targeted delivery, replay, expiry and cancellation',{skip:!url},async()=>{
@@ -46,6 +64,7 @@ test('coach: real SQL, anonymous clustering, transactional targeted delivery, re
      await db.put('library-question',q);
      await db.put('file',{id:q.questionImages[0],purpose:'question',owner:user.id,mime:'image/png'});
    }
+   await db.put('library-question',{...qs[0],id:'a-copy',answer:'A'});
    const rubric=qs.slice(0,2).map((q,i)=>bankDraftQuestion(q,unit,i,{}));
    const at=new Date(Date.now()-86400000).toISOString();
    await db.put('assignment',{id:'work',version:1,title:'U4 小测',teacherId:user.id,courseId:'micro',classIds:['c1'],published:true,rubric,publishedAt:at});
@@ -73,13 +92,31 @@ test('coach: real SQL, anonymous clustering, transactional targeted delivery, re
    assert.equal(roster.length,view.size);
    assert(!roster.includes('同学9'));
    assert.deepEqual(view.groups.map(g=>g.count),[4,3]);assert(view.groups.every(g=>g.ai));
-   assert.ok(view.groups.every(g=>g.options.every(k=>!['q00','q01'].includes(k))));
+   assert.ok(view.groups.every(g=>g.options.every(k=>!['a-copy','q00','q01'].includes(k))));
    await assert.rejects(()=>coach(ctx,{cls:'other'}));
    await assert.rejects(()=>coach({...ctx,user:{id:'x',role:'student'}}));
    const send={action:'send',key:randomUUID(),group:'all',cls:cls.id,due:summary.due,version:view.version,cycle:view.cycle};
    await assert.rejects(()=>coach(ctx,{...send,cls:'other'}));
    await assert.rejects(()=>coach(ctx,{...send,picks:{0:[0,1,1]}}));
+   const correction={id:'fix0',studentId:'learner0',submissionId:'sub0',assignmentId:'work',questionId:'1',status:'passed'};
+   await db.put('correction-review',correction);
+   await assert.rejects(()=>coach(ctx,{...send,key:randomUUID()}),/变化|重新分析/);
+   await db.remove(correction.id);
+   assert.equal((await db.list('assignment')).length,1);
+   await db.put('library-question',{...qs[0],answer:'D',version:2});
+   await assert.rejects(()=>coach(ctx,{...send,key:randomUUID()}),/变化|重新分析/);
+   await db.put('library-question',qs[0]);
+   const picked=view.groups[0].options[0];
+   await db.put('self-practice-attempt',{id:'prior',studentId:'learner1',status:'submitted',questions:[{id:picked}]});
+   await assert.rejects(()=>coach(ctx,{...send,key:randomUUID()}),/做过|重新分析/);
+   await db.remove('prior');
    const ready=performance.now();
+   const failing={...ctx,publishPaper:async(...args)=>{
+     await ctx.publishPaper(...args);
+     if(args[0].title.endsWith(' 2'))throw Error('second paper failed');
+   }};
+   await assert.rejects(()=>coach(failing,{...send,key:randomUUID()}),/second paper failed/);
+   assert.equal((await db.list('assignment')).length,1);
    const [a,b]=await Promise.all([coach(ctx,send),coach(ctx,send)]);
    console.log('coach timings ms',Math.round(read-start),Math.round(ready-read),Math.round(performance.now()-ready));
    assert.deepEqual(a.receipt,b.receipt);assert.equal(a.receipt.items.length,2);
@@ -92,17 +129,39 @@ test('coach: real SQL, anonymous clustering, transactional targeted delivery, re
    for(const s of students.slice(0,7))assert.equal(papers.filter(a=>studentCanAccessAssignment(a,s)).length,1);
    await assert.rejects(()=>coach(ctx,{...send,key:randomUUID()}));
    assert.equal((await coach(ctx)).classes[0].total,0);
-   await coach(ctx,{action:'undo',id:a.receipt.id});
+   await assert.rejects(()=>coach(ctx,{action:'undo',id:a.receipt.id,cls:'other'}));
+   await coach(ctx,{action:'undo',id:a.receipt.id,cls:cls.id});
    assert.equal((await coach(ctx)).classes[0].total,7);
-   const first=await coach(ctx,{...send,group:0,key:randomUUID()});
+   const first=await coach(ctx,{...send,group:0,key:randomUUID(),picks:{0:[3,1,2]}});
+   const actual=await db.get(first.receipt.items[0].aid);
+   assert.deepEqual(actual.rubric.map(q=>q.libraryQuestionId),[3,1,2].map(i=>view.groups[0].options[i]));
    assert.equal((await coach(ctx)).classes[0].total,3);
    await db.put('mcq-attempt',{id:'attempt',assignmentId:first.receipt.items[0].aid,startedAt:new Date().toISOString()});
    await assert.rejects(()=>coach(ctx,{action:'undo',id:first.receipt.id}),/开始作答/);
    const next=(await coach(ctx)).classes[0];
    const req={...send,cycle:next.cycle,key:randomUUID()};
    await assert.rejects(()=>coach({...ctx,availableStudents:async()=>students.slice(1)},req));
+   const winner=await coach(ctx,req);
+   assert.equal(winner.receipt.items.length,1);
+   assert.equal(winner.receipt.items[0].total,3);
+   await coach(ctx,{action:'undo',id:winner.receipt.id});
    const exclude=view.groups[1].options[0];await db.remove(exclude);
    await assert.rejects(()=>coach(ctx,req));
    assert.equal((await db.list('assignment')).filter(a=>a.coach&&!a.deletedAt).length,1);
+   // Retaking a question in the current window must not turn a previous valid first answer into a new miss.
+   const old=new Date(Date.now()-40*86400000).toISOString();
+   await db.put('assignment',{...await db.get('work'),id:'older',publishedAt:old});
+   await db.put('submission',{...await db.get('sub4'),id:'past',assignmentId:'older',submittedAt:old,choices:{1:'A',2:'A'}});
+   const dueAt=new Date(Date.now()+3600000).toISOString();
+   for(const id of ['pending1','pending2']){
+     await db.put('assignment',{...await db.get('work'),id,dueAt,individualRecipients:{c1:['learner5','learner6']}});
+     await db.put('submission',{id:'done-'+id,studentId:'learner5',assignmentId:id,status:'submitted',submittedAt:at});
+   }
+   await refresh(await scope(ctx));
+   const fresh=(await coach(ctx,{cls:cls.id})).classes[0];
+   assert(fresh.unobserved.includes('同学4'));
+   assert(fresh.deferred.includes('同学6'));
+   assert(!fresh.deferred.includes('同学5'));
+   assert.deepEqual(fresh.groups.flatMap(g=>g.members.map(m=>m.name)),['同学5']);
  }finally{await db.query('DROP SCHEMA '+schema+' CASCADE');await db.pool.end()}
 });
