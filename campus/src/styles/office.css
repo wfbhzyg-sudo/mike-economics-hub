@@ -1,0 +1,75 @@
+#office{padding:8px 14px;background:#25604e;color:#fff9e6;font-size:15px;display:flex;align-items:center;gap:6px}
+#office:hover{background:#337963}
+#office svg{width:23px;height:23px}
+#dialog.admin{width:666px;font-variant-numeric:tabular-nums}
+#dialog.admin h2{margin:0 0 13px}
+#dialog.admin .quiet{background:#eee3cf;border-radius:9px;padding:5px 12px}
+#dialog.admin .tabs,.prices{display:grid;grid-template-columns:repeat(4,1fr);border-radius:10px;padding:4px;background:#eee4ce;gap:4px}
+.tabs button,.prices button{border-radius:7px;padding:9px 0;font-size:15px}
+.tabs button:hover,.prices button:hover{background:#fff6dd}
+.tabs button.active,.prices button.active{background:#22644f;color:white;box-shadow:0 2px #10392c}
+.prices button.active small{color:#f9f1d9}
+.statsheet{display:grid;grid-template-columns:1.1fr 1fr 1.1fr;margin:17px 0;text-align:center;border-bottom:1px dashed #bbab8e;padding-bottom:14px}
+.statsheet div+div{border-left:1px solid #dfceaf}
+.statsheet b{font-size:21px;display:block;margin-top:2px}
+#dialog .plus{color:#23644c}
+#dialog .minus,#funds.minus{color:#b04323}
+.planrow{margin-bottom:16px}.planrow div{display:flex;gap:5px}
+.admin select{font:inherit;color:inherit;font-size:14px;border:1px solid #b19e82;border-radius:8px;padding:9px 7px;background:#fffdf7;cursor:pointer;min-width:0}
+.admin select:focus-visible{outline:2px solid #338364}
+.gridplan{display:grid;grid-template-columns:60px 1fr 1.6fr 54px;gap:9px 12px;align-items:center;font-size:14px}
+.gridplan>*:nth-child(4n){text-align:right}
+.gridplan select:nth-child(4n+2){background:#ffedc3}
+.gridplan select:nth-child(4n+3){background:#ebf2e5}
+.need{margin:13px 0 10px}
+.notice,.hint{font-size:13px;background:#f7eacb;border-radius:9px;padding:10px 12px;margin:14px 0;line-height:1.65}
+.notice{background:#ffddbb;color:#843518}
+.subhead{font-size:15px;margin:16px 0 9px}
+.faculty,.accounts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.candidate,.accounts section{border:1px solid #cfb995;border-radius:12px;background:#fffcf3;padding:12px 14px}
+.candidate b{font-size:17px}
+.candidate span{font-size:13px;color:#245d4f;background:#e5efdf;padding:3px 8px;border-radius:8px}
+.candidate>small{margin:6px 0 10px;font-size:13px}
+.candidate .mini{font-size:13px}
+.prices{grid-template-columns:repeat(5,1fr)}
+.sheet{margin:12px 0;padding:5px 0;border-block:1px dashed #cebb9f}
+.sheet .row,.accounts .row{font-size:14px}
+.sheet .row:last-child{font-size:16px;color:#215a47}
+.accounts .subhead{margin:0 0 4px;color:#235e4b}
+.admissions{display:flex;gap:7px;flex-wrap:wrap}.policytext{margin-top:14px}
+.recent button{display:grid;align-items:center;grid-template-columns:72px 1fr 95px;width:100%;padding:7px 0;font-size:14px;text-align:left}
+.recent button span:last-child{text-align:right}
+.recent i{border-radius:6px;height:9px;background:#eadfc8;justify-content:start}
+.recent u{height:100%;background:#40816b;border-radius:6px}
+.recent .loss{background:#de7b51}
+.recent button:hover{background:#ffedc3}
+#dialog .reportdetail summary{cursor:pointer;padding:6px 0;color:#205945}
+#dialog .reportdetail .accounts{grid-template-columns:1fr}
+#dialog .reportdetail .accounts section{padding:6px 11px}
+@media(max-width:850px){#office{position:fixed;bottom:calc(var(--pad) + 4px);left:50%;translate:-50% 0;padding:7px 10px;font-size:14px}body.live #office{display:none}}
+@media(min-width:761px) and (max-width:850px),(max-height:490px){#office{position:static;translate:none}#office svg{display:none}}
+@media(max-width:580px){
+ #dialog.admin{padding:14px;max-width:calc(100vw - 18px);max-height:94dvh}
+ #dialog.admin h2{font-size:20px;margin-bottom:9px}
+ .tabs button,.prices button{font-size:13px}
+ .statsheet{margin:12px 0;padding-bottom:10px}.statsheet b{font-size:15px}
+ .planrow div{gap:3px}.planrow button.mini{padding:7px 8px}
+ .admin select{font-size:13px;padding:10px 2px}
+ .gridplan{grid-template-columns:41px 1fr 1.7fr 39px;gap:8px 4px;font-size:12px}
+ .faculty,.accounts{grid-template-columns:1fr}
+ .need{font-size:13px}
+ .candidate{padding:10px 12px}
+ .notice,.hint{font-size:12px;padding:8px 10px}
+ .admissions .mini{padding:8px}
+}
+@media(max-width:365px){#office svg{display:none}#office{padding:8px}#dialog.admin{padding:10px}.planrow button.mini{padding:6px}.planrow{gap:3px}.gridplan select{font-size:12px}}
+#office{width:auto;height:auto;justify-content:center;white-space:nowrap}
+@media(max-width:760px) and (min-height:491px){#office{min-height:40px}}
+@media(max-width:365px) and (min-height:491px){#office{min-width:58px}}
+#dialog.admin .tabs{position:sticky;top:0;z-index:2;box-shadow:0 -15px 0 var(--cream)}
+.week{border:1px solid #c3cda8;background:#eaf0db;padding:9px 12px;margin:10px 0;border-radius:9px}
+.week small{margin-top:4px}
+#context .classlist{font-size:12px;line-height:1.7;margin-top:6px}
+#context .classlist div{border-top:1px dashed #cbb893;padding:3px 0}
+@media(max-width:760px){#context{max-height:calc(100dvh - 255px);overflow:auto}#context .classlist{font-size:11px}}
+@media(max-height:490px){#context{top:60px;max-height:calc(100dvh - 138px)}}

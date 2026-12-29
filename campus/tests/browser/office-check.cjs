@@ -1,0 +1,75 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
+const url=require('url').pathToFileURL(process.cwd()+'/../铃响之前-横屏校长版.html').href
+const key='nebs.principal.v1'
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ try{
+ const {example}=await import('../../src/game/architect.js')
+ const mobile=process.argv.includes('--touch')
+ const p=await b.newPage({hasTouch:mobile,viewport:mobile?{width:844,height:390}:{width:1440,height:900}})
+ const errors=[]
+ p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+ p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())})
+ p.setDefaultTimeout(6500)
+ const dir='checks/校务经营实机预览/'
+ fs.mkdirSync(dir,{recursive:true})
+ const snap=async f=>{
+  await p.waitForTimeout(150)
+  const {width,scroll}=await p.locator('dialog').evaluate(d=>({width:d.clientWidth,scroll:d.scrollWidth}))
+  assert(scroll<=width+1,f+' overflow '+scroll+' vs '+width)
+  await p.screenshot({path:dir+(mobile?'手机':'')+f+'.jpg',quality:89})
+ }
+ const click=async a=>{
+  const el=(await p.locator('dialog').isVisible()?p.locator('dialog'):p).locator('[data-a="'+a+'"]:visible').first()
+  await (mobile?el.tap():el.click())
+ }
+ const data=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)
+ const pick=(kind,i,val)=>p.locator('select[data-pick="'+kind+'"][data-p="'+i+'"]').selectOption(val)
+ const seed=example()
+ seed.name='春晓学校';seed.count=0;seed.funds=5395;delete seed.office
+ await p.goto(url);await p.locator('[data-a=play]').click()
+ await p.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[key,seed])
+ await p.reload();await p.locator('[data-a=play]').click()
+ await click('office-plan');await click('office-staff')
+ await click('hire-lin');await click('contract-lin')
+ assert.equal((await data()).funds,4595)
+ await click('close');await click('undo');assert.equal((await data()).funds,5395)
+ await click('admit');await click('fee-400');await click('add-12')
+ await click('office-plan');await click('office-staff')
+ for(const id of ['lin','zhou']){await click('hire-'+id);if(id==='zhou')await snap('06-签约测算');await click('contract-'+id)}
+ await snap('01-教师招聘')
+ await click('office-plan')
+ await pick('course',1,'eng');await pick('teacher',0,'lin')
+ await snap('02-分班课程')
+ await click('office-fee');await click('fee-600');await snap('03-学费')
+ await click('office-cash');await snap('04-预算')
+ const forecast=await p.locator('.sheet .row:last-child b').innerText()
+ await click('close');await p.reload();await p.locator('[data-a=play]').click()
+ assert.equal((await data()).office.plans[0][1].subject,'eng')
+ await click('start');await click('pause')
+ assert.match(await p.locator('#context').innerText(),/林知夏/)
+ await click('ledger')
+ assert.equal(await p.locator('[data-a=fee-600]').count(),0)
+ await click('office-fee');assert(await p.locator('[data-a=fee-400]').isDisabled())
+ await click('close');await click('rate-8')
+ await p.locator('#dialog[open]').waitFor({timeout:50000})
+ const s=await data(),r=s.history[0]
+ assert.equal(s.day,2)
+ assert.equal(r.subs,0);assert.equal(r.revenue.tuition,6600)
+ assert.equal(r.costs.wages,2600)
+ assert.equal(r.cash.signing,1500)
+ assert.equal(forecast,'¥'+s.funds.toLocaleString('en-US'))
+ await snap('05-校务报告')
+ await click('close');await click('ledger');await click('past-0')
+ await p.locator('summary').click()
+ assert.match(await p.locator('details').innerText(),/2,600/)
+ await click('close');await click('office-plan');await click('office-staff')
+ await click('release-lin');await click('contract-lin')
+ assert.equal((await data()).office.plans[0][0].teacher,'auto')
+ await click('close');await click('help');await click('example');await click('office-plan')
+ await click('preset-academic');await click('close');await click('example')
+ assert.equal((await data()).office.plans[0][1].subject,'eng')
+ assert.deepEqual(errors,[])
+ console.log('Office OK',mobile,forecast)
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

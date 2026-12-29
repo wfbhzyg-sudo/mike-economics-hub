@@ -1,0 +1,60 @@
+body[data-mode=menu]>:not(#menu,#view,#dialog,#rotate,#syncState){display:none}
+#menu{position:fixed;z-index:6;inset:0;overflow:hidden;display:flex;align-items:center;color:#163f38;background:radial-gradient(ellipse at 66% 41%,transparent 36%,#3d71682a)}
+#menu:before{content:'';position:absolute;inset:0 62% 0 0;background:radial-gradient(#ad814224 .8px,transparent .9px) 0 0/6px 6px,#fcf4df;clip-path:polygon(0 0,99% 0,86% 100%,0 100%)}
+.folio{position:relative;margin-left:max(5.1vw,env(safe-area-inset-left));width:26vw;display:grid;justify-items:start;gap:3.1vh}
+.imprint{display:flex;gap:10px;align-items:center;font:800 clamp(11px,1.2vw,18px) system-ui;letter-spacing:.15em}
+.imprint svg{width:clamp(33px,4vw,75px);height:auto;filter:drop-shadow(0 2px 0 #ba866d55)}
+h1{white-space:nowrap;font:900 5.7vw/1.17 'Songti SC','STSong',serif;letter-spacing:.02em;margin:0;text-shadow:0 3px #e6c79f}
+h1 span{color:#d3603f;font-size:.64em}
+#resume{font-size:clamp(12px,1.18vw,17px);color:#635f4f;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.choices{display:grid;gap:1.1vh;width:100%}
+.choices button,.next{display:flex;align-items:center;justify-content:space-between;font-size:clamp(14px,1.42vw,23px);border-radius:11px;min-height:clamp(41px,6.6vh,77px);padding:0 1.18em;border:1px solid #33584342;background:#fffdfa99}
+.choices button:first-child,.next{background:#165349;color:white;border:none;box-shadow:0 3px #0b372f}
+.choices button b{font-size:.95em;opacity:.8}
+.choices button:hover{background:#ffd17d;color:#193d30;transform:translateX(4px)}
+.mapkey,#syncState{position:absolute;bottom:4vh;right:4vw;display:flex;align-items:center;gap:8px;color:#214c44;background:#fff9e6ed;padding:9px 16px;border-radius:30px;font-size:13px}
+.mapkey i{width:9px;height:9px;border-radius:50%;background:#e17446}
+#portal,#dialog a{color:inherit;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#syncState{top:80px;right:20px;bottom:auto;pointer-events:none}
+#syncState.trouble{pointer-events:auto;color:white;background:#ac492f}
+#rotate{display:none}
+@media(orientation:portrait){
+ #rotate,dialog[open]:after{content:'请将屏幕横过来';display:grid;place-items:center;text-align:center;position:fixed;inset:0;background:#153f37;color:#fff1cf;z-index:40;font-size:20px}
+ #rotate i{font:500 58px system-ui;display:block;color:#ffc461}#rotate small{color:inherit;margin-top:9px}
+}
+#coach,#visiting{position:absolute;right:var(--pad);top:calc(70px + var(--pad));padding:18px;width:min(305px,32vw);z-index:4}
+#coach div,#visiting,.campuslist button{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#coach h3{font-size:21px;margin:10px 0 0}
+#coach p{font-size:15px;margin:8px 0 16px}
+.next{width:100%;font-size:15px;justify-content:center;min-height:44px}
+#visiting{width:auto;top:var(--pad);padding:8px 11px;left:var(--pad);right:auto}#visiting span{font-size:12px;color:#756443}
+[data-mode=visit] :is(#planner,header,footer,#levels .add,[data-a=heat]),[data-mode=learn] :is(#lens,#planner,#levels,#go,#day,#context){display:none!important}
+[data-mode=learn] :is(header,footer,#view){pointer-events:none}
+[data-mode=learn] #bar{max-width:83vw}
+.campuslist{display:grid;gap:7px;margin:16px 0}
+.campuslist button{background:#e4ede0;padding:12px;border-radius:10px;font-size:14px;color:#19483c}
+.campuslist span{flex:1;text-align:left}
+.campuslist button:hover{background:#ffe0a0}
+.points{color:#235e51;font-weight:800}
+@media(max-height:540px),(max-width:849px){
+ .folio{gap:2.4vh;margin-left:max(4vw,env(safe-area-inset-left));width:27vw}
+ .imprint svg{width:29px}.imprint{font-size:11px;gap:5px}
+ h1{font-size:min(5.8vw,12vh)}
+ .choices{gap:1vh}.choices button{min-height:clamp(32px,10.5vh,47px);border-radius:7px;font-size:13px}
+ #portal,#resume{font-size:11px}
+ .mapkey{font-size:10px;right:max(10px,env(safe-area-inset-right));padding:6px 10px}
+ #coach{top:55px;padding:10px;width:29vw;max-height:calc(100dvh - 114px);overflow:auto}
+ #coach p{font-size:12px;margin:3px 0 7px}#coach h3{font-size:15px;margin-top:4px}
+ #coach .next{min-height:35px;font-size:13px}
+ #syncState{top:49px;right:80px;font-size:11px;padding:4px 9px}
+ #visiting{font-size:12px;padding:5px}
+}
+@media(max-height:350px){.imprint{display:none}}
+#syncState{z-index:9}
+[data-mode=learn] header [data-a]:not(.target),[data-mode=learn] footer [data-a]:not(.target){opacity:.64}
+[data-mode=learn] .target,[data-mode=learn] header [data-a=lobby]{pointer-events:auto}
+[data-mode=learn] .target{outline:3px solid #ed9c38;outline-offset:2px}
+[data-mode=learn] header [data-a=lobby]{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ [data-mode=learn] .target{animation:pop .36s ease-out}
+}

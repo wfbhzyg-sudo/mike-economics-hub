@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "pg": "^8.23.1",
+    "three": "^0.187.0"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check": "node tests/browser/landscape.cjs",
+    "web": "node scripts/build.cjs --web",
+    "test": "node --test tests/game/*.js tests/server/*.js"
+  },
+  "name": "nebs-campus"
+}
