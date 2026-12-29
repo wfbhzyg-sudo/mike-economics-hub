@@ -9,7 +9,7 @@ test('court: session-bound form and single-use server redemption', async t => {
   const student = {id:'example-id', role:'student', expires_at:new Date(now+120000)};
   let actor = student;
   const auth = {
-    session:async()=>actor, csrf:()=> 'fake-csrf',
+    token:()=> 'test-only',revoke:async()=>actor.id,session:async()=>actor, csrf:()=> 'fake-csrf',
     redirect:res=>res.writeHead(303,{Location:'/'}).end(),
   };
   const handle = courtBridge(auth, {now:()=>now});
@@ -46,7 +46,28 @@ test('court: session-bound form and single-use server redemption', async t => {
   assert.equal((await redeem(code,{origin})).status,403);
   const results=await Promise.all([redeem(code),redeem(code)]);
   assert.deepEqual(results.map(r=>r.status).sort(),[200,401]);
-  assert.deepEqual(await results.find(r=>r.ok).json(),{id:student.id,role:'student',expires:student.expires_at.getTime()});
+  const {lease,...identity}=await results.find(r=>r.ok).json();
+  assert.deepEqual(identity,{id:student.id,role:'student',expires:student.expires_at.getTime()});
+  const check=(wait=false)=>fetch(origin+'/api/nebs-court/lease',{
+    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:lease,wait})
+  });
+  assert.equal((await check()).status,204);
+  const pending=check(true),unused=await grant();
+  handle.signOut("unrelated");
+  assert.equal((await check()).status,204);
+  const direct = await fetch(origin+'/api/nebs-court/finish',{
+    method:'POST',headers:{'x-csrf-token':auth.csrf()}
+  });
+  assert.equal(direct.status,200);
+  const other = await direct.json();
+  assert.notEqual(other.lease,lease);
+  handle.signOut(student.id);
+  assert.equal((await fetch(origin+'/api/nebs-court/lease',{
+    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({key:other.lease})
+  })).status,401);
+  assert.equal((await pending).status,401);
+  assert.equal((await check()).status,401);
+  assert.equal((await redeem(unused)).status,401);
   const expired=await grant();
   now+=30001;
   assert.equal((await redeem(expired)).status,401);
