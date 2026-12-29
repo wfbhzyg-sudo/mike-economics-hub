@@ -248,7 +248,7 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
       const b=await read(c);
       const records=await db.getMany(selected.map(p=>recordId(b,p.id)),c,'sheet-grade');
       const jobs=await tasks(db,records,c);
-      const results=[];
+      const results=[],updates=[];
       for(const [i,person] of selected.entries()){
         const row=records.find(r=>r.student===person.id);
         const parts=confirmedSlices(b,person.id);
@@ -259,12 +259,15 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
         if(!row.final){
           row.review=reviewScores(row.items,latest.items,true);
           row.final=true;row.revision=id();row.updatedAt=now();row.reviewer=user.id;
-          await db.put('sheet-grade',row,c);
+          updates.push(row);
         }
         results.push({n:person.n,revision:row.revision,sum:latest.sum,max:latest.max});
       }
-      b.version++;await db.put('sheet-batch',b,c);
-      await db.audit(user.id,'sheet_confirm',b.id,c);
+      if(updates.length){
+        for(const row of updates)await db.put('sheet-grade',row,c);
+        b.version++;await db.put('sheet-batch',b,c);
+        await db.audit(user.id,'sheet_confirm',b.id,c);
+      }
       return results;
     },batch.id);
     return respond({confirmed});
@@ -340,6 +343,11 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
     const batchVersion=await db.tx(async c=>{
       const b=await verify(c);
       if(b.flow)check(!conflict(b,student));
+      if(b.flow&&queued.length){
+        const {engineFor}=await import('./sheet-vision.mjs');
+        const latest=await engineFor(db,c);
+        check(latest&&(await db.get(preference(user.id),c))?.engine===latest.key&&queued.every(([,payload])=>payload.engine===latest.key));
+      }
       b.hasGrades=true;b.version++;await db.put('sheet-batch',b,c);
       if(record){
         const old=view(record,await tasks(db,[record],c));
@@ -360,6 +368,9 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
   assert(method==='PATCH'&&record,'未找到批阅记录',404);
   assert(!record.publication,'成绩已发布，请从作业批阅中复核',409);
   check(record.revision===input.revision);
+  // New collections have a single authoritative scoring path. An old full
+  // form must never replace reviewed answers or override the option key.
+  if(batch.flow)assert(['resolve','manual','reopen'].includes(input.action),'请在集中核对中逐题复核，再确认名单',409);
   await db.tx(async c=>{
     const b=await verify(c);
     b.version++;await db.put('sheet-batch',b,c);
@@ -391,10 +402,6 @@ export async function gradeRoutes({db,files,user,req,method,respond,body,rate,ba
       const latest=view(record,await tasks(db,[record],c));
       assert(!latest.running,'请等待批阅完成后再复核',409);
       record.final=input.action==='confirm';
-      if(b.flow&&record.final){
-        reviewable(b,record);
-        assert(!latest.blank&&!latest.pending?.length,'请先在集中核对中确认疑难题和简答题',409);
-      }
       record.review=reviewScores(record.items,input.items,record.final);
     }
     record.revision=id();record.updatedAt=now();record.reviewer=user.id;

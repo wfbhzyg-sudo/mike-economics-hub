@@ -78,16 +78,16 @@ export function openScans(trigger,csrf,onPublished,initialKey,first,{manualPage,
     tell();
     const {layouts,batches,classes}=library;
     const name=id=>classes.find(c=>c.id===id)?.name||'';
-    body.innerHTML=`<div class="sr-start">
+    body.innerHTML=`<div class="sr-start sr-home"><section class="sr-intake">
       <div class="pf-drop" data-drop><button type="button" class="sr-primary" data-quick-upload>上传答卷 PDF 或照片</button><input type="file" data-quick-file multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/*" hidden><small>按班打印的答题纸可混扫 · 只生成教师草稿</small></div>
       ${library.flow?.consent?'<button data-prefs>云端批阅设置</button>':''}
       <h3>按名单打印或手动收卷</h3>
       <form><label>班级<select name="group" required>${option('','请选择班级')}${classes.map(c=>option(c.id,c.name)).join('')}</select></label>
       <label><span>试卷<small data-code></small></span><select name="paper">${layouts.map(l=>option(l.code,l.title+' · '+l.count+' 页 · '+l.code)).join('')}${option('old','导入原始答题纸 PDF')}</select></label>
       <label data-old ${layouts.length?'hidden':''}>原始学生卷或答题纸<input type="file" accept="application/pdf,.pdf"></label>
-      <button type="submit">创建批次</button></form>
-      <h3>最近批次</h3>
-      ${batches.map(b=>`<button class="sr-batch" data-open="${b.key}"><span>${h(b.title)} · ${h(name(b.classId))}<small>${h(new Date(b.createdAt).toLocaleString())} · ${h(b.code)}</small></span><b>${b.flow?'集中核对 · ':''}${b.confirmed} / ${b.total} 页</b></button>`).join('')||'<p>打印导出学生完整卷或答题纸后，可在这里收卷。</p>'}
+      <button type="submit">创建批次</button></form></section>
+      <section class="sr-history"><h3>最近批次</h3>
+      ${batches.map(b=>`<button class="sr-batch" data-open="${b.key}"><span>${h(b.title)}<small>${h(name(b.classId))}</small><small>${h(new Date(b.createdAt).toLocaleString())} · ${h(b.code)}</small></span><b>${b.total?b.confirmed+' / '+b.total+' 页':'待收卷'}${b.flow?'<small>集中核对</small>':''}</b></button>`).join('')||'<p>打印导出学生完整卷或答题纸后，可在这里收卷。</p>'}</section>
     </div>`;
     const choose=list=>{const files=Array.from(list);if(files.length)void run(()=>launchFlow(null,files))};
     $('[data-quick-file]').onchange=e=>choose(e.target.files);
@@ -304,7 +304,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first,{manualPage,
       <strong>${h(reason)}</strong><span data-name></span><div data-hint hidden></div>
       <label>学生<select data-student ${p.person?'disabled':''}>${option('','请选择学生')}${batch.people.map(s=>option(s.id,personLabel(s))).join('')}</select></label>
       <label>答题纸页码<select data-index ${p.index?'disabled':''}>${option(0,'请选择页码')}${batch.map.pages.map(t=>option(t.index,'第 '+t.index+' 页 · '+(t.type==='choice'?'选择题':'简答题'))).join('')}</select></label>
-      <label class="sr-manual" ${p.state==='unreadable'||p.alignment==='check'?'':'hidden'}><input type="checkbox" data-manual>已核对卷号、页码和题区</label>
+      <label class="sr-manual" ${p.state==='unreadable'||p.verifyLayout||p.alignment==='check'?'':'hidden'}><input type="checkbox" data-manual>已核对卷号、页码和题区</label>
       <div class="sr-line"><button data-original>查看原页</button><button data-align>手动定位</button></div>
       <button data-delete>移除本页</button></div>
       <div class="sr-preview"></div>
@@ -329,7 +329,7 @@ export function openScans(trigger,csrf,onPublished,initialKey,first,{manualPage,
       return;
     }
     $('[data-accept]').disabled=!!mode||!student||!index||!aligned||current.state==='foreign'||current.unmatchedTag||
-      (current.state==='unreadable'||current.alignment==='check')&&!$('[data-manual]').checked||conflict;
+      (current.state==='unreadable'||current.verifyLayout||current.alignment==='check')&&!$('[data-manual]').checked||conflict;
     $('[data-accept]').textContent=conflict?'该页已确认':current.approved?'更新确认':'确认本页';
     $('[data-save]').disabled=!!mode||!!current.person&&!student;
   }

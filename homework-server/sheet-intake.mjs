@@ -31,6 +31,13 @@ export async function receive({db,user,files,req,route,rate,ownsClass,members,re
   rate(req,'scan-upload',500,owner);
   const bytes=await readBody(req,5*1024*1024);
   const digest=hash(bytes),receipt=receiptKey(owner,digest);
+  let k;
+  try{k=decodeURIComponent(req.headers['x-sheet-class']||'');}catch{assert(false,'班级信息有误');}
+  const append=req.headers['x-sheet-batch'];
+  if(append)assert(/^[a-f0-9-]{36}$/.test(append),'请重新选择补交批次');
+  // A general form can have identical pixels in different classes. A digest
+  // proves the file was seen, not which class this new upload belongs to.
+  const requestedClass=k;
   async function existing(c){
     const prior=await db.get(receipt,c);
     if(!prior)return;
@@ -38,34 +45,35 @@ export async function receive({db,user,files,req,route,rate,ownsClass,members,re
     const page=priorBatch?.pages.find(p=>p.digest===digest);
     if(!page)return;
     assert(priorBatch.owner===owner&&ownsClass(priorBatch.classId)&&priorBatch.flow,'请核对原收卷权限',403);
-    if(req.headers['x-sheet-batch']&&priorBatch.key!==req.headers['x-sheet-batch'])return {need:'mismatch'};
+    if(append&&priorBatch.key!==append)return {need:'mismatch'};
+    if(!append&&!page.person){
+      if(!requestedClass)return {need:'class',title:priorBatch.title};
+      if(priorBatch.classId!==requestedClass)return {need:'other-class'};
+    }
     return {key:priorBatch.key,page:page.id,duplicate:true};
   }
   const saved=await existing();
   if(saved)return respond(saved);
   const inspected=await analyzeScan(bytes,null);
   if(inspected.blank)return respond({blank:true});
-  let k;
-  try{k=decodeURIComponent(req.headers['x-sheet-class']||'');}catch{assert(false,'班级信息有误');}
-  const append=req.headers['x-sheet-batch'];
-  if(append)assert(/^[a-f0-9-]{36}$/.test(append),'请重新选择补交批次');
-  const code=inspected.detected?.code||req.headers['x-sheet-layout'];
-  const layout=/^[0-9A-F]{16}$/.test(code||'')&&await db.get(layoutId(owner,code));
-  if(!layout?.spec?.links)return respond({need:inspected.detected?'unknown':'layout'});
+  let code=inspected.detected?.code||req.headers['x-sheet-layout'];
   let issued;
   if(inspected.tag){
     const ref=await db.get(routingKey(owner,inspected.tag));
     issued=ref&&await db.get(ref.batch);
-    if(!issued?.flow||issued.owner!==owner||issued.code!==code||!ownsClass(issued.classId))
+    if(!issued?.flow||issued.owner!==owner||inspected.detected&&issued.code!==code||!ownsClass(issued.classId))
       return respond({need:'original'});
-    k=issued.classId;
+    k=issued.classId;code=issued.code;
   }
   if(append){
     const target=await db.get(batchId(owner,append));
     assert(target?.flow&&target.owner===owner&&ownsClass(target.classId),'补交批次不可用',403);
-    if(target.code!==code||issued&&issued.key!==append)return respond({need:'mismatch'});
+    if(code&&target.code!==code||issued&&issued.key!==append)return respond({need:'mismatch'});
+    code=target.code;
     issued=target;k=target.classId;
   }
+  const layout=/^[0-9A-F]{16}$/.test(code||'')&&await db.get(layoutId(owner,code));
+  if(!layout?.spec?.links)return respond({need:inspected.detected?'unknown':'layout'});
   if(!k)return respond({need:'class',title:layout.spec.title});
   assert(ownsClass(k),'所选教学班已变化',403);
   const roster=await members(k);
@@ -74,9 +82,11 @@ export async function receive({db,user,files,req,route,rate,ownsClass,members,re
   const key=issued?.key||hash(JSON.stringify([owner,session,k,code])).slice(0,32).replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
   const template=issued||newBatch(owner,key,k,roster,layout,true);
   const hit=await analyzeScan(bytes,template);
+  if(inspected.tag&&!hit.person)return respond({need:'original'});
   if(hit.state==='foreign')return respond({need:'unknown'});
   const page={id:'sheet-page-'+id(),digest,readerVersion:2,...hit,page:hit.index||0,
-    student:hit.person||'',candidate:'',adjust:{},approved:false,revision:1};
+    student:hit.person||'',candidate:'',adjust:{},approved:false,revision:1,
+    ...(!inspected.detected?{verifyLayout:true}:{})};
   await files.saveScan(page.id,bytes);
   let result;
   try{
@@ -108,7 +118,7 @@ export async function receive({db,user,files,req,route,rate,ownsClass,members,re
     if(!(await db.get(template.id))?.pages.some(p=>p.id===page.id))await files.removeScan(page.id);
     throw e;
   }
-  if(result.duplicate)await files.removeScan(page.id);
+  if(result.duplicate||result.need)await files.removeScan(page.id);
   if(result.approved)result.started=await dispatch(key,page.student);
   return respond(result);
 }
