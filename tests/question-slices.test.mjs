@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {questionSlices} from '../homework/question-slices.js';
-import {questionView} from '../homework/question-view.js';
+import {questionView,questionPaperView} from '../homework/question-view.js';
 
 test('answer controls share all original slices in source order without a fragment pager',()=>{
   const question={prompt:'Read the table',questionImages:['shared graph','stem','options'],options:[{label:'A',text:'Up'}]};
@@ -13,4 +13,22 @@ test('answer controls share all original slices in source order without a fragme
   assert.match(active.choices,/data-choice="A"/);
   assert.doesNotMatch(reference,/data-gallery|data-page=/);
   assert.match(questionView({...question,questionImages:[]},String,{number:2}).paper,/A\. Up/);
+});
+
+test('correction and homework render the same reading surface without sharing answer controls',()=>{
+  const q={id:'q2',type:'choice',prompt:'What is P & Q?',options:[{label:'A',text:'More'}],questionImages:['shared graph','question']};
+  for(const images of [q.questionImages,[]]){
+    const input={...q,questionImages:images};
+    const active=questionView(input,String,{number:2});
+    const ref=questionPaperView(input,String,{reference:true});
+    for(const html of [active.paper,ref.paper]){
+      assert.match(html,/class="question-paper /);
+      assert.equal([...html.matchAll(/class="question-slice"/g)].length,images.length);
+      assert.match(html,/data-stem-transcript/);
+    }
+    assert.match(ref.controls,/data-stem-zoom/);
+    assert.match(active.tools,/data-stem-zoom/);
+    assert.doesNotMatch(ref.controls+ref.paper,/data-choice=|id="mcq-|data-strike=|data-flag/);
+    assert.equal(ref.choices,undefined);
+  }
 });
