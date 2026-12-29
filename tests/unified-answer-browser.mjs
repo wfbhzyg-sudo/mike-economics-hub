@@ -186,14 +186,12 @@ function createTestServer() {
       res.writeHead(200, {'Content-Type': 'image/png'});
       return res.end(ONE_PIXEL_PNG);
     }
-    if (path.startsWith('/api/homework/ink')) {
-      if (req.method === 'PUT' || req.method === 'POST') {
-        const b = await readBody();
-        const key = JSON.stringify(b.scope || urlObj.search);
-        inkDocs.set(key, b);
-        return sendJson({ok: true, revision: 1, updatedAt: new Date().toISOString()});
-      }
-      return sendJson({strokes: [], textBoxes: [], pages: 1, revision: 0});
+    if (path === '/api/homework/library/notes') {
+      const write=req.method==='PUT';
+      const doc=write?await readBody():Object.fromEntries(urlObj.searchParams);
+      const key=[doc.assignmentId,doc.paperVersion,doc.deskRun,doc.questionId].join('/');
+      if(write)inkDocs.set(key,{...doc,revision:doc.revision+1});
+      return sendJson({note:inkDocs.get(key) || {revision:0,pages:[[]],annotations:[],text:''}});
     }
     const proctorMatch = path.match(/^\/api\/homework\/mcq\/attempt\/([\w-]+)\/proctor$/);
     if (proctorMatch && req.method === 'POST') {
@@ -548,6 +546,42 @@ async function verifyViewport({engineName, browserType, launchOptions, viewport,
       assertStableRect(z1.split, z2.split, 'splitHandle(choice->short)');
       assertStableRect(z1.answerPane, z2.answerPane, 'answerPane(choice->short)');
     }
+
+    // Answer state must reach both navigation surfaces without changing questions
+    // or waiting for a server write. A second stroke must not rebuild the toolbar.
+    const checkCount=async done=>{
+      assert.equal(await page.locator('#mcq-palette').textContent(),`答题卡 ${done?2:1}/4`);
+      const pill=page.locator('[data-q-idx="1"]');
+      assert.equal(await pill.getAttribute('data-answered'),String(done));
+      assert.match(await pill.getAttribute('aria-label'),done?/已答/:/未答/);
+    };
+    const canvas=page.locator('.uw-frq-desk canvas.ink-canvas');
+    await canvas.waitFor({timeout:4000});
+    const stroke=async dy=>{
+      const box=await canvas.boundingBox();
+      const x=box.x+box.width*.27,y=box.y+42+dy;
+      await page.mouse.move(x,y);await page.mouse.down();
+      await page.mouse.move(x+35,y+12,{steps:4});await page.mouse.up();
+    };
+    const tool=selector=>page.locator('.uw-frq-desk '+selector+':visible').first().click({timeout:2500});
+    await checkCount(false);
+    await stroke(0);await checkCount(true);
+    await stroke(20);await checkCount(true);
+    await tool('[data-undo]');await checkCount(true);
+    await tool('[data-undo]');await checkCount(false);
+    await tool('[data-redo]');await checkCount(true);
+    await page.locator('#mcq-palette').click();
+    assert.equal(await page.locator('dialog[open] [data-index="1"].answered').count(),1);
+    await page.locator('dialog[open] [data-close]').first().click();
+    await tool('[data-undo]');await checkCount(false);
+    await tool('[data-nb-tool="text"]');
+    await canvas.click({position:{x:80,y:90},timeout:3000});
+    const field=page.locator('textarea[aria-label="原位输入答案"]');
+    await field.fill('S₁',{timeout:3500});await checkCount(true);
+    assert(await field.evaluate(el=>document.activeElement===el));
+    await field.fill('  ');await checkCount(false);
+    await field.fill('H₂O');await checkCount(true);
+    assertStableRect(z2.footer,(await measureOuterZones(page)).footer,'writing counter');
 
     // Step to Q3 (Numeric structured input) -> verify ZERO outer layout shift!
     await page.locator('#mcq-next').click();

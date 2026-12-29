@@ -36,7 +36,7 @@ export function initNavigation() {
   window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',schedule);
   function alias(){
-    const ids={'#highlights':'live','#slides':'live','#mike':'workflow'};
+    const ids={'#highlights':'live','#slides':'deck','#mike':'paper'};
     const target=document.getElementById(ids[location.hash]);
     if(target)target.scrollIntoView({block:'start'});
     schedule();

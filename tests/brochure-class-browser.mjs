@@ -8,10 +8,11 @@ const assets=Object.fromEntries([...readFileSync('unified-server.mjs','utf8').ma
 const file=process.env.BROCHURE_PREVIEW;
 const deployed=process.env.BROCHURE_LIVE;
 if(deployed)assert.equal(deployed,'https://econbymike.com');
-for(const engine of ['chromium','webkit']){
+for(const engine of (process.env.BROCHURE_ENGINE?[process.env.BROCHURE_ENGINE]:['chromium','webkit'])){
  const browser=await pw[engine].launch({executablePath:process.env[engine.toUpperCase()+'_EXECUTABLE_PATH']});
  try{
-  for(const [width,height] of [[1440,900],[834,1194],[390,844]]){
+  for(const [width,height] of [[834,1194],[390,844],[360,740],[1440,900],[1024,768]]){
+   if(process.env.BROCHURE_WIDTH&&Number(process.env.BROCHURE_WIDTH)!==width)continue;
    const page=await browser.newPage({viewport:{width,height},hasTouch:width<1000,reducedMotion:'reduce'});
    const errors=[], requests=[];
    page.setDefaultTimeout(deployed?20000:4500);
@@ -58,99 +59,80 @@ for(const engine of ['chromium','webkit']){
    const tap=async(key,selector)=>{
      const el=await widget(key,selector);
      if(width<1000)await el.tap();else await el.click();
-     await page.waitForTimeout(60);
+     await page.waitForTimeout(24);
      await layout();
    };
-   const go=(key,value='')=>tap('classroom','[data-key="'+key+'-'+value+'"]');
-   const pos=async()=> (await (await widget('classroom','.primary')).boundingBox()).y;
    const at=async id=>{
      await page.waitForFunction(id=>location.hash==='#'+id&&document.querySelector('[aria-current="location"]')?.dataset.navLink===id,id);
      assert((await page.locator('#'+id).boundingBox()).y>=(await page.locator('header').boundingBox()).height-1);
    };
-   const replay=async(price,choice)=>{
-     const dialog=page.locator('dialog.replay');
-     const click=async sel=>width<1000?await page.locator(sel).tap():await page.locator(sel).click();
-     await click('.watch');
-     const count=choice?10:8;
-     for(let step=0;step<count;step++){
-       await page.waitForFunction(()=>[...document.querySelectorAll('.frames img')].every(img=>img.complete&&img.naturalWidth));
-       const images=await dialog.locator('img').evaluateAll(imgs=>imgs.map(img=>{
-         const r=img.getBoundingClientRect(),f=img.closest('.frames').getBoundingClientRect();
-         return [img.src.split('/').pop(),r.width,r.height,r.left-f.left,f.right-r.right,r.top-f.top,f.bottom-r.bottom];
-       }));
-       assert(images.length>0&&images.every(i=>i[1]>80&&i[2]>90&&i.slice(3).every(n=>n>=-1)),JSON.stringify({step,width,images}));
-       assert(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth&&d.scrollHeight<=d.clientHeight));
-       if([3,5,6,8,9].includes(step))assert(images.at(-1)[0].startsWith(price+'ABC'[choice]+'-'));
-       if(price===24&&[1,3,5,8,9].includes(step))await snap('replay-'+step);
-       if(step===1||step===8){
-         await click('.device:last-child');assert(await dialog.locator('[data-zoom]').count());
-         await click('.device:last-child');assert.equal(await dialog.locator('[data-zoom]').count(),0);
-       }
-       await click('[data-next]');
-     }
-     await dialog.waitFor({state:'hidden'});
+   const ready=async(k,n)=>page.waitForFunction(([k,n])=>{
+     const root=testRoots.get(k);
+     return root.querySelector('.count').innerText.startsWith(n+' / ')&&
+       root.querySelector('.capture')&&!root.querySelector('[aria-busy]')&&
+       [...root.querySelectorAll('.glass img')].every(img=>img.naturalWidth>0);
+   },[k,n]);
+   const go=async id=>{
+     await page.locator('[data-nav-link='+id+']').click();
+     await at(id);
    };
-   const initial=await pos();
-   assert(initial<height-40);
-   await snap('start');await layout();
-   for(const [price,choice,result] of [[24,2,'28'],[22,1,'24'],[26,0,'32']]){
-     await go('price',price);
-     for(let n=1;n<=6;n++){
-       if(n===4){
-         assert(await (await widget('classroom','.primary')).isDisabled());
-         assert.match(await text('classroom','.remote-page'),/27/);
-         await go('vote',choice);
-         assert.match(await text('classroom','.remote-page'),/28/);
-       }
-       await go('next');
-       const now=await pos();
-       assert(Math.abs(now-initial)<2,JSON.stringify({width,engine,n,now,initial}));
-       if(n===2){
-         assert.match(await text('classroom','h2'),new RegExp(price));
-         await go('back');await go('next');
-       }
-       if(n===3 && price===24)await snap('vote');
-       if(n===5){
-         const counts=await page.evaluate(()=>[...testRoots.get('classroom').querySelectorAll('.vote-chart strong')].map(el=>parseInt(el.textContent)));
-         assert.deepEqual(counts,[16,3,8].map((v,i)=>v+Number(i===choice)));
-         if(price===24)await snap('bars');
-       }
+   const frame=async k=>page.evaluate(k=>[...testRoots.get(k).querySelectorAll('.capture')].map(e=>e.dataset.file),k);
+   await ready('classroom',1);
+   assert.deepEqual(await frame('classroom'),['remote','first']);
+   assert.equal(await page.locator('dialog,.watch').count(),0);
+   assert.equal(await page.evaluate(()=>testRoots.get('exam').querySelectorAll('img').length),0);
+   await layout();await snap('first');
+   for(const [id,key,count] of [
+    ['live','classroom',8],['workflow','correction',9],['deck','slides',5],['prep','assignment',6],
+    ['grading','grading',10],['paper','paper',4],['teacher','feedback',7],['study','exam',8]
+   ]){
+     await go(id);
+     await ready(key,1);
+     const size=async()=>Math.round((await (await widget(key,'.stage')).boundingBox()).height);
+     const startHeight=await size();
+     await tap(key,'.capture');
+     assert.equal(await (await widget(key,'.capture')).getAttribute('aria-pressed'),'true');
+     assert.equal(await size(),startHeight);
+     await tap(key,'.capture');
+     assert.equal(await (await widget(key,'.capture')).getAttribute('aria-pressed'),'false');
+     await snap(key);
+     for(let n=2;n<=count;n++){
+       await tap(key,'.next');
+       await ready(key,n);
+       assert.equal(await size(),startHeight,key+' '+n);
+       if(n===count)await snap(key+'-end');
      }
-     assert.match(await text('classroom','h2'),new RegExp(result));
-     if(!file){
-       await replay(price,choice);
-       assert.match(await text('classroom','h2'),new RegExp(result));
-       await tap('classroom','[data-replay]');
-       assert.match(await page.locator('#shot-title').innerText(),/揭晓/);
-       await page.keyboard.press('Escape');
-       await page.locator('dialog.replay').waitFor({state:'hidden'});
-     }
-     await tap('classroom','a.primary');await at('workflow');
-     if(choice!==0){
-       await tap('correction','.ask');
-       assert.match(await text('correction','.mc-bubble'),new RegExp(price));
-       await tap('correction','.ask');
-       await tap('correction','[data-key="retry-1"]');
-       assert.match(await text('feedback','h2'),/4/);
-       await tap('correction','[data-key="retry-0"]');
-       assert.match(await text('correction','.paper'),/补回 1 分/);
-       assert.match(await text('feedback','.legend'),/通过 9/);
-     }else assert.match(await text('correction','.paper'),/首次答对/);
-     if(price===24)await snap('fixed');
-     await tap('correction','.link');await at('teacher');
-     assert.match(await text('feedback','h2'),/3/);
-     for(const [i,name] of ['小禾','阿南','小乔','小夏'].entries()){
-       await tap('feedback','[data-key="record-'+i+'"]');
-       assert((await text('feedback','.detail')).includes(name));
-     }
-     await tap('feedback','.queue');await tap('feedback','.queue');
-     await page.locator('[data-nav-link=live]').click();await at('live');
-     await go('reset');
-     await page.locator('.brand').click();await page.waitForTimeout(60);
+     await tap(key,'.next');await ready(key,1);
+     await tap(key,'.prev');await ready(key,count);
    }
-   await page.locator('[data-nav-link=ecosystem]').click();await at('ecosystem');
-   await page.locator('[data-nav-link=live]').click();await at('live');
-   await page.goBack();await at('ecosystem');
+   const act=(key,action,v)=>tap(key,'[data-act='+action+'][data-value="'+v+'"]');
+   for(const price of (width===390?[22,24,26]:[24])){
+    await go('live');
+    await act('classroom','price',price);await ready('classroom',2);
+    assert.equal((await frame('classroom'))[1],price+'-second');
+    for(const pick of [0,1,2]){
+     await go('live');
+     await act('classroom','vote',pick);await ready('classroom',4);
+     const branch=price+'ABC'[pick];
+     assert.equal((await frame('classroom'))[1],branch+'-student');
+     await go('workflow');await ready('correction',1);
+     await tap('correction','.prev');await ready('correction',pick?9:4);
+     assert.equal((await frame('correction'))[0],branch+(pick?'-credit':'-receipt'));
+     if(!pick)continue;
+     await tap('correction','summary');
+     await tap('correction','[data-act=hint]');
+     assert.match(await text('correction','.mc-bubble'),new RegExp(price));
+     await act('correction','retry',1);
+     assert.match(await text('correction','.practice'),/待订正 4/);
+     await act('correction','retry',0);
+     assert.match(await text('correction','.practice'),/通过 9/);
+     await act('correction','record',2);
+     assert.match(await text('correction','.practice'),/小乔首选/);
+     await tap('correction','.queue');await tap('correction','.queue');
+     await tap('correction','summary');
+    }
+   }
+   await go('ecosystem');await go('live');await page.goBack();await at('ecosystem');
    const input=await widget('courses','input');
    for(const query of ['0455','化学','zzznotfound','']){
      await input.fill(query);

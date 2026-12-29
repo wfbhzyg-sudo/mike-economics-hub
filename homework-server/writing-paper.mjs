@@ -19,7 +19,7 @@ export async function writingPDF(files,n,owner,questionId,evidenceKey,client){
   }
   const labels=(n.annotations||[]).filter(a=>a.text.trim());
   if(labels.length){
-    const font=await embedPaperFont(pdf,labels.map(a=>a.text));
+    const font=await embedPaperFont(pdf,labels.map(a=>a.text),{literalDigits:true});
     drawTypedAnnotations(pdf,font,labels);
   }
   return files.upload(Buffer.from(await pdf.save()),{owner,purpose:'submission',name:'第 '+questionId+' 题手写作答.pdf',evidenceKey},client);

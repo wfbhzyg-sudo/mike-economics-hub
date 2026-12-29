@@ -204,8 +204,8 @@ const server=http.createServer(async(req,res)=>{
    });
    res.end(req.method==='HEAD'?undefined:bytes);
   };
-  // Anonymous replay frames only. Serve before session lookup like other brochure media.
-  if(/^\/assets\/brochure\/(?:first|remote|wait|(?:22|24|26)-(?:remote-phone|second|peek)|[ABC]-(?:closed|collected|published|teacher|summary)|(?:22|24|26)[ABC]-(?:student|board|answer)|(?:22|24|26)[BC]-(?:student|teacher)-after)\.webp$/.test(path)){
+  // Reviewed anonymous teaching captures only. Serve before session lookup like other brochure media.
+  if(/^\/assets\/brochure\/(?:first|remote|wait|(?:22|24|26)-(?:remote-phone|second|peek|try)|[ABC]-(?:closed|collected|published|teacher|summary)|(?:22|24|26)[ABC]-(?:student|board|answer|choice|confirm|receipt)|(?:22|24|26)[BC]-(?:student-after|teacher-after|correct|verify|credit)|prep-(?:bank|single|two|namepaper|studentcheck|received)|teacher-(?:guide|showdeck|step2|step3|bilingual|gradebook|pupil)|frq-(?:start|paper|sent|list|review|note|post|return|read|whole)|student-(?:progress|receipt|plan|settime|exams)|scan-(?:mike|intake|hold|answer|score|passed|send|issued)|mock-(?:ready|clock|begin|picked|card|mockconfirm|mockresult|mockwrong))\.webp$/.test(path)){
    await sendBrochure(path.slice(1));return;
   }
   if(Object.hasOwn(brochureFiles,path)){

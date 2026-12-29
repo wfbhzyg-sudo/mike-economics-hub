@@ -33,18 +33,41 @@ for (const price of [22,24,26]) test('one teacher, one price and one set of ball
   }
 });
 
-import { frames } from '../scripts/brochure-src/replay.js';
-import { readdirSync } from 'node:fs';
-test('public capture set matches all nine paths including skip on first correct',()=>{
+import { classroom, correction, slides, assignment, grading, paper, feedback, exam } from '../scripts/brochure-src/scenes.js';
+import { readdirSync, readFileSync } from 'node:fs';
+test('nine ticket paths, first-correct skip, and every anonymous capture match the server',()=>{
   const used=new Set();
+  const include=list=>list.forEach(step=>step.slice(2).forEach(d=>used.add(d.file+'.webp')));
   for(const p of [22,24,26])for(const pick of [0,1,2]){
-    const list=frames({...start(p),pick,voted:true});
-    assert.equal(list.length,pick?10:8);
+    const s={...start(p),pick,voted:true};
+    const live=classroom(s),work=correction(s);
+    assert.equal(live.length,8);
+    assert.equal(work.length,pick?9:4);
     const key=p+'ABC'[pick];
-    assert.equal(list[3][3].file,key+'-student');
-    assert.equal(list[5][3].file,key+'-board');
-    if(pick)assert.equal(list.at(-1)[2].file,key+'-teacher-after');
-    for(const shot of list)for(const d of shot.slice(2))used.add(d.file+'.webp');
+    assert.equal(live[3][3].file,key+'-student');
+    assert.equal(live[5][3].file,key+'-board');
+    assert.equal(work[1][2].file,key+'-choice');
+    assert.equal(work.at(-1)[2].file,key+(pick?'-credit':'-receipt'));
+    if(pick)assert.equal(work[6][2].file,key+'-verify');
+    include(live);
+    include(work);
   }
+  for(const chapter of [slides,assignment,grading,paper,feedback,exam])include(chapter);
   assert.deepEqual(used,new Set(readdirSync('assets/brochure')));
+  const match=readFileSync('unified-server.mjs','utf8').split('\n').find(l=>l.includes('remote-phone')).trim();
+  const allowed=new RegExp(match.slice(match.indexOf('/')+1,match.indexOf('/.test')));
+  for(const f of used){
+    assert(allowed.test('/assets/brochure/'+f),f);
+    assert.equal(readFileSync('assets/brochure/'+f).toString('ascii',8,12),'WEBP');
+  }
+  for(const f of ['teacher-work.webp','student-real.webp','24A-verify.webp','first.png','first.webp.bak','folder/remote.webp']){
+    assert(!allowed.test('/assets/brochure/'+f),f);
+  }
+});
+test('public brochure starts in the article, with no replay launcher or screen dialog',()=>{
+  const markup=readFileSync('brochure/index.html','utf8');
+  const js=readFileSync('brochure/app.min.js','utf8');
+  assert.doesNotMatch(markup+js,/实机回放|data-replay|<dialog\b/i);
+  assert.equal((markup.match(/data-nav-link=/g)||[]).length,9);
+  assert.match(markup,/data-widget="login-popover"/);
 });
