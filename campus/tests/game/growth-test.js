@@ -59,19 +59,19 @@ test('server grants, undo and settlement match client, survive reload without re
  const send=action=>{game=transition({...game,action})}
  const add=(kind,x,z,w,d)=>send({type:'edit',op:{type:'add',box:{kind,x,z,w,d}}})
  add(...shell)
- assert.equal(game.state.funds,80000-30*260+2000)
+ assert.equal(game.state.funds,80000-30*260)
  send({type:'undo'});assert.deepEqual(game.state,fresh())
  add(...shell);add('class',4,10,3,3);add('cafe',7,10,3,3)
  add('field',13,10,5,5)
  send({type:'edit',op:{type:'update',id:1,box:{pitched:true}}})
  send({type:'office',op:{type:'admit',count:12}})
- assert.equal(game.state.bonus,5000)
+ assert.equal(game.state.bonus||0,0)
  const preview=schoolDay(game.state,network(game.state)).report
  assert.equal(preview.cash.opening+preview.cash.bonus-preview.cash.construction+preview.income-preview.upkeep,preview.cash.closing)
  send({type:'settle',day:1})
  assert.deepEqual(game.state.grants,['g1','g2','g3','g4','g5'])
- assert.equal(game.state.funds,preview.cash.closing+10000)
- assert.equal(game.state.bonus,10000)
+ assert.equal(game.state.funds,preview.cash.closing+15000)
+ assert.equal(game.state.bonus,15000)
  const old=readArchive(archive(game.state));assert.deepEqual(progress(old,network(old)),[])
 })
 test('72 identities, activities, no teleporting between sessions or in idle paths',()=>{

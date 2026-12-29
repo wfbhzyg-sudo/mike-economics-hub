@@ -71,7 +71,14 @@ export function studio(canvas){
  }
  function home(flat=false){savedAngle=null;az=flat?0:-.19;el=flat?pi/2-.0001:.915;frame(75,69,159,147)}
  function detail(b,inspect=false){az=0;el=1.26;frame((b.x+b.w/2)*3,(b.z+b.d/2)*3,b.w*3+8,b.d*3+8,inspect)}
- function resize(){r.setSize(innerWidth,innerHeight,false);home()}
+ let lastWidth=0
+ function resize(){
+  r.setSize(innerWidth,innerHeight,false)
+  // Address bars and the keyboard change height without rotating the phone.
+  if(lastWidth===innerWidth)aim()
+  else home()
+  lastWidth=innerWidth
+ }
  function spot(x,y,h=active*rise){
   plane.constant=-h
   ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),cam)
@@ -132,7 +139,7 @@ export function studio(canvas){
    else yard.push(b)
   }
   const shells=byLevel.map(list=>list.filter(b=>b.kind==='shell'))
-  const key=JSON.stringify([posterOnly,yard,s.roads,s.covers,shells[0]])
+  const key=JSON.stringify([posterOnly,yard,s.roads,s.covers,shells[0],s.medals])
   if(outsideKey!==key){
    outside.forEach(release)
    outside=architecture({...s,items:yard},net,0,posterOnly,true)
@@ -297,7 +304,8 @@ export function studio(canvas){
   }
  }
  resize();actors.paint(false,[])
- return {photo,get span(){return span},poster,atmosphere,fitSheet,placed:effect.trigger,hover,storyView,home,detail,pan,zoom,resize,spot,screen,sync,outline,mark,dots,walls,get cut(){return cut},
+ return {photo,get span(){return span},poster,atmosphere,fitSheet,placed:effect.trigger,hover,storyView,home,detail,
+  gateView(){az=-1.26;el=.48;frame(4.8,106.5,9,14);target.y=4.34;aim()},pan,zoom,resize,spot,screen,sync,outline,mark,dots,walls,get cut(){return cut},
   reference(flag){ref.visible=flag;dirty=true},grid(flag){showGrid=flag;walls(cut)},
   follow(x,z,y){target.set(x,y+1,z);span=Math.max(38,31*innerWidth/innerHeight);aim()},
   students(a){actors.paint(a.some(v=>v.umbrella),a);dirty=true},

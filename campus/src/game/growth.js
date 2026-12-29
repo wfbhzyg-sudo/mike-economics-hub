@@ -86,8 +86,8 @@ function milestones(s,net){
  return [s.items.some(b=>b.kind==='shell'),net.totals.class>=12&&s.count>=12,s.day>1&&!!s.history.length,
   net.totals.cafe>0&&net.totals.field>0,!!Object.keys(net.spots.all).length||s.items.some(b=>b.kind==='shell'&&(level(b)>0||b.pitched))]
 }
-// Run on *accepted* edits, enrolment and day end only. Progress, cash and the
-// building that caused them are one reversible transaction on both clients.
+// Claim grants only after the school day. Building and removing a wing
+// before it ever serves pupils must not leave a cash bonus behind.
 export function progress(s,net,legacy=false){
  const met=milestones(s,net),earned=[]
  s.grants=[...(s.grants||[])];s.combos=[...(s.combos||[])]
@@ -135,10 +135,14 @@ export function accepted(before,after,net){
   progress(snapshot,network(before),true)
   after.grants=snapshot.grants;after.combos=snapshot.combos
  }
- return progress(after,net)
+ after.grants??=[]
+ after.combos??=[]
+ after.appeal=net.spots.demand+net.spots.clock
+ return []
 }
 export function endDay(s,net){
- const prizes=progress(s,net,!s.grants)
+ const r=s.history.at(-1)
+ const prizes=r&&r.taught>=2*r.n?progress(s,net,!s.grants):[]
  assess(s)
  return prizes
 }

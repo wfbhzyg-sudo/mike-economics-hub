@@ -1,3 +1,4 @@
+import {judgeProject,recordProject} from './projects.js'
 import {clubs} from './students.js'
 import {scenery,festival} from './growth.js'
 import {plan,outcome} from './calendar.js'
@@ -654,10 +655,12 @@ export function schoolDay(s,net){
  const event=outcome(s,work,uncovered,sheltered)
  if(festival(s.day)){
   event.festival=festival(s.day)
-  event.demand+=Math.max(0,event.demand)+(s.day%20?(net.landmarks.has('plaza')?2:0):(played===n?3:0))
+  event.demand+=(s.day%20?(net.landmarks.has('plaza')?2:0):(played===n?3:0))
  }
  const conditions=experience(env,sessions,sleep,event.focus,net)
  const accounts=financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait:delay/n,totals:net.totals,landmarks:net.landmarks,decos:net.decos,spots:net.spots})
+ const project=judgeProject(s,{...accounts,n,meals,played,work},net)
+ if(project)accounts.project=project
  const win=n>=36&&meals===n&&played===n&&slept===n&&accounts.joy>=80
  return {env,sessions,beds:sleep,report:{day:s.day,n,meals,played,slept,work,distance,climbs,walk:Math.round((totalTravel-delay)/n*10)/10,wait:Math.round(delay/n*10)/10,legs,...accounts,travel:Math.round(travel),win}}
 }
@@ -665,6 +668,7 @@ export function settle(s,day){
  const r=day.report
  if(r.day!==s.day)return
  s.funds+=r.income-r.upkeep;s.joy=r.joy;s.history.push(r);s.day++
+ recordProject(s,r)
  s.used=inventory(s);s.disposal=0;delete s.decision;delete s.bonus
  s.count-=r.leaving||0
  s.office={...books(s),opening:s.funds,admitted:0,signing:0}

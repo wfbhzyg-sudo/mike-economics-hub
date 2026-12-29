@@ -133,8 +133,4 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
  #toolset{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
  #categories{position:sticky;top:0;background:var(--cream);z-index:1}
  #palette{flex:none}
- #planner:has(#toolset:not([hidden])){max-height:calc(100dvh - var(--rail) - var(--base))}
- body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) footer #day{visibility:hidden}
- body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) #bar{left:198px;translate:0;max-width:calc(100% - 332px)}
- body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) #bar.editing{max-width:calc(100% - 245px)}
 }

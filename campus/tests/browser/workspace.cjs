@@ -55,7 +55,7 @@ async function check(b) {
   if(await p.locator('#toolset').isHidden())await toggle()
   if(height<=375){
    const tools=await button('#planner').boundingBox(),bar=await button('#bar').boundingBox()
-   assert(tools.x+tools.width<=bar.x)
+   assert(tools.y+tools.height<=bar.y||tools.x+tools.width<=bar.x,'tools must clear the action bar')
   }
   for(const [group,id] of [[1,'library'],[4,'booth'],[0,'select']]){
    await tap('#categories button[data-group="'+group+'"]')

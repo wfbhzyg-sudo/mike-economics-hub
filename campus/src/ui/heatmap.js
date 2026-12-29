@@ -101,6 +101,7 @@ export function moodSheet(r){
   arts:['艺音氛围','美术与音乐'],
   campus:['校园地标与社团','庭院氛围'],
   deco:['生活小品与整洁','校园细节'],
+  project:['校园计划','本期活动'],memory:['昨日影响减弱','向 65 回调 70%'],
   cap:['分数边界','0 – 100']
  }
  const line=Object.entries(rows).filter(([k])=>k in r.mood).map(([k,[name,v]])=>{

@@ -8,6 +8,7 @@ import * as T from 'three'
 import {Kit,release,noise} from './kit.js'
 import {tree,shrub} from './campus.js'
 import {addLibrarySet,addStaffOffice,addScienceLab,addRestroomUnit,addCafeCounter,addNoiseHedge,addWaterBench,addCoveredWalk} from './assets-batch1.js'
+import {honorGate} from './honor-gate.js'
 import {addMainGate,addSunkenPlaza,addFlagStage,addPavilion,addClubArt,addClubAstro,addPhoneBooth,addRiverBridge} from './assets-batch2.js'
 import {N,index,level,top,tiles,flight,rise,boundary,W,H,inMap,river,xy,gate,dirs,room,types,cells,layout,edge,counterSlot} from '../game/architect.js'
 const pi=Math.PI,cream=0xf7ebd4,creamLit=0xfff4df,stone=0xded7ca,stoneDark=0xb5afa3,stoneTrim=0xc9c2b4,red=0xc1593f,redDeep=0x9d432e,ink=0x313442,iron=0x3d4352,teal=0x246b55,tealDark=0x18503f,awningHem=0xf1e1bb,wood=0xb77440,roofSlate=0x4f5468
@@ -377,6 +378,7 @@ function staircase(k,b){
 export function architecture(s,net,l,exteriorOnly=false,roads=false){
  const floors=new Kit(),high=new Kit(),low=new Kit(),roof=new Kit(),stairs=new Kit()
  if(roads){
+  honorGate(floors,s.medals,mid(gate)[1])
   const decks=new Set(s.items.filter(b=>b.kind==='deck').map(b=>index(b.x,b.z)))
   const roadSet=new Set(s.roads)
   for(let z=10;z<=44;z++)for(let x=4;x<=35;x++){

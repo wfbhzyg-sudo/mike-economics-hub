@@ -16,6 +16,7 @@ const wk=process.argv.includes('--webkit'),key='nebs.guest.v1',base='https://gam
   const json=data=>route.fulfill({json:data})
   if(req.method()!=='GET')posts.push(req.postDataJSON())
   if(path==='/nebs/')return route.fulfill({path:'dist/index.html'})
+  if(path==='/nebs/app.webmanifest')return route.fulfill({json:{name:'NEBS Simulator',start_url:'/nebs/'}})
   if(path==='/nebs/game.js')return route.fulfill({path:'dist/game.js'})
   if(path==='/assets/bento/campus-model.webp')return route.fulfill({path:'src/assets/ui/campus-model.webp'})
   if(path.startsWith('/assets/site-shield'))return route.fulfill({body:'',contentType:path.endsWith('css')?'text/css':'application/javascript'})

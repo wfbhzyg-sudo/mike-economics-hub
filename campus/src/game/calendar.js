@@ -54,8 +54,8 @@ export function plan(s){
  const shield=c.shield||0
  return {name:agenda(s.day).name,id:c.id,title:c.title,note:c.note,
   cost:(c.cost||0)+(c.per||0)*s.count+(c.training?staff*650:0),
-  income:c.grant||0,joy:c.joy||0,focus:c.training?Math.min(8,2*staff):c.focus||0,
-  demand:c.demand||0,extra:c.extra||0,shield,sky:sky.name,rain:sky.rain,slow:sky.slow*(1-shield)}
+  income:c.grant||0,joy:c.joy||0,focus:(c.training?Math.min(8,2*staff):c.focus||0)+(s.project?.id==='read'?3:0),
+  demand:(c.demand||0)+(s.project?.id==='aid'?3:0),extra:(c.extra||0)+(s.project?.id==='meal'?2:0),shield,sky:sky.name,rain:sky.rain,slow:sky.slow*(1-shield)}
 }
 export function outcome(s,work,uncovered,sheltered){
  const p=plan(s)

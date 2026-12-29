@@ -20,8 +20,8 @@ export function ranking(rows,info,s,page,guest){
  }else{
   me='<p>在线登录一页通后可参与排行。</p><a href="https://econbymike.com/nebs/">进入在线版 ↗</a>'
  }
- return me+share+'<div class="campuslist">'+list+'</div><small>最近 5 个校日累计，每天学习成果 400 分、满意度 300 分、就餐住宿和活动 200 分、办学规模 100 分。示范校不计排名。</small>'
+ return me+share+'<div class="campuslist">'+list+'</div><small>只计最近 5 天，每天最高 1,000 分。成果 400、满意度 300、生活与活动 200、规模 100。基础分乘实授率和留校率。未满 12 人再按人数比例计分。示范校不参赛。</small>'
 }
 export function tourState(data){
- return {...fresh(),name:data.label,items:data.items,roads:data.roads,covers:data.covers}
+ return {...fresh(),name:data.label,items:data.items,roads:data.roads,covers:data.covers,medals:data.medals}
 }

@@ -1,0 +1,151 @@
+/* Browser chrome can move without a layout viewport resize. */
+#menu{top:var(--screen-top,0px);bottom:var(--screen-bottom,0px)}
+#menu [data-screen]{position:absolute;right:max(19px,calc(10px + env(safe-area-inset-right)));top:max(17px,calc(7px + env(safe-area-inset-top)));min-height:38px;padding:0 13px;background:var(--blueprint);border:1px solid var(--gold);color:var(--cream);border-radius:7px;font-size:14px}
+#menu:has([data-screen]:not([hidden])) .rose{top:60px}
+#lens [data-screen]{padding:0;font:650 12px/1.15 system-ui;white-space:normal}
+#lens [data-screen][aria-pressed=true]{padding:0 3px;color:var(--cream);background:var(--blueprint)}
+@media(min-height:541px) and (min-width:850px) and (pointer:fine){
+ [data-screen]:not([aria-pressed=true]){display:none}
+ #menu:has([data-screen][aria-pressed=false]) .rose{top:2.5vh}
+}
+@media(max-height:540px),(max-width:849px),(pointer:coarse){
+ body{
+  --top:calc(var(--screen-top,0px) + max(6px,env(safe-area-inset-top)));
+  --base:calc(var(--screen-bottom,0px) + max(6px,env(safe-area-inset-bottom)));
+ }
+ #dialog{top:var(--top);bottom:var(--base);max-height:calc(var(--screen-height,100dvh) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)}
+ #lens{top:var(--rail);translate:0 0;bottom:var(--foot);align-content:center;align-content:safe center;max-height:none;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+ #planner,#context,#coach{max-height:calc(100% - var(--foot) - var(--rail))}
+ body.mapping #heatTools{max-height:calc(100% - var(--rail) - var(--base))}
+}
+@media(max-height:540px),(max-width:849px){
+ /* Give the date, scrolling actions and main button real, disjoint flex slots.
+    Leave a separate tap target for clear view even with a cutout on either side. */
+ footer{gap:6px;align-items:end}
+ body:is([data-mode=play],[data-mode=learn]) footer{right:calc(var(--pad) + var(--unit) + 7px)}
+ footer :is(#day,#go){flex:none}
+ footer #day{max-width:27vw;overflow:auto;white-space:nowrap}
+ footer #bar,footer #bar.editing{position:static;translate:none;min-width:0;max-width:none;margin-inline:auto;flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
+ footer:has(.editing) :is(#go,#day){display:none}
+ body:is([data-mode=play],[data-mode=learn]):not(.mapping) #clearView{right:var(--pad)}
+ #lens{grid-template-columns:repeat(2,var(--unit));gap:3px}
+ #lens button{min-height:var(--unit)}
+ #menu .rose{display:none}
+ #menu #seasons{right:max(14px,calc(6px + env(safe-area-inset-right)));left:auto;translate:none}
+ #menu [data-screen]{font-size:13px;min-height:36px}
+ .short-screen #toolset{overflow:auto;overscroll-behavior:contain}
+ .short-screen #palette{flex:none}
+ .short-screen #categories{position:sticky;top:0;z-index:1;background:var(--cream)}
+ .short-screen #menu .folio{width:clamp(258px,40vw,350px);margin-left:max(9px,calc(6px + env(safe-area-inset-left)));padding:12px 15px;gap:3px}
+ .short-screen .choices{grid-template-columns:repeat(2,minmax(0,1fr));margin:2px 0;gap:4px}
+ .short-screen .choices button{padding-inline:6px;font-size:12px;min-height:35px;gap:4px}
+ .short-screen .choices button:first-child{grid-column:1/-1}
+ .short-screen .frontispiece,.short-screen #orbit:before{display:none}
+ .short-screen #menu .mapkey{font-size:11px;width:auto;white-space:nowrap;left:65%}
+ .short-screen #menu #seasons{gap:1px;bottom:max(7px,env(safe-area-inset-bottom))}
+ .short-screen #seasons button[data-season]{width:37px;gap:0}
+ .short-screen #seasons button[data-season] svg{width:16px}
+ .short-screen .principal-strip{gap:1px}
+}
+@media(max-width:670px) and (orientation:landscape){
+ #menu .mapkey{display:none}
+ #menu #seasons{gap:1px}
+ #seasons button[data-season]{width:35px}
+ #seasons button[data-season] svg{display:none}
+ #meter button{padding:0 4px;font-size:12px}
+ #meter svg{display:none}
+ .identity,.group{gap:2px}
+ footer #day,footer #go{padding-inline:6px}
+}
+#dialog .pinbook button[aria-pressed=true] small{color:inherit;opacity:1}
+@media(pointer:coarse) and (min-width:850px) and (min-height:541px){
+ #lens{top:calc(var(--rail) + var(--unit) + 6px)}
+}
+@media(pointer:coarse) and (min-width:850px) and (min-height:541px) and (max-height:815px){
+ #lens{grid-template-columns:repeat(2,var(--unit))}
+}
+@media(max-height:540px),(max-width:849px){
+ .short-screen #lens{grid-template-columns:repeat(3,var(--unit));gap:2px}
+ .short-screen #coach{right:calc(var(--pad) + 117px)}
+ .short-screen #meter button{min-width:0}
+ .short-screen #bar{padding:3px}
+}
+@media(max-height:268px){
+ .short-screen #lens{grid-template-columns:repeat(4,var(--unit))}
+ .short-screen #coach{right:calc(var(--pad) + 155px)}
+}
+/* Phone density is deliberately independent of tablet/desktop density.
+   Shrink the ink and margins first, leaving at least 32px for core controls. */
+@media(orientation:landscape) and (max-height:500px){
+ body{--h:34px;--unit:32px;--gap:4px;--tool-width:148px;font-size:13px;-webkit-text-size-adjust:100%}
+ .identity .icon,.group .icon,#school,#office{padding:2px 5px}
+ #school svg{width:21px;height:21px}
+ #meter{font-size:12px;padding:1px}
+ #meter button{padding:0 5px;gap:3px}
+ #meter svg{height:15px;width:15px}
+ #office{font-size:12px;min-width:37px}
+ #lens{--unit:32px}
+ #lens button svg,.group svg,.identity .icon svg,#clearView svg,#pinned button svg{width:18px;height:18px}
+ #lens :is([data-a=heat],[data-a=album],[data-a=roof],[data-screen]){font-size:11px}
+ #lens [data-a=album] small{font-size:9px}
+ #planner{width:168px}
+ #fold,#fold[aria-expanded=false]{font-size:12px;padding:0 8px;min-height:32px;gap:6px;letter-spacing:0}
+ #grant{padding:5px 7px;font-size:11px}
+ #grant small{font-size:11px}
+ #toolset{padding:0 3px 3px}
+ #pinned button,#categories button,#switch button{font-size:11px}
+ #palette .tools button{min-height:36px;gap:1px;font-size:10.5px}
+ #palette .tools button svg{width:18px;height:18px}
+ #bar .text{font-size:11px;max-width:144px;padding:0 3px}
+ #bar .text small{font-size:10.5px;margin-top:1px}
+ #day,#go{min-height:34px;font-size:11.5px;gap:3px;padding:3px 7px}
+ #day svg{width:15px;height:15px}
+ footer #bar{padding:3px;gap:3px;max-height:22dvh}
+ #levels,#bar{border-radius:6px}
+ #levels{padding:2px}
+ #levels button,#bar button{font-size:11.5px;min-height:32px;min-width:32px;padding:4px 6px}
+ #levels button{padding-inline:5px}
+ #context{padding:7px;font-size:11.5px;width:130px}
+ #context>b{font-size:13px}
+ #coach{width:clamp(158px,23vw,193px)}
+ #coach #task{padding:5px 7px}
+ #coach div button,#coach .route-options button{min-height:32px;font-size:11px}
+ #coach h3{font-size:13px}
+ #coach p{font-size:11.5px}
+ body.mapping #heatTools{width:192px;font-size:11.5px;padding:7px}
+ #heatTools .layers button{font-size:11px;min-height:32px}
+ #dialog{--gutter:12px;--heading:39px;--panelwidth:clamp(300px,41vw,360px);font-size:12.5px;padding-bottom:10px}
+ #dialog.admin{--panelwidth:clamp(346px,46vw,413px)}
+ #dialog.agenda,#dialog[data-kind=projects]{--panelwidth:clamp(315px,44vw,390px)}
+ #dialog:is([data-kind=contract],[data-kind=exit],[data-kind=reset],[data-kind=remove],[data-kind=name],[data-kind=graduate]){--panelwidth:310px}
+ #dialog .panel-head{padding:0 10px;margin-bottom:7px;gap:6px}
+ #dialog .panel-head svg{width:20px;height:20px}
+ #dialog h2{font-size:15px}
+ #dialog button,#dialog .quiet,#dialog .gridplan select{min-height:32px}
+ #dialog :is(.mini,.quiet,.primary){font-size:12px;padding:4px 8px}
+ #dialog.admin .tabs{margin-top:-7px;padding:3px}
+ #dialog .tabs button,.prices button{font-size:12px;padding:3px 0}
+ #dialog .gridplan{grid-template-columns:38px 1fr 1.65fr 34px;gap:4px}
+ #dialog .gridplan select{font-size:12px;padding:2px}
+ #dialog .statsheet{margin:6px 0;padding-bottom:5px}
+ #dialog .statsheet b,#dialog .candidate b{font-size:14px}
+ #dialog p,#dialog.agenda p,.sheet .row,.accounts .row,.moodrow{font-size:12px;line-height:1.5;margin:6px 0}
+ #dialog .row{gap:5px;padding:2px 0;margin:0}
+ #dialog .totals,#dialog .sheet,#dialog .choice{font-size:12px;line-height:1.55;margin:6px 0;padding-block:5px}
+ #dialog :is(.option,.candidate,.accounts section,.hint,.notice,.week,.choice,.eventline,.assets,.learn,.planfolio){padding:7px;font-size:12px}
+ #dialog .pinbook button{font-size:11.5px}
+ #dialog .pinbook small{font-size:10.5px}
+ #dialog .planfolio header b{font-size:14px}
+ #dialog .planfolio p{font-size:12px}
+ .folio{width:clamp(191px,28vw,285px);padding:3.9vh 2.05vw;gap:1vh}
+ h1{font-size:clamp(19px,3.06vw,29px)}
+ .choices{gap:4px}
+ .choices button{font-size:12px;min-height:clamp(33px,8.9vh,38px);padding-inline:9px}
+ .choices svg{width:17px;height:17px}
+ #menu [data-screen]{min-height:33px;padding:0 10px;font-size:12px}
+ #menu #seasons{padding:4px;gap:1px}
+ #seasons button{min-height:32px;width:44px;font-size:12px}
+ #seasons button:is(#cycle,[data-music]){width:32px}
+ #seasons svg,[data-music] svg{width:16px;height:16px}
+ .mapkey{font-size:11px}
+}

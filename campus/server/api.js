@@ -70,9 +70,9 @@ export function campusService({auth,demo,env=process.env,config}){
    }
    return rows.map(summary)
   }
-  const {rows:[r]}=await db.query("SELECT "+columns+",school->'items' items,school->'roads' roads,school->'covers' covers FROM campus WHERE slug=$1 AND "+visibility,[slug])
+  const {rows:[r]}=await db.query("SELECT "+columns+",school->'items' items,school->'roads' roads,school->'covers' covers,school->'medals' medals FROM campus WHERE slug=$1 AND "+visibility,[slug])
   if(!r)reject(404)
-  return {...summary(r),items:r.items,roads:r.roads,covers:r.covers||[]}
+  return {...summary(r),items:r.items,roads:r.roads,covers:r.covers||[],...(r.medals?{medals:r.medals}:{})}
  }
  async function handle(req,res,path){
   const json=(value,code=200)=>{
@@ -85,6 +85,19 @@ export function campusService({auth,demo,env=process.env,config}){
    if(path==='/nebs/bwv846.mp3'||path==='/campus/bwv846.mp3'){
     if(!isGet&&req.method!=='HEAD')reject(405)
     return await soundtrack(req,res)
+   }
+   if(path==='/nebs/app.webmanifest'||path==='/nebs/school-192.png'||path==='/nebs/school-512.png'){
+    if(!isGet&&req.method!=='HEAD')reject(405)
+    const f=path.slice('/nebs/'.length),manifest=f==='app.webmanifest'
+    res.setHeader('Cache-Control','public, max-age=3600')
+    res.setHeader('Content-Type',manifest?'application/manifest+json':'image/png')
+    if(!manifest&&!files.has(f))files.set(f,asset(f).catch(e=>{files.delete(f);throw e}))
+    const bytes=manifest?JSON.stringify({
+     name:'NEBS Simulator',short_name:'NEBS',id:'/nebs/',scope:'/nebs/',start_url:'/nebs/',display:'standalone',
+     orientation:'landscape',theme_color:'#14493f',background_color:'#14493f',
+     icons:[192,512].map(n=>({src:'/nebs/school-'+n+'.png',sizes:n+'x'+n,type:'image/png'}))
+    }):(await files.get(f)).bytes
+    return res.end(isGet?bytes:undefined)
    }
    if(home||path==='/nebs/game.js'||path==='/campus/game.js'){
     if(!isGet&&req.method!=='HEAD')reject(405)
@@ -163,7 +176,7 @@ export function campusService({auth,demo,env=process.env,config}){
     const result=await queue.submit({state:r.school,trail:r.trail,owner,action:a})
     r.school=result.state;r.score=result.score;r.trail=result.trail
    }
-   const updated=await one(`UPDATE campus SET school=$1,score=$2,trail=$3,shared=$4,nickname=$8,listed_name=$9,
+   const updated=await one(`UPDATE campus SET school=$1,score=$2,score_version=2,trail=$3,shared=$4,nickname=$8,listed_name=$9,
      revision=revision+1,last_action=$5,changed=now() WHERE player=$6 AND revision=$7
      RETURNING slug,score,revision,showcase,shared,nickname,listed_name`,[r.school,r.score,JSON.stringify(r.trail),shared,data.request,player,r.revision,r.nickname,r.listed_name])
    if(!updated)reject(409)

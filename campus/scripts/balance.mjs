@@ -1,6 +1,7 @@
 // A reproducible rules audit. No real players, network, databases or randomness.
 // From campus/, node scripts/balance.mjs > balance.csv
 import {fresh,edit,example,network,schoolDay,settle} from '../src/game/architect.js'
+import {endDay} from '../src/game/growth.js'
 import {modelCampus} from '../src/game/nebs.js'
 import {manage,applications} from '../src/game/management.js'
 import {decide} from '../src/game/calendar.js'
@@ -38,15 +39,16 @@ const scenarios=[
  ['雨棚',school({road:'cover'})],['小雨买雨衣',school(),'coat'],
  ['完整设施',school(mixed)],['三层示例',example()],['新纪元示范校',modelCampus()]
 ]
-console.log('方案,校日,天气,事件,学生,今日意向,课时人次,代课节数,热餐,体育,工坊,住宿,人均米,人均秒,淋雨扣分,平均采光,平均噪音,效率,教学质量,学习,满意度,转学,当日总收入,运营成本,经营净额,日终余额,模拟秒数1x,当日积分,近五日积分,达标')
+console.log('方案,校日,天气,事件,学生,今日意向,课时人次,代课节数,热餐,体育,工坊,住宿,人均米,人均秒,淋雨扣分,平均采光,平均噪音,效率,教学质量,学习,满意度,转学,当日总收入,运营成本,经营净额,含奖励余额,模拟秒数1x,当日积分,近五日积分,达标')
 for(const [label,initial,policy] of scenarios){
  let s=initial
  for(let d=1;d<=30;d++){
   if(policy&&d===2)s=decide(s,policy).state
   const demand=applications(s)
-  const day=schoolDay(s,network(s)),r=day.report,c=r.conditions
+  const net=network(s),day=schoolDay(s,net),r=day.report,c=r.conditions
   const duration=day.sessions.reduce((sum,stage)=>sum+stage.end,0)
-  settle(s,day)
+  s.grants??=[]
+  settle(s,day);endDay(s,net)
   console.log([label,d,r.event.sky,r.event.title,r.n,demand,r.taught,r.subs,r.meals,r.played,r.work,r.slept,r.distance,r.travel,r.event.wetPenalty,c.light,c.noise,c.efficiency,r.quality,r.learning,r.joy,r.leaving,r.income,r.upkeep,r.income-r.upkeep,s.funds,duration.toFixed(1),points(r),score(s),+r.win].join(','))
  }
 }

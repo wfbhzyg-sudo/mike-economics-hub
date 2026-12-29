@@ -12,6 +12,7 @@ async function test(b){
  await ctx.route('**/*',route=>{
   const req=route.request(),path=new URL(req.url()).pathname
   if(path==='/nebs/')return route.fulfill({path:'dist/index.html'})
+  if(path==='/nebs/app.webmanifest')return route.fulfill({json:{name:'NEBS Simulator',start_url:'/nebs/'}})
   if(path==='/nebs/game.js')return route.fulfill({path:'dist/game.js'})
   if(path==='/assets/bento/campus-model.webp')return route.fulfill({path:'src/assets/ui/campus-model.webp'})
   if(path.startsWith('/assets/site-shield'))return route.fulfill({body:'',contentType:path.endsWith('css')?'text/css':'application/javascript'})
