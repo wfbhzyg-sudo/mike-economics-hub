@@ -76,6 +76,9 @@ s=fresh()
 const hall=add('shell',7,19,16,13)
 add('class',8,20,6,4);add('dorm',8,26,6,4);add('cafe',15,20,6,4);add('field',10,33,7,8)
 s.count=36
+// Sustained satisfaction now requires teachers as well as a working layout.
+s.office.fee=400
+s.office.staff=['ye','zhou','lin','shen','gao','wu','qin','lu','tang']
 for(let i=0;i<4;i++){
  if(s.day===2)s=decide(s,'coat').state
  const d=run();settle(s,d)

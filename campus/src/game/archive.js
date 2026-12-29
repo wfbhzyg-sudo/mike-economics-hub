@@ -2,9 +2,10 @@
 // writes or undo trail cross the boundary. Revalidate geometry before showing it.
 import {types,restoreItems,inMap,N,W,H,xy,network,schoolDay} from './architect.js'
 import {books,teacher,fees,subjects} from './management.js'
+import {validProjects} from './projects.js'
 import {catalog,grants,progress} from './growth.js'
 export function archive(s){
- const keys=['name','day','funds','items','roads','covers','count','seq','joy','shift','beds','history','office','decision','used','disposal','bonus','grants','combos','stars','honors']
+ const keys=['name','day','funds','items','roads','covers','count','seq','joy','shift','beds','history','office','decision','used','disposal','bonus','grants','combos','stars','honors','project','medals']
  return JSON.stringify({format:'NEBS-1',state:Object.fromEntries(keys.map(k=>[k,s[k]]))})
 }
 function check(v){if(!v)throw Error('文件不是可用的 NEBS 校园存档')}
@@ -48,6 +49,7 @@ export function restoreState(s){
  s.office=o
  if(s.used)check(Array.isArray(s.used.covers)&&Object.values(s.used.items).every(pair=>Array.isArray(pair)&&pair.length===2&&pair.every(Number.isFinite)))
  for(const r of s.history)check(int(r.day,s.day)&&int(r.n,72)&&r.n&&Number.isFinite(r.income)&&Number.isFinite(r.upkeep)&&(!r.cash||r.conditions&&r.revenue&&r.costs&&r.mood))
+ check(validProjects(s))
  const items=restoreItems(s)
  check(items)
  s.items=items
@@ -58,7 +60,7 @@ export function readArchive(data){
  const file=JSON.parse(data);check(file.format==='NEBS-1')
  const s=restoreState(file.state)
  const net=network(s)
- progress(s,net,true)
+ if(!s.grants)progress(s,net,true)
  schoolDay(s,net)
  return s
 }

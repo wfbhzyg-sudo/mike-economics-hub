@@ -19,7 +19,8 @@ assert.equal(simulated.report.cash.construction,74605)
 assert.equal(simulated.report.costs.wages,3060)
 assert.equal(simulated.report.quality,82)
 assert.equal(simulated.sessions[4].courses.filter(c=>c.subject==='study').length,4)
-assert.equal(simulated.report.cash.closing,12685)
+assert.equal(simulated.report.costs.supplies,3780)
+assert.equal(simulated.report.cash.closing,12685-3780)
 for(let i=0;i<5;i++){
  const d=day(),r=d.report
  assert.equal(r.cash.opening-r.cash.construction-r.cash.signing+r.income-r.upkeep,r.cash.closing)

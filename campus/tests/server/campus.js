@@ -8,6 +8,7 @@ import {modelCampus} from '../../src/game/nebs.js'
 import {transition} from '../../server/rules.js'
 import {points} from '../../src/game/ranking.js'
 import pg from 'pg'
+import {openDatabase} from '../../server/database.js'
 const socket=process.env.NEBS_TEST_SOCKET
 const add=(kind,x,z,w,d,props={})=>({type:'edit',op:{type:'add',box:{kind,x,z,w,d,...props}}})
 test('model runs as an editable, connected campus',()=>{
@@ -36,6 +37,8 @@ test('guest startup and private route rejection do not require a game database',
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  t.after(async()=>{server.close();await game.close()})
  const get=(route,method='GET')=>fetch('http://127.0.0.1:'+server.address().port+'/api/campus/'+route,{method})
+ const app=await fetch('http://127.0.0.1:'+server.address().port+'/nebs/app.webmanifest')
+ assert.equal((await app.json()).start_url,'/nebs/')
  assert.deepEqual(await (await get('start')).json(),{guest:true})
  for(const route of ['me','board','visit/'+randomUUID()])assert.equal((await get(route)).status,401)
  assert.equal((await get('action','POST')).status,401)
@@ -114,6 +117,15 @@ test('isolated Postgres, identity, requests, save conflict and private visits',{
  await apply({type:'share',on:true,listed:true})
  assert.equal((await req(peer,visit())).label,display)
  const pointsBefore=me.score
+ const reopen=()=>openDatabase({maintenance,secret:'a'.repeat(64)})
+ const old=await reopen()
+ await old.query('UPDATE campus SET score=4999,score_version=1 WHERE slug=$1',[me.slug])
+ await old.end()
+ const updated=await reopen()
+ try{
+  const {rows}=await updated.query('SELECT score,revision,score_version FROM campus WHERE slug=$1',[me.slug])
+  assert.deepEqual(rows,[{score:pointsBefore,revision:me.revision,score_version:2}])
+ }finally{await updated.end()}
  for(const name of ['','    ','<>','a'.repeat(17),'\u202e小王',{},false]){
   await req(id,'action',payload({type:'profile',name}),422)
  }

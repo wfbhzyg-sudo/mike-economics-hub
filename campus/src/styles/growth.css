@@ -57,3 +57,37 @@ body:not(.live) #bubbles,body.clear-view #bubbles,body:has(dialog[open]) #bubble
 @media(max-height:770px){#lens{grid-template-columns:repeat(2,var(--unit))}}
 @media(max-height:405px){#lens{gap:2px;--unit:36px}}
 @media(max-height:349px){#lens{--unit:32px;gap:1px}}
+
+/* Project album: enamel pins on a paper folio, with the same ink as the gate flags. */
+.pinbook{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pinbook button{border-radius:9px;border:1px solid #c5ae83;display:grid;justify-items:center;gap:3px;padding:6px 1px;background:#fff8e8;color:#523720;font-size:14px}
+.pinbook button[aria-pressed=true]{background:var(--ink);color:#fff8dc;box-shadow:inset 0 0 0 2px #f6db95;outline:1px solid var(--ink)}
+.pinbook small{font-size:12px;opacity:.88}
+.enamel{width:55px;height:56px;filter:drop-shadow(0 2px 0 #542f243b)}
+.planfolio{margin:13px 0;padding:12px 13px;background:#fffaeb;border-radius:8px;border:1px solid #caae79;border-top:5px solid var(--ink);font-size:14px;line-height:1.6}
+.planfolio header,.planops,.stampbar,.stamps{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.planfolio header{color:var(--ink);justify-content:space-between;border-bottom:1px dashed #cbae79;padding-bottom:6px;margin-bottom:7px}
+.planfolio header b{font-size:17px}
+.planfolio strong{display:block}
+.planfolio small{font-size:12px;color:#735431}
+.planops,.stampbar:not(:empty){margin-top:9px}
+.stampbar{margin-bottom:6px}
+.stampbar .enamel{width:34px;height:36px}
+.stamps i{width:27px;height:27px;border:1px dashed #bda170;color:#826642;border-radius:50%;display:grid;place-items:center;font:bold 15px var(--serif)}
+.stamps .pass,.stamps .miss{color:white;background:#24624c;border:3px double #fff4ce}
+.stamps .miss{background:#a34d33}
+#dialog .planfolio p{margin:6px 0;font-size:13px}
+@media(prefers-reduced-motion:no-preference){
+ .pinbook button[aria-pressed=true] .enamel,.stampbar .enamel{animation:pinpress .34s ease-out}
+ @keyframes pinpress{from{transform:translateY(-4px) rotate(-9deg)}55%{transform:translateY(2px) rotate(4deg)}to{transform:none}}
+}
+@media(max-height:540px){
+ #dialog[data-kind=projects]{--panelwidth:clamp(335px,54vw,450px)}
+ .pinbook{gap:4px}
+ .pinbook button{grid-template-columns:31px 1fr;column-gap:0;padding:5px 2px;font-size:12px}
+ .pinbook .enamel{grid-row:span 2;width:30px;height:33px}
+ .pinbook small{font-size:11px}
+ .planfolio{margin:7px 0;padding:6px 9px;font-size:13px}
+ .planfolio header{padding-bottom:3px;margin-bottom:3px}
+ .planfolio header b{font-size:15px}
+}

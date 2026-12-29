@@ -1,4 +1,5 @@
 // One school day is the billing period. All amounts are game currency.
+import {brief,chooseProject} from './projects.js'
 import {network} from './architect.js'
 export const fees=[200,400,600,800,1000]
 export const periods=['07:30','13:00','15:20','16:30']
@@ -111,6 +112,7 @@ export function timetable(s,totals){
 }
 
 export function manage(s,totals,op,net){
+ if(op.type==='project')return chooseProject(s,op.id)
  const o=structuredClone(books(s)),n={...s,office:o},t=teacher(op.id)
  const fail=error=>({error})
  if(op.type==='hire'){
@@ -149,6 +151,11 @@ export function manage(s,totals,op,net){
  return {state:n}
 }
 
+// The standard tuition is protected. Only the premium above ¥600 is at risk.
+export function feeRebate(fee,taught,learning){
+ const target=70+(fee-600)/20
+ return Math.round(Math.max(0,fee-600)*taught/4*Math.min(1,Math.max(0,(target-learning)/20)))
+}
 export function financials(s,table,{meals,slept,work,maintenance,travel,played,conditions,event,wait,totals,landmarks,decos,spots={}}){
  const o=books(s),n=s.count,{subs,quality,taught}=table
  const priceStress=(o.fee-600)/100
@@ -157,7 +164,7 @@ export function financials(s,table,{meals,slept,work,maintenance,travel,played,c
  const dperks=decoPerks(s,decos)
  // Integer contributions can be reconciled exactly, including either cap.
  const mood={
-  teaching:Math.round((quality-62)/4),fee:-priceStress*2,
+  teaching:Math.round((quality-62)/4),fee:-priceStress*2-Math.max(0,priceStress)*(1+Math.max(0,priceStress-2)),
   lunch:Math.round(meals*7/n)-5,sport:Math.round(played*5/n),
   craft:Math.round(work*3/n),boarding:Math.round(slept*3/n),
   light:conditions.light===null?0:Math.round((conditions.light-45)/17),
@@ -176,18 +183,32 @@ export function financials(s,table,{meals,slept,work,maintenance,travel,played,c
  if(spots.clock)mood.clock=spots.clock
  if(perks.joy)mood.campus=perks.joy
  if(dperks.joy)mood.deco=dperks.joy
+ if(['sport','leaf'].includes(s.project?.id))mood.project=2
  if(event.rain)mood.weather=-event.wetPenalty
  if(event.joy)mood.event=event.joy
+ // Yesterday's conditions fade. A good cafeteria cannot bank unlimited
+ // satisfaction for future fee rises, and a struggling school can recover.
+ mood.memory=Math.round((65-s.joy)*.7)
  const raw=s.joy+Object.values(mood).reduce((a,b)=>a+b,0)
  const joy=Math.max(0,Math.min(100,raw))
  if(raw!==joy)mood.cap=joy-raw
  const loss=joy<35||o.fee>=800&&learning<60+(o.fee-800)/10
  const leaving=loss?Math.min(n-1,Math.ceil(n*.1)):0
- const fairRate=((totals?.artroom?245:210)+(spots.fair||0))*(event.festival?2:1)
- const revenue={grant:taught>=2*n?2400+n*150:0,tuition:o.fee*taught/4,boarding:slept*170,fair:work*fairRate}
- if(perks.club)revenue.club=(perks.club+(spots.club||0))*(event.festival?2:1)
- const costs={wages:payroll(s),substitute:subs*subCost,maintenance,food:meals*75,shift:s.shift?800:0}
- if(event.income)revenue.event=event.income
+ const fairRate=((totals?.artroom?245:210)+(spots.fair||0)+(s.project?.id==='art'?30:0))*(event.festival?2:1)
+ // Only delivered lessons qualify. A half timetable pays half the grant,
+ // a three-quarter timetable the full grant. Small intakes share it pro rata.
+ const attendance=Math.min(1,n/12)
+ const eligible=taught>=2*n
+ const grant=eligible?Math.round((2400*attendance+n*150)*Math.min(1,(taught-n)/(2*n))):0
+ const tuition=o.fee*taught/4
+ const rebate=feeRebate(o.fee,taught,learning)
+ const revenue={grant,tuition,boarding:eligible?slept*170:0,fair:work*fairRate}
+ if(perks.club&&eligible)revenue.club=Math.round(attendance*(perks.club+(spots.club||0))*(event.festival?2:1))
+ const costs={wages:payroll(s),substitute:subs*subCost,maintenance,food:meals*75,shift:s.shift?800:0,
+  supplies:taught*45+90*(slept+work)}
+ if(s.project)costs.project=brief(s).fee
+ if(rebate)costs.rebate=rebate
+ if(event.income&&eligible)revenue.event=Math.round(event.income*attendance)
  if(event.cost)costs.event=event.cost
  const sum=obj=>Object.values(obj).reduce((a,b)=>a+b,0)
  const income=sum(revenue),upkeep=sum(costs),closing=s.funds+income-upkeep

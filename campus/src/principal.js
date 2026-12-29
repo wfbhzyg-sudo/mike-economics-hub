@@ -9,7 +9,8 @@ import {music} from './ui/music.js'
 import {workspace} from './ui/workspace.js'
 import {bindPointer} from './controls/pointer.js'
 import {modelCampus,showcaseExample} from './game/nebs.js'
-import {points,score} from './game/ranking.js'
+import {displayControls} from './controls/fullscreen.js'
+import {projectPage,projectTitle,projectRecap,scoreLine} from './ui/projects.js'
 import {connect,online,publicCampuses} from './online/client.js'
 import {guestSlot} from './online/guest.js'
 import {playerName} from './game/player.js'
@@ -524,11 +525,11 @@ function position(){
 function growthHUD(){
  const g=$('#grant'),next=grants.find(item=>!s.grants?.includes(item.id))
  g.hidden=mode!=='play'||original&&s.name==='三层示例'||!!run
- const award=next?next.name+' · +'+money(next.award):'★'.repeat(s.stars||0)+' '+honors[s.stars||0]
- const blurb=next?.hint||(s.stars===3?'查看校史荣誉奖状':'查看下一星的条件')
+ const award=s.day>=6?projectTitle(s):next?next.name+' · 放学 +'+money(next.award):'★'.repeat(s.stars||0)+' '+honors[s.stars||0]
+ const blurb=s.day>=6?'查看五日目标与荣誉旗':next?.hint||(s.stars===3?'查看校史荣誉奖状':'查看下一星的条件')
  const html='<b>'+award+'</b><small>'+blurb+'</small>'
  if(g.innerHTML!==html)g.innerHTML=html
- g.title='建校补助 · '+blurb
+ g.title=blurb
  const album=$('[data-a=album]')
  album.innerHTML='微景<small>'+(s.combos?.length||0)+'/12</small>'
  $('#school').classList.toggle('gold',s.stars===3)
@@ -657,6 +658,11 @@ function modify(b,props){
  if(res.discount)signal('已计折旧 '+money(res.discount)+' · '+(res.cost>0?'支出 ':'返还 ')+money(Math.abs(res.cost)))
  return true
 }
+function canPlan(){return mode==='play'&&!run&&!draft&&!sketch&&!layer}
+function projectPanel(id,error){
+ const day=s.project&&canPlan()?prediction().day:null
+ show('projects','校园计划',projectPage(s,day?.report,!canPlan(),id,error,button))
+}
 function album(){
  const {spots}=net,rank=s.stars||0,test=targets(s)[rank]
  const badge='<section class="award '+(rank===3?'gold':'')+'"><b>'+('★'.repeat(rank)||'◇')+' '+honors[rank]+'</b>'+
@@ -666,10 +672,10 @@ function album(){
  const cards=catalog.map(({id,name,hint,benefit,award})=>{
   const active=spots.all[id],found=s.combos?.includes(id)
   return '<article class="'+(active?'found':'')+'"><b>'+name+'</b><small>'+hint+'</small><strong>'+benefit+'</strong>'+
-   (active&&!run&&!draft&&!sketch?button('spot-'+id,'定位 ›'):active?'生效中':found?'已收藏 · 待恢复':'首发现奖 '+money(award))+'</article>'
+   (active&&!run&&!draft&&!sketch?button('spot-'+id,'定位 ›'):active?(found?'生效中':'放学 +'+money(award)):found?'已收藏 · 待恢复':'放学发现奖 '+money(award))+'</article>'
  }).join('')
- show('album','校园微景 · '+(s.combos?.length||0)+' / 12',badge+'<details><summary>建校补助 · '+(s.grants?.length||0)+' / 5</summary>'+totals(goals)+'</details>'+
- '<p>同层可达，彼此相距 3 格以内。拆开后保留收藏，恢复布局可重新激活效果。</p>'+
+ show('album','校园微景 · '+(s.combos?.length||0)+' / 12',badge+(mode==='play'?button('projects',s.day<6?'校园计划 · 第 6 天开放':projectTitle(s),'mini yes'):'')+'<details><summary>建校补助 · '+(s.grants?.length||0)+' / 5</summary>'+totals(goals)+'</details>'+
+ '<p>实授至少一半课时后，放学按当前布局发奖。设施需同层可达，彼此相距 3 格以内。拆开后保留收藏，恢复布局可重新激活效果。</p>'+
  '<div class="bonusline">生效 '+Object.keys(spots.all).length+' 组　满意 +'+spots.joy+'/4　报名 +'+spots.demand+'/3　室内效率 +'+spots.efficiency+'</div><section class="collection">'+cards+'</section>')
  if($('#laureate'))$('#laureate').textContent=s.name
 }
@@ -748,11 +754,12 @@ function office(tab=officeTab,message='',preserve=false){
 function administer(op){
  if(run||draft||sketch)return
  const result=manage(s,net.totals,op,net)
- if(result.error)return office(officeTab,result.error)
+ if(result.error)return op.type==='project'?projectPanel(op.id,result.error):office(officeTab,result.error)
  // Personnel and tuition edits leave the scene and navigation graph unchanged.
  undo.push(s);if(undo.length>(cloud?12:55))undo.shift()
  const earned=op.type==='admit'?accepted(s,result.state,net):[]
  s=result.state;save({type:'office',op});render()
+ if(op.type==='project')return projectPanel(op.id)
  if(op.type==='admit'){
   close();select();full()
   const {subs}=timetable(s,net.totals)
@@ -785,13 +792,14 @@ function report(r,awards=[]){
  show('report','第 '+r.day+' 天校务报告',
  (s.honors?.includes(r.day)?'<div class="award gold">★ 荣获「'+honors[s.honors.indexOf(r.day)+1]+'」</div>':'')+
  (r.event?.festival?'<p class="bonusline">'+r.event.festival+' · 展卖和义卖双倍</p>':'')+
+ projectRecap(r.project)+(r.day>=5&&mode==='play'&&!run?button('projects',projectTitle(s),'mini yes'):'')+
  awards.map(x=>'<p class="bonusline">'+x.name+' · 下期筹备金 +'+money(x.award)+'</p>').join('')+diagnose(r)+button('album','校史与微景 ›')+reviewBlock(s.history,r.day)+dailyNote(r)+totals(row('学生 / 步行人次',r.n+' 人 / '+r.legs+' 人次')+(r.climbs?row('上下楼 / 人均缓行',r.climbs+' 人次 · '+r.wait+' 秒'):'')+row('人均步行',r.distance+' m · '+r.travel+' 秒')+change+row('热餐 / 体育',r.meals+' 人 / '+r.played+' 人')+row('工坊 / 住宿',r.work+' 人 / '+r.slept+' 人')+row('满意度',r.mood?button('mood-'+s.history.indexOf(r),r.previousJoy+' → '+r.joy+'　查看明细','mini yes'):r.joy)+(r.conditions?row('效率 / 学习成果',r.conditions.efficiency+'% / '+r.learning+' 分')+row('室内采光 / 噪音',(r.conditions.light??'—')+' / '+r.conditions.noise):''))+
- (r.cash?totals(row('教学质量 / 代课',r.quality+' 分 / '+r.subs+' 节')+row('实收学费',money(r.revenue.tuition))+row('经营净额',money(r.income-r.upkeep))+row('日终余额',money(r.cash.closing)))+
+ (r.cash?totals(row('教学质量 / 代课',r.quality+' 分 / '+r.subs+' 节')+row('净学费',money(r.revenue.tuition-(r.costs.rebate||0)))+row('经营净额',money(r.income-r.upkeep))+row('日终余额',money(r.cash.closing)))+
  (r.leaving?'<p class="warn">'+r.leaving+' 人转学。'+(r.joy<35?'满意度过低，检查课表和校园服务。':'学习成果未达当前学费要求，检查教室环境、师资或定价。')+'</p>':'')+
  '<details class="reportdetail"><summary>查看收支明细</summary>'+statement(r)+'</details>':
  totals(row('拨款及经营收入',money(r.income))+row('运营成本',money(r.upkeep))+row('净收入',money(r.income-r.upkeep))))+
  (r.cash?.closing<0?'<p class="warn">资金透支，可解聘闲置教师、调整学费或拆除闲置设施。</p>':'')+
- (r.taught<4*r.n?'<p>共 '+(4*r.n-r.taught)+' 人次自习，未收学费。可在「校务」调整课程或扩建场地。</p>':'')+
+ (r.taught<4*r.n?'<p>共 '+(4*r.n-r.taught)+' 人次自习，未收学费。可在「校务」调整课程或扩建场地。</p>'+(canPlan()?button('office-plan','调整课表 ›'):''):'')+
  '<p>'+(r.wait>8?'楼梯较拥挤，试试在不同教室旁增设楼梯。':r.meals<r.n?'试试把食堂移近教室、增添餐桌、铺设捷径或安排错峰。':r.played<r.n?'扩大操场，让更多同学参加训练。':r.slept<r.n?'增加床位，让更多学生住校。':'试试调整入口或铺路，缩短通勤时间。')+'</p>'+(r.day===s.day-1&&!run?button('agenda','今日 · '+weather(s.day).name+' · '+agenda(s.day).name+' ›','mini yes'):'')+cta('close','返回校园'))
 }
 function sharing(){
@@ -932,7 +940,13 @@ function command(a){
   return
  }
  if(op==='album')return album()
+ if(op==='projects'||op==='planpick')return projectPanel(v)
+ if(op==='enrollplan'&&canPlan())return administer({type:'project',id:v})
+ if(op==='gateview'&&canPlan()){
+  close();select();switchTo(0);view.gateView();render();position();return
+ }
  if(op==='grant'){
+  if(s.day>=6)return projectPanel()
   if(s.grants?.length===5)return album()
   const g=$('#grant')
   return g.setAttribute('aria-expanded',g.getAttribute('aria-expanded')!=='true')
@@ -1221,10 +1235,10 @@ function finish(){
  if(r.income>r.upkeep)sfx.cash()
  settle(s,run);const awards=endDay(s,net);s.history=s.history.slice(-100);run=null;undo=[];focus=null;people=[]
  document.body.classList.remove('live')
- view.students([]);view.dots([]);view.grid(grid);view.reference(ref);switchTo(0);full();save({type:'settle',day:r.day});rebuild();report(r,awards)
+ view.students([]);view.dots([]);view.grid(grid);view.reference(ref);switchTo(0);full();save({type:'settle',day:r.day});rebuild();reward(awards);report(r,awards)
  if(mode==='learn'){
   dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<div class="lesson-note"><b>实习第 '+r.day+' 天 · '+r.n+' 人中有 '+r.meals+' 人吃到热餐</b><p>学习成果 '+r.learning+' 分，满意度 '+r.previousJoy+' → '+r.joy+'。点下方满意度看原因。可以继续练习，退出后不保存。</p>'+button('mood-'+(s.history.length-1),'满意度明细')+button('close','继续练习')+yes('leave','结束实习')+'</div>')
- }else dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<p class="points">今日 +'+points(r)+' 分　·　近五日 '+score(s)+' 分</p>')
+ }else dialog.querySelector('.panel-head').insertAdjacentHTML('afterend',scoreLine(s,r))
 }
 let last=performance.now()
 // Decorative time never advances on a hidden tab, behind a dialog or in portrait.
@@ -1263,6 +1277,7 @@ function toggleView(){
  desk.focus(!desk.clear)
  view.hover(null)
 }
+displayControls(show)
 $('#clearView').onclick=toggleView
 window.addEventListener('keydown',e=>{
  if(locked())return
