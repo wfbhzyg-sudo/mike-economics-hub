@@ -9,7 +9,7 @@ import {guestSlot} from './online/guest.js'
 import {playerName} from './game/player.js'
 import {ranking,tourState,playerLabel} from './ui/community.js'
 import {keyboard} from './controls/keyboard.js'
-import {steps,explain} from './ui/guide.js'
+import {goal,lessonCard,details,titleFor,officeGuide} from './ui/guide.js'
 import {agenda,decide,weather,plan} from './game/calendar.js'
 import {calendarPage,dailyNote,dateLabel,weatherView} from './ui/school-calendar.js'
 import {environment} from './game/environment.js'
@@ -233,7 +233,7 @@ function toggleExample(){
  }else{full();signal('已返回自己的学校')}
 }
 let offlineError=false
-let mode='menu',cloud=null,guest=null,slot=null,lesson=-1,loaded=false,freeze=false
+let mode='menu',cloud=null,guest=null,slot=null,loaded=false,freeze=false
 const locked=()=>mode==='menu'||matchMedia('(orientation:portrait)').matches||freeze
 const freeLook=()=>{if(focus!==null){focus=null;toolbar()}position()}
 const keyFrame=keyboard(view,()=>locked()||dialog.open||drag,freeLook)
@@ -278,6 +278,8 @@ function enter(next,school){
  if(slot){s=slot.s;undo=slot.undo;slot=null}
  if(school){slot={s,undo};s=school;undo=[]}
  $$('button.target').forEach(el=>el.classList.remove('target'))
+ cachedNet=cachedSchool=marked=null;grass=false
+ coach.classList.remove('compact');coach.querySelector('[data-a=compact]').setAttribute('aria-expanded','true')
  mode=next
  desk.reset()
  document.body.dataset.mode=next
@@ -304,9 +306,7 @@ function enter(next,school){
   view.walls(false);view.home();view.pan(22,-20,true);render()
  }
  if(next==='learn'){
-  lesson=0
-  view.detail({x:5,z:18,w:17,d:14});position()
-  instruction()
+  view.detail({x:1,z:14,w:32,d:25});position()
  }
 }
 async function community(page=0){
@@ -332,31 +332,35 @@ async function explore(slug){
   if(request===token&&modal==='board')enter('visit',tourState(t))
  }catch{if(request===token&&modal==='board')show('board','暂时无法参观','校长可能已经关闭参观。')}
 }
-function instruction(){
- explain($('#coach'),lesson)
- $$('button.target').forEach(el=>el.classList.remove('target'))
- const action={confirm:'#bar [data-a=confirm]',admit:'#meter [data-a=admit]',hire:'#office',plan:'#office'}[steps[lesson][3]]
- if(action)$(action)?.classList.add('target')
-}
-function coach(){
- const op=steps[lesson]?.[3]
- const draw=(kind,x,z,w,d)=>{setTool(kind);preview({type:'add',box:{kind,x,z,w,d,level:0}})}
- switch(op){
-  case 'shell':draw('shell',8,18,12,8);break
-  case 'confirm':confirm();break
-  case 'class':draw('class',8,18,5,3);break
-  case 'cafe':draw('cafe',15,18,5,3);confirm();break
-  case 'road':setTool('road');preview({type:'cover',a:[3,35],b:[14,26]});confirm();full(true);break
-  case 'admit':administer({type:'admit',count:12});break
-  case 'hire':administer({type:'hire',id:'ye'});close();signal('叶青已入职 · 签约费 ¥1,200');break
-  case 'plan':administer({type:'template',g:0,key:'academic'});close();signal('已排课 · 语文、数学、英语、科学');break
-  case 'roof':select();view.walls(false);render();break
-  case 'start':start();paused=true;render();break
-  case 'follow':view.walls(true);focus=0;paused=false;paintDay();break
-  case 'finish':if(run){zoom=8;paused=false;render()}$('#coach').hidden=true;return
+const coach=$('#coach')
+let cachedSchool,cachedNet,current,grass=false,marked=null
+function objective(){
+ if(run)return 'watch'
+ if(s!==cachedSchool||net!==cachedNet){
+  current=goal(s,net,grass)
+  cachedNet=net;cachedSchool=s
  }
- if(++lesson<steps.length)instruction()
+ return current
 }
+function instruction(){
+ if(mode!=='learn')return
+ const id=objective()
+ const info=lessonCard({id,s,net,tool,draft,focus,paused,layer,folded:$('#toolset').hidden,basic:!$('[data-set="0"]').hidden})
+ coach.dataset.goal=id
+ const write=(sel,t)=>{const el=coach.querySelector(sel);if(el.textContent!==t)el.textContent=t}
+ write('small','实习 '+info.step)
+ write('h3',info.title)
+ write('p',info.note)
+ coach.querySelector('.route-options').hidden=id!=='road'||!!draft||!!layer
+ const next=info.target?$(info.target):null
+ if(marked!==next){marked?.classList.remove('target');marked=next;marked?.classList.add('target')}
+}
+function advise(){
+ const id=objective()
+ show('hint',titleFor(id),details(id)+yes('close','自己试试')+button('reset','重新实习'))
+}
+$('#fold').addEventListener('click',instruction)
+$('#categories').addEventListener('click',instruction)
 async function boot(){
  $('.principal-strip').hidden=!online
  if(online){
@@ -386,7 +390,7 @@ function commit(n,op){
  if(op.type!=='shift')view.placed(op,s.items.find(v=>v.id===(op.id??s.seq-1)&&op.box))
 }
 function fitWorkspace(){
- const docked=dialog.open&&mode==='play'&&dialog.offsetLeft>(innerWidth-dialog.offsetWidth)*.65
+ const docked=dialog.open&&(mode==='play'||mode==='learn')&&dialog.offsetLeft>(innerWidth-dialog.offsetWidth)*.65
  if(view.fitSheet(docked?innerWidth-dialog.offsetLeft:0))position()
 }
 new ResizeObserver(fitWorkspace).observe(dialog)
@@ -395,8 +399,8 @@ function show(kind,title,body){
  dialog.classList.toggle('admin',kind==='office')
  dialog.classList.toggle('agenda',kind==='agenda')
  modal=kind
- const themed={office:'book',help:'book',name:'school',board:'star',agenda:weather(s.day).rain?'rain':'sun',mood:'heart',capacity:'seat',policy:'art',contract:'person',keys:'desk',report:'flag',graduate:'star'}
- const badge=mode==='menu'||kind==='graduate'?'NEBS':'第 '+s.day+' 天'
+ const themed={office:'book',help:'book',name:'school',board:'star',agenda:weather(s.day).rain?'rain':'sun',mood:'heart',capacity:'seat',policy:'art',contract:'person',keys:'desk',report:'flag'}
+ const badge=mode==='menu'?'NEBS':kind==='report'?(mode==='learn'?'实习':'日结'):'第 '+s.day+' 天'
  dialog.innerHTML='<div class="panel-head">'+svg(themed[kind]||'school')+'<h2 id="panelTitle">'+title+'</h2><small>'+badge+'</small>'+button('close','关闭','quiet')+'</div>'+body
  if(!dialog.open)dialog.showModal()
  else dialog.querySelector('.tabs .active,.quiet')?.focus({preventScroll:true})
@@ -517,8 +521,9 @@ function toolbar(){
  bar.classList.toggle('walls',tool==='door')
  bar.classList.toggle('editing',!!draft||(!run&&tool!=='select'&&(!!b||tool==='stair')))
  if(barMarkup!==html){bar.innerHTML=html;barMarkup=html;bar.scrollLeft=0}
+ instruction()
 }
-function render(){hud();if(layer)refreshMap();else toolbar();position()}
+function render(){hud();if(layer){refreshMap();instruction()}else toolbar();position()}
 function clearDraft(){
  if(adding!==null){switchTo(adding);adding=null}
  sketch=null;draft=null;view.hover(null);view.mark(null);view.dots([])
@@ -556,12 +561,12 @@ function confirm(){
  adding=null;clearDraft();view.outline(null);selected=null
  const first=op.type==='add'&&b?.kind==='shell'
  if(first){
-  brush=false;tool=floor?'stair':'class';view.detail(b);view.walls(true)
+  brush=false;tool=floor?'stair':mode==='learn'?'select':'class';view.detail(b);view.walls(true)
  }else if(!['road','erase','tree','hedge','nook'].includes(tool)){
   selected=b?.id??null;tool='select';view.outline(b)
  }
  commit(result.state,op)
- if(first)signal(floor?'在上下层都空着的位置拖放楼梯':'拖出教室，或点上方「＋ 加层」')
+ if(first&&(mode!=='learn'||floor))signal(floor?'在上下层都空着的位置拖放楼梯':'拖出教室，或点上方「＋ 加层」')
  else if(b&&net.blocked.includes(b.id))signal('房间未启用，检查门、道路和家具')
 }
 function modify(b,props){
@@ -594,6 +599,14 @@ function office(tab=officeTab,message='',preserve=false){
  group=Math.min(group,groups(s)-1)
  officeTab=tab
  show('office','校务中心',officePage(s,net,tab,group,!!(run||draft||sketch),message))
+ if(mode==='learn'&&!draft&&!run){
+  const guide=officeGuide(objective(),tab)
+  if(guide){
+   const [hint,target]=guide
+   dialog.querySelector('.tabs').insertAdjacentHTML('afterend','<div class="lesson-note">'+hint+'</div>')
+   if(target)dialog.querySelector('[data-a="'+target+'"]')?.classList.add('target')
+  }
+ }
  dialog.scrollTop=scroll
 }
 function administer(op){
@@ -641,7 +654,7 @@ function report(r){
  '<p>'+(r.wait>8?'楼梯较拥挤，试试在不同教室旁增设楼梯。':r.meals<r.n?'试试把食堂移近教室、增添餐桌、铺设捷径或安排错峰。':r.played<r.n?'扩大操场，让更多同学参加训练。':r.slept<r.n?'增加床位，让更多学生住校。':'试试调整入口或铺路，缩短通勤时间。')+'</p>'+(r.day===s.day-1&&!run?button('agenda','今日 · '+weather(s.day).name+' · '+agenda(s.day).name+' ›','mini yes'):'')+cta('close','返回校园'))
 }
 function manual(){
- show('help','校长手册',(original?yes('example','退出示例，返回自己的学校'):!run?yes('example','试玩三层示例 · 保留我的学校'):'')+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':storage?'本机自动存档。上课中刷新会回到当天开课前。':'当前浏览器存储不可用。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
+ show('help','校长手册',(mode==='learn'?yes('hint','实习提示'):original?yes('example','退出示例，返回自己的学校'):!run?yes('example','试玩三层示例 · 保留我的学校'):'')+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':storage?'本机自动存档。上课中刷新会回到当天开课前。':'当前浏览器存储不可用。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
 }
 function more(){
  const b=chosen()
@@ -682,6 +695,21 @@ function profile(){
  field.focus();field.select()
 }
 function command(a){
+ if(mode==='learn'){
+  if(a==='compact'){
+   const compact=coach.classList.toggle('compact')
+   coach.querySelector('[data-a=compact]').setAttribute('aria-expanded',!compact)
+   return
+  }
+  if(a==='hint')return advise()
+  if(a==='grass'&&objective()==='road'&&!draft){grass=true;cachedSchool=null;instruction();return}
+  if(a==='lobby'&&(s.items.length||undo.length||draft||s.day>1))return show('exit','结束本次实习？','<p>练习校园不会保存，也不会影响你的正式学校或排行。</p>'+button('close','继续练习')+cta('leave','结束实习'))
+  if(a==='reset')return show('reset','重新实习？','<p>只清空本次实习的进度。</p>'+cta('restart','重新实习'))
+  if(a==='restart')return enter('learn',fresh())
+  if(a==='start'&&!draft&&!['start','again','watch'].includes(objective()))return advise()
+  if(a==='example')return
+  if(a==='gate'){full(true);return}
+ }
  if(a==='lobby'){
   if(mode==='play'&&(run||draft||sketch))return show('exit','回到主菜单？','<p>已确认的建设与校务将保留，未确认的草稿或正在模拟的校日会取消。</p>'+cta('leave','返回主菜单'))
   return enter('menu')
@@ -708,8 +736,7 @@ function command(a){
   });return
  }
  if(a.startsWith('visit-'))return explore(a.slice(6))
- if(a==='close')return modal==='graduate'?enter('menu'):close()
- if(mode==='learn')return (a==='coach'||$('button.target')?.dataset.a===a)?coach():null
+ if(a==='close')return close()
  if(locked())return
  const [op,v]=a.split('-'),b=chosen()
  if(mode==='visit'&&!['home','flat','spin','in','out','floor','tags','roof'].includes(op))return
@@ -827,7 +854,10 @@ function command(a){
   previewShape();render();return
  }
  if(op==='reverse')return modify(b,{reverse:!b.reverse})
- if(op==='tool'){setTool(v);return}
+ if(op==='tool'){
+  if(mode==='learn'&&(draft||sketch))return signal('先确认或取消草稿，再切换工具')
+  setTool(v);return
+ }
  if(op==='grid'){grid=!grid;view.grid(grid);hud();return}
  if(op==='reference'){if(draft)return signal('请先处理草稿');if(!ref)gotoFloor(0);ref=!ref;view.reference(ref);hud();if(ref){full(true);signal('蓝色虚线为原校园主要建筑轮廓，可自由跨越')}return}
  if(op==='undo'&&undo.length){
@@ -887,6 +917,7 @@ function command(a){
 function start(){
  if(draft)return signal('请先确认或取消当前方案')
  if(!s.count||net.totals.class<s.count)return admit()
+ $('#flash').hidden=true
  select();run=schoolDay(s,net);stage=clock=0;zoom=1;paused=false;focus=null
  document.body.classList.add('live')
  view.grid(false);view.reference(false);switchTo(0);full();phase()
@@ -979,8 +1010,7 @@ function finish(){
  document.body.classList.remove('live')
  view.students([]);view.dots([]);view.grid(grid);view.reference(ref);switchTo(0);full();save({type:'settle',day:r.day});rebuild();report(r)
  if(mode==='learn'){
-  $('#coach').hidden=true
-  show('graduate','第一天放学了！','<p>12 名新生中有 '+r.meals+' 人吃到午餐，学习成果 '+r.learning+' 分，满意度 '+r.joy+'。明天有小雨，记得点日期查看校务抉择。</p><p>实习学校不会覆盖自己的校园。正式建校时可以拖画任意楼体，选中后点「加层」，在重叠位置放楼梯。</p>'+cta('lobby','完成实习，返回主菜单'))
+  dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<div class="lesson-note"><b>实习第 '+r.day+' 天 · '+r.n+' 人中有 '+r.meals+' 人吃到热餐</b><p>学习成果 '+r.learning+' 分，满意度 '+r.previousJoy+' → '+r.joy+'。点下方满意度看原因。可以继续练习，退出后不保存。</p>'+button('mood-'+(s.history.length-1),'满意度明细')+button('close','继续练习')+yes('leave','结束实习')+'</div>')
  }else dialog.querySelector('.panel-head').insertAdjacentHTML('afterend','<p class="points">今日 +'+points(r)+' 分　·　近五日 '+score(s)+' 分</p>')
 }
 let last=performance.now()
@@ -1016,13 +1046,13 @@ document.addEventListener('click',e=>{
  if(btn&&!btn.disabled)command(btn.dataset.a)
 })
 function toggleView(){
- if(drag||locked()||mode==='learn'||dialog.open)return
+ if(drag||locked()||dialog.open)return
  desk.focus(!desk.clear)
  view.hover(null)
 }
 $('#clearView').onclick=toggleView
 window.addEventListener('keydown',e=>{
- if(mode==='learn'||locked())return
+ if(locked())return
  if(drag?.draw){if(e.key==='Escape'){drag=null;command('cancel')}return}
  if(dialog.open){if(e.key==='Enter'&&modal==='name')command('rename');return}
  if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)return toggleView()
@@ -1044,7 +1074,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('resize',()=>{
  view.resize();fitWorkspace()
  if(mode==='menu')poster.show()
- else {if(mode==='learn'&&lesson<6)view.detail({x:5,z:18,w:17,d:14});position()}
+ else {position();instruction()}
 })
 canvas.oncontextmenu=e=>e.preventDefault()
 canvas.onwheel=e=>{if(locked())return;e.preventDefault();view.zoom(Math.exp(Math.sign(e.deltaY)*.13),e.clientX,e.clientY);position()}
@@ -1111,7 +1141,7 @@ function restoreStroke(){
 bindPointer(canvas,view,{
  pointers,restoreStroke,drawAt,position,tap,pickWall,toolbar,
  get drag(){return drag},set drag(d){drag=d},
- locked:()=>locked()||mode==='learn',
+ locked,
  canDraw:()=>!desk.clear&&!run&&!['select','door','equip'].includes(tool),
  wall:()=>!desk.clear&&tool==='door',
  unfollow(){if(focus!==null){focus=null;toolbar()}},

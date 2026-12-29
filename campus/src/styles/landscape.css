@@ -57,7 +57,7 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
  #lens [data-a=roof],#lens [data-a=heat]{font-size:12px}
  #lens button svg,.group svg{width:21px;height:21px}
  #clearView{top:auto;bottom:var(--base);right:calc(var(--pad) + 2px)}
- body[data-mode=play]:not(.mapping) #clearView{right:calc(var(--pad) + 85px)}
+ body:is([data-mode=play],[data-mode=learn]):not(.mapping) #clearView{right:calc(var(--pad) + 85px)}
  #clearView[aria-pressed=true]{left:auto;top:var(--top);right:var(--pad)!important;bottom:auto}
  #levels{padding:3px;max-width:43vw;gap:0}
  #levels button{min-width:36px}
@@ -68,7 +68,7 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
  #bar .text small{font-size:11px}
  #bar.editing{left:50%;max-width:calc(100% - 100px)}
  footer:has(.editing) #go,footer:has(.editing) #day{visibility:hidden}
- body[data-mode=play]:has(#bar.editing) #clearView{right:var(--pad)}
+ body:is([data-mode=play],[data-mode=learn]):has(#bar.editing) #clearView{right:var(--pad)}
  #bar:has([data-a=confirm]){scroll-padding-right:105px}
  #bar [data-a=confirm]{right:54px;min-width:51px;outline:0;box-shadow:0 0 0 3px var(--cream)}
  #bar [data-a=cancel]{position:sticky;right:0;min-width:51px;background:#f8ebd2;box-shadow:0 0 0 3px var(--cream)}
@@ -113,12 +113,6 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
  #dialog .choice .line{flex-wrap:wrap;gap:3px}
  #dialog .outlook small{font-size:11px}
  #dialog .outlook div{font-size:12px;padding-block:4px}
- #coach{width:29vw;min-width:180px;padding:10px}
- #coach div{margin:-10px -10px 7px;padding:3px 10px}
- #coach div button{min-height:30px}
- #coach p{font-size:12px;line-height:1.45;margin:3px 0 7px}
- #coach h3{font-size:15px}
- #coach .next{min-height:36px;font-size:13px}
  #visiting{font-size:12px;padding:4px 7px}
  #visiting .mini{font-size:12px;min-height:34px}
  #syncState{top:calc(var(--rail) + 41px);right:calc(var(--pad) + 94px);font-size:11px;padding:4px 8px}
@@ -126,7 +120,7 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
 @media(max-width:680px){
  #day svg{display:none}
  #levels{max-width:30vw}
- body:has(#toolset:not([hidden])):not(.mapping,.live)[data-mode=play] #levels{left:55%}
+ body:has(#toolset:not([hidden])):not(.mapping,.live):is([data-mode=play],[data-mode=learn]) #levels{left:55%}
  #meter button{padding:0 4px;gap:3px;font-size:12px}
  #bar{max-width:calc(100% - 221px);left:calc(50% - 23px)}
  #bar .text{max-width:130px;font-size:11px}
@@ -140,7 +134,7 @@ body:has(#dialog[open])>:is(#lens,#clearView,#levels,#planner,#context,#heatTool
  #categories{position:sticky;top:0;background:var(--cream);z-index:1}
  #palette{flex:none}
  #planner:has(#toolset:not([hidden])){max-height:calc(100dvh - var(--rail) - var(--base))}
- body:has(#toolset:not([hidden])):not(.live,.mapping)[data-mode=play] footer #day{visibility:hidden}
- body:has(#toolset:not([hidden])):not(.live,.mapping)[data-mode=play] #bar{left:198px;translate:0;max-width:calc(100% - 332px)}
- body:has(#toolset:not([hidden])):not(.live,.mapping)[data-mode=play] #bar.editing{max-width:calc(100% - 245px)}
+ body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) footer #day{visibility:hidden}
+ body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) #bar{left:198px;translate:0;max-width:calc(100% - 332px)}
+ body:has(#toolset:not([hidden])):not(.live,.mapping):is([data-mode=play],[data-mode=learn]) #bar.editing{max-width:calc(100% - 245px)}
 }
