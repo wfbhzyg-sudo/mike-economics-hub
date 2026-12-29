@@ -31,6 +31,15 @@ for(let i=0;i<5;i++){
 }
 assert.equal(review(s.history,4),null)
 assert.equal(review(s.history,5).passed,true)
+{
+ const days=Array.from({length:105},(_,i)=>({...s.history[i%5],day:i+1}))
+ assert.equal(review(days.slice(0,100),100).number,20)
+ assert.equal(review(days.slice(1,101),101),null)
+ assert.equal(review(days.slice(-100),105).number,21)
+ assert.equal(review(days.slice(-100),100).number,20)
+ assert.equal(review(days.slice(-100),5),null)
+ assert.equal(review(days.filter(r=>r.day!==103),105),null)
+}
 act({type:'admit',count:4})
 assert.equal(s.count,16)
 act(lesson(0,0,'math','ye'))

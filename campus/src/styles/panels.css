@@ -55,21 +55,42 @@ body[data-mode=menu] #dialog::backdrop{background:#081d1a6b}
 #heatTools .line:first-child strong{font:700 17px var(--serif)}
 #heatTools .actions{gap:4px}
 #heatTools .place{margin-top:10px;padding-top:10px}
-#coach{left:auto;right:var(--pad);width:min(305px,31vw);padding:15px;z-index:4}
-#coach div,#visiting{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#coach div{background:var(--blueprint);padding:6px 14px;margin:-15px -15px 12px;color:#fff8e4}
-#coach small{color:#f5da9f}
-#coach h3{font:700 21px var(--serif);margin:0}
-#coach p{font-size:14px;margin:7px 0 12px;line-height:1.6}
-#coach .next{width:100%;justify-content:center;min-height:42px;font-size:15px}
+#coach{left:auto;right:calc(var(--pad) + var(--unit) + 14px);width:min(275px,25vw);padding:0;z-index:4;overflow:auto}
+#coach div,#visiting{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#coach div{background:var(--blueprint);padding:2px 5px;color:#fff8e4}
+#coach div button{display:inline-flex;align-items:center;font-size:13px;min-height:36px;padding:0 7px;gap:8px;color:inherit}
+#coach small{color:#f5da9f;font-weight:750;font-size:13px}
+#coach h3{font:700 18px var(--serif);margin:0}
+#coach #task{padding:12px 14px}
+#coach p{font-size:14px;margin:5px 0 0;line-height:1.5}
+#coach .route-options{display:flex;gap:5px;margin-top:7px}
+#coach .route-options button{padding:4px 7px;font-size:12px;min-height:36px}
+#coach.compact div button:not([data-a=compact]){display:none}
+#coach.compact{width:max-content}
+#coach.compact #task,.clear-view #coach{display:none}
+#coach.compact span{rotate:180deg}
+#dialog .lesson-note{padding:9px 12px;background:#e2ebd9;color:#20493f;border-left:3px solid #497357;margin:8px 0;font-size:14px}
+#dialog .lesson-note p{margin:4px 0}
+#dialog .lesson-note button{margin:3px 5px 0 0}
+.sample-plan{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 10px 26px;border:2px dashed #407264;color:#366456}
+.sample-plan b{padding:18px;background:#f7da90;border:1px solid}
+.sample-plan b:last-child{background:#ffc4a7}
+@media(max-height:665px),(max-width:849px){
+ #coach{right:calc(var(--pad) + 2 * var(--unit) + 11px);width:clamp(175px,25vw,225px)}
+ #coach div{gap:0;padding:0 3px}
+ #coach div button{font-size:12px;padding:0 5px;gap:5px}
+ #coach h3{font-size:14px}
+ #coach #task{padding:7px 9px}
+ #coach p,#dialog .lesson-note{font-size:12px;line-height:1.4;margin-top:3px}
+}
+@media(max-width:780px){
+ #coach{top:calc(var(--rail) + 44px)}
+}
 #visiting{z-index:4;width:auto;top:var(--top);padding:6px 9px}
 #visiting span{font-size:12px;color:#785d34}
-[data-mode=visit] :is(#planner,header,footer,#levels .add,[data-a=heat]),[data-mode=learn] :is(#lens,#planner,#levels,#go,#day,#context,#clearView){display:none!important}
-[data-mode=learn] :is(header,footer,#view){pointer-events:none}
-[data-mode=learn] #bar{max-width:83vw}
-[data-mode=learn] :is(header,footer) [data-a]:not(.target){opacity:.65;pointer-events:none}
-[data-mode=learn] .target,[data-mode=learn] header [data-a=lobby]{pointer-events:auto!important;opacity:1!important}
-[data-mode=learn] .target{outline:3px solid #db8532;outline-offset:1px}
+[data-mode=visit] :is(#planner,header,footer,#levels .add,[data-a=heat]){display:none!important}
+[data-mode=learn] .target,#bar [data-a=confirm].target{outline:3px solid #db8532;outline-offset:-3px}
+
 @media(prefers-reduced-motion:no-preference){
  #dialog[open]{animation:unfold .2s ease-out}
  [data-mode=play] #dialog:is(.admin,.agenda,[data-kind=mood],[data-kind=report]){animation:sheet .21s ease-out}
