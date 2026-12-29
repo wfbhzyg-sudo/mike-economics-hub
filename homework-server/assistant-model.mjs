@@ -139,14 +139,19 @@ export function divide(learners,analysis,topicLabel,cap){
    const id=match||skill;
    if(!buckets.has(id))buckets.set(id,{title:match?.title||topicLabel+(skill?' · '+skill:''),skill,ai:!!match,
      teach:match?.teach||analysis.tip||'先让学生解释两次错选的依据，比较条件，再用一道新题验证。',prefer:match?.prefer||[],members:[]});
-   const relevant=match?xs.filter(r=>match.codes.includes(pattern(r))):wrong;
+   const relevant=wrong.filter(r=>match?match.codes.includes(pattern(r)):!skill||r.skill===skill);
    const shown=[...new Set([...relevant.slice(-2),...xs.slice(-10)])].sort((a,b)=>a.time-b.time);
-   buckets.get(id).members.push({sid,rows:shown});
+   buckets.get(id).members.push({sid,rows:shown.map(r=>({...r,basis:relevant.includes(r)}))});
  }
  const groups=[];
  for(const bucket of buckets.values()){
    const n=Math.ceil(bucket.members.length/cap);
-   for(let j=0;j<n;j++)groups.push({...bucket,members:bucket.members.filter((_,i)=>i%n===j)});
+   for(let j=0;j<n;j++){
+     const members=bucket.members.filter((_,i)=>i%n===j);
+     // A model cluster can span skills. Only name a skill shared by the supporting answers.
+     const skills=new Set(members.flatMap(m=>m.rows.filter(r=>r.basis).map(r=>r.skill)));
+     groups.push({...bucket,skill:skills.size===1?[...skills][0]:'',members});
+   }
  }
  return groups;
 }

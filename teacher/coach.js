@@ -7,6 +7,7 @@ const btn=(action,text,css='',attrs='')=>'<button type="button" class="'+css+'" 
 const choice=(list,v)=>list.map(n=>'<option '+(n===v?'selected':'')+'>'+n+'</option>').join('');
 const wait=t=>new Promise(resolve=>setTimeout(resolve,t));
 export function mountCoach({root,hw,h,selected,signal,compact=false}){
+ let reportPosition,sourcePosition;
  let data,detail,klass,group=0,qIndex=0,screen='',date='',loading=false,sequence=0,receipt,expiry,request,issue='',hidden=new Set(),clock=0;
  const changes=new Map();
  const dialog=document.createElement('dialog');
@@ -43,26 +44,34 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    if(signal.aborted)return;
    root.hidden=false;
    const cs=visible().sort((a,b)=>Number(!!b.total)-Number(!!a.total));
-   if(compact){root.hidden=!cs.length;root.innerHTML=btn('overview','智能分组','ca-link');return}
+   if(compact){
+     root.hidden=!data.classes.length;
+     root.innerHTML=btn('report','分组详情','ca-link');
+     return;
+   }
    if(!data.classes.length){root.hidden=true;return}
    const first=cs.find(c=>c.total)||current();
    const relevant=cs.filter(c=>c.total||c.history.length||c.groups.length);
    const shown=relevant.length?relevant.slice(0,2):first?[first]:[];
    const recent=receipt&&data.classes.find(c=>c.id===receipt.cls);
    root.innerHTML='<div class="ca-top"><strong>Mike AI 助教</strong>'+(data.analyzing?'<small>更新中</small>':'')+btn('overview','全部班级 '+data.classes.length+' ›','ca-link')+btn('settings','设置','ca-link')+'</div>'+notice()+
-    (recent?'<div class="ca-row ca-done" data-c="'+h(recent.id)+'"><b>'+h(recent.name)+' · 已布置给 '+receipt.items.reduce((n,i)=>n+i.total,0)+' 人</b>'+undo()+btn('history','查看回执')+'</div>':'')+
+    (recent?'<div class="ca-row ca-done" data-c="'+h(recent.id)+'"><b>'+h(recent.name)+' · 已布置给 '+receipt.items.reduce((n,i)=>n+i.total,0)+' 人</b>'+undo()+btn('report','分组详情','ca-link')+btn('history','查看回执')+'</div>':'')+
     shown.filter(c=>!recent||c.id!==recent.id||c.total).map(c=>{
      const first=c.groups.find(g=>g.count)||c.groups[0];
      const r=c.results[0];
      return '<div class="ca-row" data-c="'+h(c.id)+'"><div class="ca-desc"><button type="button" data-ca="details" class="ca-name">'+h(c.name)+' · '+info(c)+'</button>'+
        (c.total?'<div class="ca-sub">'+(first.lecture?'建议全班讲评 · ':'')+h(first.title)+(c.groups.length>1?' 等':'')+'</div><div class="ca-sub">不计入总评 · '+due()+'</div>':
         r?'<div class="ca-sub">最近一组 '+r.completed+'/'+r.expected+' 人完成 · '+r.passed+' 人全对</div>':'')+'</div>'+
-       (sendButton(c)||btn('details','查看分析'))+'</div>'
+       reportActions(c)+'</div>'
     }).join('');
  }
 
+ function reportActions(c){
+   return '<div class="ca-actions">'+btn('report','分组详情','ca-link','aria-label="'+h(c.name)+' 分组详情"')+sendButton(c)+'</div>';
+ }
  function modal(title,body,footer=''){
    if(signal.aborted)return;
+   dialog.setAttribute('aria-label',title);
    dialog.innerHTML='<header><b>'+h(title)+'</b>'+btn('close','×','ca-close','aria-label="关闭"')+'</header><section>'+notice()+body+'</section>'+(footer?'<footer>'+footer+'</footer>':'');
    if(!dialog.open)dialog.showModal();
    dialog.scrollTop=0;
@@ -70,7 +79,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  function overview(){
    screen='overview';
    modal('今日建议',data.classes.map(c=>'<div class="ca-row" data-c="'+h(c.id)+'"><div class="ca-desc">'+btn('details',h(c.name)+' ›','ca-name')+
-     '<div class="ca-sub">'+info(c)+'</div>'+(c.total?'<div class="ca-sub">不计入总评 · '+due()+'</div>':'')+'</div>'+sendButton(c)+'</div>').join('')+
+     '<div class="ca-sub">'+info(c)+'</div>'+(c.total?'<div class="ca-sub">不计入总评 · '+due()+'</div>':'')+'</div>'+reportActions(c)+'</div>').join('')+
      '<p class="ca-sub">最近 '+data.prefs.window+' 天已出分的题库选择题 · 更新于 '+when(new Date(data.at).toISOString())+'</p>',
      btn('settings','偏好设置')+btn('refresh','重新分析'));
  }
@@ -87,7 +96,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    screen='history';klass=c;
    modal(c.name+' · 练习回执',c.history.map(b=>'<article><b>'+when(new Date(b.at).toISOString())+' 布置 · '+when(b.due)+' 截止</b>'+
      b.items.map(i=>'<p>'+h(i.title)+' · '+i.total+' 人</p><div class="ca-sub">'+h(i.names.join('、'))+'</div>').join('')+'</article>').join('')||
-     '<p>暂无近期回执</p>',undo()+btn('details','查看分组'));
+     '<p>暂无近期回执</p>',undo()+btn('report','分组详情'));
  }
  function images(ids){
    return (ids||[]).map(id=>'<img loading="lazy" alt="题面" src="/api/homework/files/'+encodeURIComponent(id)+'">').join('');
@@ -97,6 +106,52 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    return '<details class="ca-progress" '+(!c.total?'open':'')+'><summary>上次练习效果 · 完成及全对人数</summary>'+
     c.results.map(r=>'<p>'+h(r.title)+'　'+r.completed+'/'+r.expected+' 完成 · '+r.passed+' 人全对</p>').join('')+'</details>';
  }
+ // Count distinct people with the same observed answer, only within the group's
+ // qualifying mistakes. A distractor shared across questions is not evidence.
+ function example(g){
+   const counts=new Map();
+   for(const member of g.members){
+     const seen=new Set();
+     for(const row of member.rows){
+       if(!row.aid||!row.qid||!row.basis||row.fixed||row.correct)continue;
+       const id=JSON.stringify([row.aid,row.qid,row.n,row.choice,row.key]);
+       if(seen.has(id))continue;
+       seen.add(id);
+       if(!counts.has(id))counts.set(id,{row,n:0});
+       counts.get(id).n++;
+     }
+   }
+   const top=[...counts.values()].sort((a,b)=>b.n-a.n||b.row.time-a.row.time)[0];
+   if(!top||top.n<2)return '<div class="ca-sample">每人至少有 2 道不同题出现同类失分</div>';
+   const r=top.row;
+   return '<div class="ca-sample">'+h(r.title)+' · 第 '+r.n+' 题　<b>'+top.n+' 人选 '+h(r.choice)+'</b>，正确选项 '+h(r.key)+'</div>';
+ }
+ function reportCard(g){
+   const i=g.i,attrs='data-i="'+i+'"';
+   const members=g.members.map((m,j)=>btn('drill',h(m.name)+(m.held?' · 暂缓':''),'ca-member',attrs+' data-member="'+j+'" data-ref="'+i+'-'+j+'"')).join('');
+   return '<article class="ca-card"><div class="ca-head"><strong>'+label(i)+' 组</strong><span>'+g.total+' 人</span>'+
+     '<span>Topic '+h(g.topic)+(g.ai&&g.skill?' · '+h(g.skill):'')+'</span>'+btn('drill','逐题依据 ›','ca-link',attrs+' data-ref="'+i+'"')+'</div>'+
+     '<div class="ca-issue"><b>'+h(g.title)+'</b><small>'+(g.ai?'AI 推测':'重复失分')+'</small></div>'+
+     example(g)+'<div class="ca-names">'+members+'</div><div class="ca-focus"><b>辅导建议</b> '+h(g.teach)+'</div>'+
+     (g.short?'<small>还缺 '+g.short+' 道新题，本组暂不布置</small>':'')+'</article>';
+ }
+ function report(){
+   screen='report';
+   const c=klass,n=c.groups.reduce((sum,g)=>sum+g.total,0);
+   const chooser='<select aria-label="查看班级" name="reportClass">'+data.classes.map(k=>'<option value="'+h(k.id)+'" '+(k.id===c.id?'selected':'')+'>'+h(k.name)+'</option>').join('')+'</select>';
+   const rest=[['证据不足',c.unobserved],['暂缓练习',c.deferred],['未触发分组',c.independent]].map(([title,names])=>
+     names?.length?'<details><summary>'+title+' · '+names.length+' 人</summary><p>'+h(names.join('、'))+'</p></details>':'').join('');
+   const content='<div class="ca-reportbar">'+chooser+'<span>全班 '+c.size+' 人 · '+n+' 人分为 '+c.groups.length+' 组</span>'+
+     '<small>近 '+detail.prefs.window+' 天</small></div>'+
+     (n?'<div class="ca-cards">'+c.groups.map(reportCard).join('')+'</div>':'<p class="ca-tip">本轮暂无辅导组。'+(c.missing===c.size?'可用于判断的已出分作答不足。':'')+'</p>')+
+     (rest?'<div class="ca-rest">'+rest+'</div>':'')+results(c);
+   modal('分组详情',content,btn('overview','全部班级','ca-link')+(c.history.length?btn('history','布置回执','ca-link'):'')+btn('details',n?'组内分析':'更多操作','ca-outline'));
+   if(reportPosition?.id===c.id){
+     dialog.querySelector('section').scrollTop=reportPosition.scroll;
+     dialog.querySelector('[data-ref="'+reportPosition.focus+'"]')?.focus({preventScroll:true});
+   }else dialog.querySelector('[name=reportClass]').focus({preventScroll:true});
+ }
+
  function detailView(){
    screen='details';
    const c=klass,g=c.groups[group],rows=c.groups.map(x=>'<option value="'+x.i+'" '+(x.i===group?'selected':'')+'>'+label(x.i)+' 组 · '+x.total+' 人 · '+h(x.title)+'</option>').join('');
@@ -109,9 +164,9 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
     (g.short?'<p>缺少 '+g.short+' 道符合条件的新题，本组暂不布置。</p>':'')+
     '<div class="ca-bar"><b>逐题依据</b><small>点姓名看首答</small></div>'+
     g.members.map(m=>'<details class="ca-person"><summary><span>'+h(m.name)+(m.held?' · 暂缓':'')+'</span><span class="ca-cells">'+m.rows.slice(-5).map(r=>'<i class="'+(r.correct||r.fixed?'ca-ok':'')+'">'+(r.fixed?'已订正':r.correct?'答对':'选 '+h(r.choice))+'</i>').join('')+'</span></summary>'+
-     m.rows.map(r=>'<p>'+h(r.title)+' · 第 '+r.n+' 题　首答 '+h(r.choice)+'　正确 '+h(r.key)+(r.fixed?' · 订正通过':'')+(detail.sources?.[r.qid]?.length?btn('source','原题','ca-link','data-id="'+h(r.qid)+'"'):'')+'</p>').join('')+'</details>').join('')+'</div></div>':'<p>当前没有需要追加的练习。</p>')+
-    '<div class="ca-meta"><details><summary>证据不足 '+c.missing+' 人</summary>'+h(c.unobserved.join('、')||'无')+'</details><span>暂缓 '+c.held+' 人</span>'+btn('history','布置回执','ca-link')+btn('ignore','今天忽略','ca-link')+'</div>';
-   modal(c.name+' · 智能分组',body,btn('overview','全部班级','ca-link')+(c.total?'<span class="ca-sub">'+c.total+' 人 · 每人 '+data.prefs.count+' 题 · 不计总评<br>'+due()+'</span>'+sendButton(c):btn('refresh','重新分析')));
+     m.rows.map(r=>'<p>'+h(r.title)+' · 第 '+r.n+' 题　首答 '+h(r.choice)+'　正确 '+h(r.key)+(r.basis?' · 分组依据':'')+(r.fixed?' · 订正通过':'')+(detail.sources?.[r.qid]?.length?btn('source','原题','ca-link','data-id="'+h(r.qid)+'"'):'')+'</p>').join('')+'</details>').join('')+'</div></div>':'<p>当前没有需要追加的练习。</p>')+
+    '<div class="ca-meta"><details><summary>证据不足 '+c.missing+' 人</summary>'+h(c.unobserved.join('、')||'无')+'</details><span>暂缓 '+(c.deferred?.length??c.held)+' 人</span>'+btn('history','布置回执','ca-link')+btn('ignore','今天忽略','ca-link')+'</div>';
+   modal(c.name+' · 智能分组',body,btn('reportBack','‹ 分组详情','ca-link')+(c.total?'<span class="ca-sub">'+c.total+' 人 · 每人 '+data.prefs.count+' 题 · 不计总评<br>'+due()+'</span>'+sendButton(c):btn('refresh','重新分析')));
  }
  function preview(){
    screen='preview';
@@ -155,12 +210,14 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
      modal(c.name,'正在核对名单和题目…');
      const value=await hw('coach?class='+encodeURIComponent(c.id));
      if(signal.aborted||token!==sequence)return;
-     if(!value.classes.length)throw Error('建议正在更新，请稍后重试');
+     if(value.classes[0]?.id!==c.id)throw Error('建议正在更新，请稍后重试');
      detail=value;
    }
    klass=detail.classes[0];
    if(!klass.groups[group])group=0;
-   if(tab==='history')history(klass);else detailView();
+   if(tab==='report')report();
+   else if(tab==='history')history(klass);
+   else detailView();
  }
  async function load(after=0){
    const token=++sequence;
@@ -209,10 +266,36 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
     case 'close':dialog.close();break;
     case 'all':case 'single':await publish(c,act==='single');break;
     case 'undo':await post({action:'undo',id:receipt.id});receipt=null;dialog.close();await load();break;
+    case 'report':{
+     reportPosition=null;
+     const target=compact&&!dialog.contains(el)?data.classes.find(x=>key(x.id)===key(selected())):c;
+     await open(target,act);break;
+    }
     case 'history':case 'details':await open(c,act);break;
+    case 'reportBack':report();break;
+    case 'drill':{
+     reportPosition={id:klass.id,scroll:dialog.querySelector('section').scrollTop,focus:el.dataset.ref};
+     group=+el.dataset.i;
+     detailView();
+     if(el.hasAttribute('data-member')){
+       const member=dialog.querySelectorAll('.ca-person')[+el.dataset.member];
+       member.open=true;
+       member.querySelector('summary').focus({preventScroll:true});
+       member.scrollIntoView({block:'nearest'});
+     }else dialog.querySelector('.ca-close').focus();
+     break;
+    }
     case 'overview':overview();break;
     case 'group':case 'next':case 'prev':group=act==='group'?Number(el.dataset.i):(group+(act==='next'?1:-1)+klass.groups.length)%klass.groups.length;detailView();break;
-    case 'source':modal('原题','<div class="ca-images">'+images(detail.sources[el.dataset.id])+'</div>',btn('details','返回分组'));break;
+    case 'source':
+     sourcePosition={scroll:dialog.querySelector('section').scrollTop,expanded:[...dialog.querySelectorAll('.ca-person')].map(el=>el.open),index:[...dialog.querySelectorAll('[data-ca=source]')].indexOf(el)};
+     modal('原题','<div class="ca-images">'+images(detail.sources[el.dataset.id])+'</div>',btn('backSource','返回分组'));break;
+    case 'backSource':
+     detailView();
+     dialog.querySelectorAll('.ca-person').forEach((node,i)=>node.open=sourcePosition.expanded[i]);
+     dialog.querySelector('section').scrollTop=sourcePosition.scroll;
+     dialog.querySelectorAll('[data-ca=source]')[sourcePosition.index]?.focus({preventScroll:true});
+     break;
     case 'paper':studentPaper();break;
     case 'return':preview();break;
     case 'print':await printPaper();break;
@@ -252,7 +335,13 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  const ignoreKey='coach-ignore:'+root.dataset.owner+':'+new Date(Date.now()+28800000).toISOString().slice(0,10);
  try{hidden=new Set(JSON.parse(sessionStorage.getItem(ignoreKey)||'[]'))}catch{}
  root.addEventListener('click',click,{signal});dialog.addEventListener('click',click,{signal});
- dialog.onchange=e=>{if(e.target.name==='group'){group=+e.target.value;detailView()}};
+ dialog.onchange=async e=>{
+   if(e.target.name==='reportClass'&&!loading){
+     loading=true;reportPosition=null;
+     try{await open(change(e.target.value),'report')}catch(err){failed(err)}finally{loading=false}
+   }
+   if(e.target.name==='group'){group=+e.target.value;detailView()}};
+ dialog.addEventListener('close',()=>{reportPosition=null;sourcePosition=null});
  dialog.addEventListener('cancel',e=>{if(loading)e.preventDefault()});
  dialog.addEventListener('click',e=>{if(!loading&&e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}});
  load().catch(failed);
