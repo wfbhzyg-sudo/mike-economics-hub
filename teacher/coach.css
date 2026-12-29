@@ -72,7 +72,7 @@
  .ca-print img{max-width:100%;max-height:85vh;margin:0}
 }
 /* Class-wide view. Keep the launch controls inside the existing suggestion row. */
-.ca-actions,.ca-dialog :is(.ca-reportbar,.ca-head,.ca-issue,.ca-rest,.ca-names){display:flex;align-items:center;gap:8px;min-width:0}
+.ca-actions,.ca-dialog :is(.ca-reportbar,.ca-head,.ca-issue,.ca-names){display:flex;align-items:center;gap:8px;min-width:0}
 .ca-actions{flex:none}
 .ca-reportbar{margin:0 0 12px;flex-wrap:wrap;color:#38576b;font-size:13px}
 .ca-reportbar select{width:clamp(140px,25vw,250px);max-width:48%;text-overflow:ellipsis;font-size:14px;color:#0d4f49}
@@ -90,9 +90,19 @@
 .ca-names button.ca-member{font-weight:500;font-size:13px;min-height:30px;border:none;background:#eef4f8;color:#153f5d;padding:4px 9px}
 .ca-focus{color:#3c5264;border-top:1px solid #e7edef;padding-top:8px;font-size:13px}
 .ca-focus b{font-size:12px;color:#106858;padding-right:4px}
-.ca-rest{flex-wrap:wrap;margin:12px 0 4px;font-size:13px}
-.ca-rest details{flex:1 1 auto;border-radius:8px;background:#f2f6f7;padding:8px 12px}
-.ca-rest details[open]{flex-basis:100%}
+.ca-dialog:has(.ca-roster[aria-expanded=true]){
+ --ca-anchor:min(var(--ca-rest-top,4dvh),max(4dvh,100dvh - 350px));
+ margin-top:var(--ca-anchor);max-height:calc(97dvh - var(--ca-anchor))
+}
+.ca-rest{margin:12px 0 4px;font-size:13px}
+.ca-rosters{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.ca-dialog button.ca-roster{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:6px;background:#f2f6f7;border:1px solid transparent;cursor:pointer}
+.ca-roster span:before{content:"›";display:inline-block;margin-right:6px}
+.ca-dialog .ca-roster[aria-expanded=true]{color:var(--ca-teal);background:#e8f6f1;border-color:#add6ca}
+.ca-roster[aria-expanded=true] span:before{transform:rotate(90deg)}
+.ca-rest .ca-list:not([hidden]){display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:10px 12px;margin-top:6px;background:#f2f6f7;border-radius:8px}
+.ca-list b{color:var(--ca-teal)}
+.ca-list span{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .ca-dialog :is(.ca-head,.ca-names,.ca-rest) :focus-visible{outline:2px solid #147e78;outline-offset:1px}
 @media(max-width:700px){
  .guide .ca-actions{flex-direction:column-reverse;gap:1px}
@@ -104,8 +114,14 @@
  .ca-issue b{font-size:15px}
  .ca-dialog .ca-head{gap:6px;font-size:11px}
  .ca-dialog .ca-member{font-size:12px;min-height:32px}
- .ca-dialog .ca-rest{gap:4px;font-size:12px}
- .ca-rest details{padding:7px}
+ .ca-dialog .ca-rest{font-size:12px}
+ .ca-rest .ca-rosters{gap:4px}
+ .ca-dialog button.ca-roster{font-size:12px;padding:5px 2px;gap:4px}
+ .ca-roster span:before{margin-right:3px}
+}
+@media(max-width:435px){
+ .ca-rosters:has(:nth-child(3)) button.ca-roster{flex-direction:column;gap:0}
+ .ca-rosters:has(:nth-child(3)) .ca-roster small{font-size:11px}
 }
 @media(max-width:370px){
  .ca-dialog .ca-reportbar small{font-size:11px}
