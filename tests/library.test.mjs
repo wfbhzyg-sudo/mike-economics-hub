@@ -76,3 +76,38 @@ test('bank draft changes calculator choice before publication and preserves it a
   assert.equal(records.get(id).published,true);
   assert.deepEqual(records.get(id).toolPolicy,{calculator:'none'});
 });
+
+test('Upload FRQ after a teacher score opens, saves and binds only the current student and paper',async()=>{
+ const {call,records}=fixture();
+ const {hash}=await import('../homework-server/store.mjs');
+ const {bindWriting}=await import('../homework-server/writing-paper.mjs');
+ const deskRun='paper-v1-teacher-score:'+hash('a:s');
+ const scope={assignmentId:'a',questionId:'1',paperVersion:1,deskRun};
+ const read=(user,changes={})=>call(user,'library/notes?'+new URLSearchParams({...scope,...changes}));
+ const body={...scope,revision:0,pages:[[stroke]],answerText:'my answer'};
+ assert.equal((await read(student)).note.revision,0);
+ await call(student,'library/notes','PUT',body);
+ const {note}=await read(student);
+ assert.deepEqual(note.pages,body.pages);
+ assert.equal(note.revision,1);
+ for(const run of ['paper-v1-first','paper-v1-'+hash('ordinary'),'attempt-1']){
+   assert.equal((await read(student,{deskRun:run})).note.revision,0);
+ }
+ const files={upload:async (bytes,meta)=>{
+   assert.equal(bytes.subarray(0,4).toString(),'%PDF');
+   assert.equal(meta.owner,student.id);
+   return {id:'ink-pdf'};
+ }};
+ const responses={};
+ await bindWriting({db:{getMany:async ids=>ids.map(id=>records.get(id)).filter(Boolean)},files,
+   a:{id:'a',version:1,rubric:[{id:'1',type:'short'},{id:'2',type:'short'}]},user:student,run:deskRun,responses});
+ assert.deepEqual(responses,{'1':{text:'my answer',files:['ink-pdf']}});
+ await assert.rejects(read(student,{paperVersion:2}),err=>err.status===409);
+ await assert.rejects(read({...student,id:'peer'}),/答题纸版本无效/);
+ for(const run of [deskRun+'x',deskRun.replace('v1','v2'),deskRun.replace(hash('a:s'),hash('other:s')),
+   'paper-'+ 'a'.repeat(81),'paper-v1-a:desk:b','paper-v1-teacher-score:bogus','attempt-X']){
+   await assert.rejects(read(student,{deskRun:run}),/答题纸版本无效/);
+   await assert.rejects(call(student,'library/notes','PUT',{...body,deskRun:run}),/答题纸版本无效/);
+ }
+ await assert.rejects(call(student,'library/notes','PUT',{...body,deskRun:[deskRun]}),/答题纸版本无效/);
+});

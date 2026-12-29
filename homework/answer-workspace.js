@@ -1,4 +1,4 @@
-import {createStudySplit} from './answer-controls.js';
+import {createStudySplit, showSheetStatus} from './answer-controls.js';
 import {confirmedExamSwitch,watchExamVisibility,mockPolicy,durationLabel} from './exam-visibility.js';
 import {classKey} from './course-scope.js';
 import {unitCourse,namedSubject} from './subject-catalog.js';
@@ -296,27 +296,27 @@ registerQuestionRenderer('short', {
 
     paintAttachments({autoOpen: false});
 
-    const mounting = frqAdapter?.inkConfig
-      ? mountInk(inkHost, {
-          ...frqAdapter.inkConfig(question),
-          desk: true,
-        })
-          .then((mounted) => {
-            if (disposed || !inkHost.isConnected) {
-              mounted.destroy();
-              return null;
-            }
-            inkInstance = mounted;
-            mountedInkReady = true;
-            paintAttachments({autoOpen: false});
-            frqAdapter.onInkMounted?.(mounted);
-            return mounted;
-          })
-          .catch((err) => {
-            frqAdapter.onError?.(err);
-            return null;
-          })
-      : Promise.resolve(null);
+    const isCurrent = () => !disposed && inkHost.isConnected;
+    let mounting;
+    function loadSheet() {
+      if (!isCurrent()) return;
+      showSheetStatus(inkHost);
+      mounting = mountInk(inkHost, {
+        ...frqAdapter.inkConfig(question), desk: true, isCurrent,
+      }).then((mounted) => {
+        if (!isCurrent()) {
+          mounted?.destroy();
+          return;
+        }
+        inkInstance = mounted;
+        mountedInkReady = true;
+        paintAttachments({autoOpen: false});
+        frqAdapter.onInkMounted?.(mounted);
+      }, (err) => {
+        if (isCurrent()) showSheetStatus(inkHost, loadSheet, err);
+      });
+    }
+    if (frqAdapter?.inkConfig) loadSheet();
 
     function update() {
       const locked = isLocked();

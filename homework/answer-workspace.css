@@ -1495,3 +1495,26 @@ html[data-ui-mode=phone] .uw-stage[data-mobile-layout=stack].has-mobile-figure :
   background-repeat:no-repeat;
   background-attachment:local,local,scroll,scroll;
 }
+
+.answer-sheet-status {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: #34495b;
+}
+.answer-sheet-status > button {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: #19354e;
+  color: white;
+}

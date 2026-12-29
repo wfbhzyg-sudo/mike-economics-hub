@@ -16,13 +16,18 @@ function isGestureFinger(contact,limit=NAV_CONTACT_PX){
   return Math.max(width,height)<limit;
 }
 
-export async function mountInk(root,{api,put,post,userId,scope,desk=false,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
+export async function mountInk(root,{api,put,post,userId,scope,desk=false,isCurrent,existingText='',onAnswerText,onContent,onStatus,background=null,onExport,reference,mountReference,questionLabel,questionChoices,changeQuestion,trigger,aspect=545/755,exportLabel='保存为 PDF 并加入本题答案',exportHint='草稿自动保存，添加后仍需交卷。'}){
  let undo=[],startPoint,strokePage=-1,strokeSnapshot=null,sticky=false;
  const prefs=readNotabilityPrefs();
  let disposed=false,note,dirty=false,timer,active=null,redo=[],page=0,tool='pen',color=desk?(prefs.pen.color||'#132941'):'#132941',strokeWidth=desk?(prefs.pen.width||.003):.003,mode=background?'hand':'write',version=0,saving=Promise.resolve(),conflict=false,frame;
  const key='mike-ink:'+userId+':'+JSON.stringify(scope),query=new URLSearchParams(scope),stored=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}};
  await noteSaves.get(key)?.catch(()=>{});
- note=(await api('library/notes?'+query))?.note||{revision:0,pages:[[]],text:'',annotations:[]};note.pages||=[[]];note.annotations||=[];if(note.inherited&&desk){dirty=true;delete note.inherited;}const local=stored();let pendingWrite=local?.pendingWrite||'';
+ if(isCurrent&&!isCurrent())return null;
+ const response=await api('library/notes?'+query);
+ // A late response must not restore stale content, register listeners or start a save after navigation.
+ if(isCurrent&&!isCurrent())return null;
+ if(isCurrent&&!response?.note)throw Error('答题纸未能打开');
+ note=response?.note||{revision:0,pages:[[]],text:'',annotations:[]};note.pages||=[[]];note.annotations||=[];if(note.inherited&&desk){dirty=true;delete note.inherited;}const local=stored();let pendingWrite=local?.pendingWrite||'';
  if(local?.dirty){if(desk&&sameAnswerSheet(local,note)){localStorage.removeItem(key);dirty=false;}
  else if(local.revision===note.revision||(desk&&pendingWrite&&pendingWrite===note.deskWriteId)){note={...note,pages:local.pages,text:local.text,annotations:local.annotations||[],answerText:local.answerText,positionedText:local.positionedText};dirty=true}else conflict=true;}
  const popoverId='ink-options-'+crypto.randomUUID();

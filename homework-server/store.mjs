@@ -13,6 +13,7 @@ import {
 export const id = () => randomUUID();
 export const token = () => randomBytes(32).toString("base64url");
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
+export const teacherScoreId = (assignmentId, studentId) => 'teacher-score:' + hash(assignmentId + ':' + studentId);
 export const now = () => new Date().toISOString();
 export function submissionTimeAfter(previous) {
   const last=Date.parse(previous?.submittedAt || previous?.createdAt);

@@ -334,7 +334,6 @@ export function createMCQUI(ctx){
        onStatus:value=>{inkStatus=value==='已保存'?'':value;showStatus(lastSave);},
      }),
      onInkMounted:mounted=>{ink=mounted;},
-     onError:fail,
    },
    proctorConfig:examMode?{
      maxSwitches:MAX_PROCTOR_SWITCHES,

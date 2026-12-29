@@ -103,7 +103,6 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
         onStatus:message=>{if(!disposed)workspace.setSaveStatus(message);},
       }),
       onInkMounted:instance=>{ink=instance;ready=Boolean(instance);},
-      onError:err=>{if(!disposed)workspace.setError(err.message);},
     },
     proctorConfig:examMode?{
       maxSwitches:MAX_PROCTOR_SWITCHES,
