@@ -74,6 +74,30 @@ for(const engine of ['chromium','webkit']){
         assert.equal(await at(compose).inputValue(),'保留草稿');
         await press('.study-sheet [data-close]');
         assert.equal(await p.locator('dialog:modal').count(),0);
+        // Narrow group selectors must not wrap into two clipped lines. The
+        // full group name remains in the heading after changing selection.
+        const groups=['区分生产者与消费者剩余','选择最优产量与售价'].map((title,i)=>({
+          i,title,count:1,total:1,topic:'4.2',options:[],members:[{name:'测试同学',rows:[]}]
+        }));
+        const cls={id:'demo',name:'测试班',version:'demo',total:2,results:[],history:[],unobserved:[],groups};
+        await p.route('**/api/homework/coach*',r=>r.fulfill({json:{
+          classes:[cls],prefs:{count:3},due:new Date(Date.now()+86400000).toISOString()
+        }}));
+        await p.goto(origin+'/teacher/#guide');
+        await press('[data-coach] [data-ca=details]');
+        await at('.ca-dialog .ca-panel').waitFor();
+        await check('.ca-dialog');
+        if(touch){
+          const targets=p.locator('.ca-dialog :is(header button,.ca-picker button,.ca-picker select,.ca-person summary,footer button):visible');
+          assert(await targets.evaluateAll(els=>els.length>0 && els.every(el=>el.offsetHeight>=44)));
+        }
+        if(await at('.ca-picker select').isVisible()){
+          assert.equal(await at('.ca-picker select').evaluate(el=>getComputedStyle(el).whiteSpace),'nowrap');
+          await press('.ca-picker [data-ca=next]');
+          assert.equal(await at('.ca-panel .ca-bar b').innerText(),groups[1].title);
+        }
+        await press('.ca-dialog .ca-close');
+        assert.equal(await p.locator('dialog:modal').count(),0);
         assert.deepEqual(errors,[]);
         console.log('PASS',engine,width,height);
       }finally{await p.close()}
