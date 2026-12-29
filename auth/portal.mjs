@@ -1,3 +1,4 @@
+import {courtBridge} from './court.mjs';
 import {demoLogin} from './demo.mjs';
 import {enrolledCourses} from '../homework/course-scope.js';
 import pg from 'pg';
@@ -7,6 +8,12 @@ import {coreRequest} from './core-request.mjs';
 export async function createPortalAuth(env=process.env){
  const pool=new pg.Pool({connectionString:env.IDENTITY_DATABASE_URL,max:Number(env.IDENTITY_DB_POOL_MAX)||16,connectionTimeoutMillis:10000});
  const auth=sharedAuth({pool,env});await auth.init();
+ const enterCourt=courtBridge(auth);
+ // Only committed account sign-outs revoke the player's game sessions.
+ async function revoke(raw){
+   const id=await auth.revoke(raw);
+   if(id)enterCourt.signOut(id);
+ }
  const {excludedStudentId,classrooms,students}=await classroomDirectory(pool,env);
  async function schoolTeacher(id){
    return (await pool.query("SELECT id::text,username,name FROM econquest.users WHERE id::text=$1 AND role='teacher'",[id])).rows[0];
@@ -67,7 +74,7 @@ export async function createPortalAuth(env=process.env){
   try{
    const route=url.pathname.slice('/api/portal/'.length);auth.checkOrigin(req,auth.portalOrigin);
    if(route==='demo'&&req.method==='POST'){
-     json(res,await demoLogin({req,res,pool,auth,env,platformOwner}));return true;
+     json(res,await demoLogin({req,res,pool,auth:{...auth,revoke},env,platformOwner}));return true;
    }
    if(route==='my-courses'&&req.method==='GET'){
      const actor=await auth.session(req);
@@ -87,7 +94,7 @@ export async function createPortalAuth(env=process.env){
    }
    if(route==='logout'&&req.method==='POST'){
     if(req.headers['x-csrf-token']!==auth.csrf(req))throw Object.assign(Error('登录已更新，请刷新页面'),{status:403});
-    await auth.revoke(auth.token(req));res.setHeader('Set-Cookie',auth.cookie(auth.cookieName,'',0));json(res,{ok:true});return true;
+    await revoke(auth.token(req));res.setHeader('Set-Cookie',auth.cookie(auth.cookieName,'',0));json(res,{ok:true});return true;
    }
    json(res,{error:'没有这个接口'},404);
   }catch(e){json(res,{error:e.status?e.message:'账号服务暂时不可用，请稍后重试'},e.status||503);}return true;
@@ -97,7 +104,7 @@ export async function createPortalAuth(env=process.env){
    const archived=new Set(prefs.rows.map(p=>p.id));
    return rows.filter(r=>!archived.has(String(r.id).replace(/^bookself-class:/,'')));
  }
- return {...auth,excludedStudentId,platformOwner,schoolTeacher,teachingClasses,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
+ return {...auth,enterCourt,revoke,excludedStudentId,platformOwner,schoolTeacher,teachingClasses,classrooms,students,adviserRooms,adviserStudents,roomAdviser,reviewClasses,reviewMembers,schoolKeys,reportAccess,handle,close:()=>pool.end()};
 }
 
 // Separate from SSO setup so membership and scope can also be verified read-only.
