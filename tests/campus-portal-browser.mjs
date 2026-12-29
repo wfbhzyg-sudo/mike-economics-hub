@@ -29,7 +29,7 @@ for (const engine of [chromium, webkit]) {
         if (pathname === '/api/homework/correction-desk') return route.fulfill({json:{total:100}});
         if (pathname === '/api/homework/student-agenda')
           return route.fulfill({json:{userId:'bookself:1',courses:['all'],tasks:[]}});
-        if (pathname.includes('/campus/') || pathname === '/enter/nebs-court') {
+        if (pathname.includes('/nebs/') || pathname === '/enter/nebs-court') {
           requests.push([request.method(), request.url(), request.postData()]);
           return route.fulfill({body:'OK',contentType:'text/html'});
         }
@@ -43,7 +43,7 @@ for (const engine of [chromium, webkit]) {
         await page.goto(base);
         await page.locator('.grid[aria-busy="false"] .book').waitFor();
         await page.evaluate(() => document.fonts.ready);
-        assert.equal(await link.getAttribute('href'),'/campus/');
+        assert.equal(await link.getAttribute('href'),'/nebs/');
         assert.equal(await court.count(), role === 'student' ? 1 : 0);
         assert.equal(await page.locator('header .activity, header .court').count(), 0);
         for (const width of geometry) {
@@ -82,8 +82,8 @@ for (const engine of [chromium, webkit]) {
         assert.equal(await page.locator('.nebs, .quest').count(),0);
       }
       await follow(link);
-      await page.waitForURL(base+'/campus/');
-      assert.deepEqual(requests,[['GET',base+'/campus/',null]]);
+      await page.waitForURL(base+'/nebs/');
+      assert.deepEqual(requests,[['GET',base+'/nebs/',null]]);
       assert.deepEqual(errors,[]);
       console.log(engine.name(),role,widths.size,'widths OK');
       await page.close();

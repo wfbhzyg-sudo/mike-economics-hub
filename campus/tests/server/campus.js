@@ -30,12 +30,25 @@ test('only normal construction and operations can change the balance',()=>{
  assert.throws(()=>run({type:'score',score:1e6}))
  assert.throws(()=>run({type:'undo'}))
 })
+test('guest startup and private route rejection do not require a game database',async t=>{
+ const game=campusService({auth:{session:()=>null},demo:()=>false,env:{}})
+ const server=createServer((req,res)=>game.handle(req,res,req.url))
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+ t.after(async()=>{server.close();await game.close()})
+ const get=(route,method='GET')=>fetch('http://127.0.0.1:'+server.address().port+'/api/campus/'+route,{method})
+ assert.deepEqual(await (await get('start')).json(),{guest:true})
+ for(const route of ['me','board','visit/'+randomUUID()])assert.equal((await get(route)).status,401)
+ assert.equal((await get('action','POST')).status,401)
+ assert.equal((await get('public/action','POST')).status,405)
+ assert.equal((await get('public/me')).status,404)
+})
 test('isolated Postgres, identity, requests, save conflict and private visits',{skip:!socket},async t=>{
  assert.ok(socket.startsWith('/tmp/nebsdb.'),'Use a disposable private PostgreSQL test socket')
  const owner=randomUUID(),id=randomUUID(),peer=randomUUID()
  const maintenance={host:socket,port:57953,user:'postgres'}
+ let display='林同学'
  const auth={
-  session:req=>req.headers.user&&{role:req.headers.user===owner?'teacher':'student',id:req.headers.user},
+  session:req=>req.headers.user&&{role:req.headers.user===owner?'teacher':'student',id:req.headers.user,name:display,username:'private-login'},
   redirect:(res,url)=>res.writeHead(302,{location:url}).end(),csrf:()=> 'csrf',
   checkOrigin:()=>{},platformOwner:u=>u.id===owner
  }
@@ -44,16 +57,18 @@ test('isolated Postgres, identity, requests, save conflict and private visits',{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
  t.after(async()=>{server.close();await game.close()})
  const req=async(user,route,body,expected=200,token='csrf')=>{
-  const res=await fetch('http://127.0.0.1:'+server.address().port+(route==='/'?'/campus/':'/api/campus/'+route),{headers:{user,'content-type':'application/json','x-csrf-token':token},redirect:'manual',...(body?{method:'POST',body:JSON.stringify(body)}:{})})
+  const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/campus/'+route,{headers:{user,'content-type':'application/json','x-csrf-token':token},redirect:'manual',...(body?{method:'POST',body:JSON.stringify(body)}:{})})
   assert.equal(res.status,expected,route+' '+JSON.stringify(body))
-  if(expected===302)return res.headers.get('location')
   return res.json()
  }
- assert.match(await req('','/',null,302),/login=1/)
+ assert.deepEqual(await req('','start'),{guest:true})
  await req('','me',null,401)
  assert.equal((await req('demo','me')).demo,true)
  await req('demo','board',null,403)
- const me=await req(id,'me')
+ const me=await req(id,'start')
+ assert.equal(me.accountName,display)
+ assert.equal(me.nickname,null)
+ assert.equal(me.username,undefined)
  assert.equal(me.shared,false)
  assert.equal(me.state.items.length,0)
  const initial=await req(id,'board'),admin=await req(owner,'me')
@@ -91,11 +106,47 @@ test('isolated Postgres, identity, requests, save conflict and private visits',{
  assert.equal(campus.items.length,2)
  assert.ok((await req(peer,'board')).some(r=>r.slug===me.slug))
  assert.equal((await req(peer,'me')).revision,other.revision)
+ // A pre-upgrade opt-in doesn't reveal a name or publish to non-members.
+ assert.match(campus.label,/^校园 /)
+ await req('','public/'+visit(),null,404)
+ assert.equal((await req('','public/board')).some(r=>r.slug===me.slug),false)
+ await apply({type:'share',on:false})
+ await apply({type:'share',on:true,listed:true})
+ assert.equal((await req(peer,visit())).label,display)
+ const pointsBefore=me.score
+ for(const name of ['','    ','<>','a'.repeat(17),'\u202e小王',{},false]){
+  await req(id,'action',payload({type:'profile',name}),422)
+ }
+ const rename=await apply({type:'profile',name:'  知行 & 星河  ',score:900000})
+ assert.equal(me.score,pointsBefore)
+ assert.equal(me.nickname,'知行 & 星河')
+ assert.equal((await req(id,'action',rename)).revision,me.revision)
+ assert.equal((await req(id,'start')).nickname,me.nickname)
+ assert.equal((await req(peer,'board')).find(v=>v.slug===me.slug).label,me.nickname)
+ assert.equal((await req(peer,visit())).label,me.nickname)
+ const anon=await req('','public/'+visit())
+ assert.deepEqual(anon.items,campus.items)
+ assert.match(anon.label,/^校园 /)
+ const publicBoard=await req('','public/board/0')
+ assert.equal(publicBoard.find(v=>v.slug===me.slug).label,anon.label)
+ assert.doesNotMatch(JSON.stringify([anon,publicBoard]),/知行|林同学|private-login|nickname|listed_name|csrf|新芽学校/)
+ await req('','action',payload({type:'profile',name:'guest'}),401)
+ await req('','action',payload({type:'share',on:true,listed:true}),401)
+ assert.equal((await req(id,'me')).revision,me.revision)
+ display='林小满'
+ await apply({type:'profile',name:null})
+ assert.equal((await req(id,'me')).nickname,null)
+ assert.equal((await req(peer,visit())).label,display)
  const start=performance.now()
  await Promise.all(Array.from({length:32},(_,i)=>req(peer,i%2?'board':visit())))
  t.diagnostic('32 local board/visit requests in '+Math.round(performance.now()-start)+' ms')
  await apply({type:'share',on:false})
  await req(peer,visit(),null,404)
+ await req('','public/'+visit(),null,404)
+ await apply({type:'profile',name:'小满'})
+ await apply({type:'reset'})
+ assert.equal((await req(id,'me')).nickname,'小满')
+ assert.equal(me.listed,false)
  const client=new pg.Client({...maintenance,database:'postgres'})
  await client.connect()
  try{

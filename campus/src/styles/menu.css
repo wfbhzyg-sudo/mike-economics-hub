@@ -67,3 +67,23 @@ h1 span{color:var(--rust);font-style:italic}
  .choices button:nth-child(2){animation-delay:40ms}.choices button:nth-child(3){animation-delay:80ms}.choices button:nth-child(4){animation-delay:120ms}.choices button:nth-child(5){animation-delay:160ms}
  .choices b{transition:transform .16s}.choices button:hover b{transform:translateX(3px)}
 }
+.principal-strip{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-width:0}
+#player{min-width:0;display:flex;gap:6px;align-items:center;min-height:36px;padding:0 7px;background:#ebe1c6a6;border-radius:6px;border:1px solid #c6af7fa8;color:var(--green);font-size:14px}
+#player span,.playerline button,.campuslist span,#visiting b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#visiting b{max-width:34vw}
+#player svg{width:18px;height:18px}
+#player>svg{width:15px;height:15px;color:var(--rust)}
+#player:hover{background:#f4dfaf}
+#player + #portal{flex:none;white-space:nowrap}
+.playerline{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.playerline strong,.campuslist strong{white-space:nowrap}
+#nameError{color:var(--rust)}
+#dialog #profileName{font-size:16px;user-select:text;-webkit-user-select:text}
+body[data-mode=menu] #syncState{z-index:8;max-width:45vw;text-align:left}
+@media(max-height:540px),(max-width:849px){
+ .principal-strip{gap:7px}
+ #player{min-height:29px;font-size:12px;gap:4px;padding:0 5px}
+ #player svg{width:14px;height:14px}
+ #portal{min-height:29px}
+}
+@media(max-width:700px){#player i{display:none}}

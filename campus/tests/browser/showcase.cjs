@@ -9,20 +9,20 @@ const wk=process.argv.includes('--webkit')
  const game=campusService({auth:{session:()=>auth&&{id:'test',role:'student'},csrf:()=>''},demo:()=>true})
  let requests=0
  const server=createServer((req,res)=>{
-  if(req.url==='/campus/bwv846.mp3')requests++
+  if(req.url==='/nebs/bwv846.mp3')requests++
   if(req.url==='/assets/bento/campus-model.webp'){
    res.setHeader('Content-Type','image/webp')
    return res.end(readFileSync('src/assets/ui/campus-model.webp'))
   }
-  if(req.url.startsWith('/campus/')||req.url.startsWith('/api/'))return game.handle(req,res,req.url)
+  if(req.url.startsWith('/nebs/')||req.url.startsWith('/api/'))return game.handle(req,res,req.url)
   res.writeHead(200,{'Content-Type':req.url.endsWith('.css')?'text/css':'application/javascript'});res.end()
  })
  await new Promise(r=>server.listen(0,'127.0.0.1',r))
- const base='http://127.0.0.1:'+server.address().port+'/campus/'
+ const base='http://127.0.0.1:'+server.address().port+'/nebs/'
  const b=wk?await webkit.launch():await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{
   const sound=base+'bwv846.mp3'
-  assert.equal((await fetch(sound)).status,401)
+  assert.equal((await fetch(sound)).status,200)
   auth=true
   const file=readFileSync('src/assets/audio/bwv846.mp3')
   const head=await fetch(sound,{method:'HEAD'})

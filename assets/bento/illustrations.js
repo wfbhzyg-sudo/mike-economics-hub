@@ -105,7 +105,7 @@ function activities(role) {
     '<span class="inlay" aria-hidden="true"></span>' + motif +
     '<img class="miniature" src="/assets/bento/' + artwork + '.webp" width="380" height="380" alt="" decoding="async" loading="lazy" fetchpriority="low">' +
     '<strong>' + title + '</strong><span class="start">' + action + icon('arrow') + '</span>';
-  const campus = '<a class="tile activity campus" href="/campus/" aria-label="NEBS Simulator">' +
+  const campus = '<a class="tile activity campus" href="/nebs/" aria-label="NEBS Simulator">' +
     cover('NEBS Simulator', '经营校园', 'campus-model', plan) + '</a>';
   const court = role === 'student'
     ? btn('court', cover('NEBS 小法庭', '进入法庭', 'court-gavel', scales),

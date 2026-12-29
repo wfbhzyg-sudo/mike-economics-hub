@@ -8,6 +8,7 @@ const schema=`CREATE TABLE IF NOT EXISTS campus (
  score integer NOT NULL DEFAULT 0, shared boolean NOT NULL DEFAULT false,
  showcase boolean NOT NULL DEFAULT false, last_action uuid, changed timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE campus ADD COLUMN IF NOT EXISTS nickname text, ADD COLUMN IF NOT EXISTS listed_name text;
 CREATE INDEX IF NOT EXISTS campus_board ON campus (score DESC,slug) WHERE shared`
 // Only the one-time installer connects to the cluster's maintenance database.
 // No connection to a classroom or identity database. No changes to existing roles.
