@@ -1,3 +1,4 @@
+import {showSheetStatus} from './answer-controls.js';
 import {mountStudio} from './mistake-studio.js';
 import {source as origin,returnToSource} from './student-navigation.js';
 import {showTeacherClips} from './teacher-voice.js';
@@ -296,16 +297,23 @@ export function createCorrectionEditor(ctx){
     const pref='correction-mode:'+state.user.id;
     let preferred;
     try{preferred=localStorage.getItem(pref);}catch{}
+    const currentSheet=()=>!disposedInk&&host.isConnected;
+    function loadSheet(){
+      if(inkReady||!currentSheet())return;
+      showSheetStatus(host);
+      inkReady=mountSheet().catch(e=>{
+        inkReady=null;
+        if(currentSheet())showSheetStatus(host,loadSheet,e);
+      });
+    }
     async function mountSheet(){
-      host.innerHTML='<div class="correction-loading" role="status">打开手写纸面…</div>';
       const {mountInk}=await import('./ink.js');
-      if(disposedInk||!host.isConnected)return;
-      host.replaceChildren();
+      if(!currentSheet())return;
       const scope={assignmentId:m.assignmentId,questionId:m.questionId,...(m.source==='mock'?{mockCorrection:'1'}:{correctionId:m.submissionId})};
-      const sheet=await mountInk(host,{api,post,put,userId:state.user.id,desk:true,scope,
+      const sheet=await mountInk(host,{api,post,put,userId:state.user.id,desk:true,scope,isCurrent:currentSheet,
         onStatus:message=>{if(studio)autosave.inkStatus(message);},
         onContent:()=>{if(correctionInk){autosave.inkChanged();form.dispatchEvent(new Event('ink-content'));}}});
-      if(disposedInk||!host.isConnected){sheet.destroy();return;}
+      if(!currentSheet()){sheet?.destroy();return;}
       correctionInk=sheet;form.dispatchEvent(new Event('ink-content'));
       if(up.ids().includes(sheet.previousExport))attachedInk=sheet.previousExport;
       const actions=host.querySelector('.nb-side-actions');
@@ -349,7 +357,7 @@ export function createCorrectionEditor(ctx){
       if(bubble.contains(photos))inkPanel.after(photos);
       photos.hidden=mode!=='photo';photos.open=mode==='photo';inkPanel.hidden=!ink;voice.show(mode==='voice');
       textField.hidden=mode!=='text'||!!form.querySelector('.frq-parts');
-      if(ink&&!inkReady)inkReady=mountSheet().catch(e=>{inkReady=null;host.replaceChildren();toast(e.message);});
+      if(ink)loadSheet();
     }
     for(const [mode,name] of [['ink','手写纸面'],['text','文字输入'],['photo','拍照上传'],['voice','语音订正']]){
       const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.mode=mode;

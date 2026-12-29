@@ -19,7 +19,7 @@ import { scoreMaximum } from '../homework/score-entry.js';
 import { editTeacherScore, editOfflineQuestionScores, offlineScoreSheet, rosterScoreSheet } from './teacher-score.mjs';
 import { assignmentRecords, retryWorkMode } from '../homework/learning-model.js';
 import { BOOKSELF_CHAPTERS, reviewLinksFor, questionFingerprint, validateReviewBinding } from './review-links.mjs';
-import { id, hash, now } from './store.mjs';
+import { id, hash, now, teacherScoreId } from './store.mjs';
 import { assignmentAudience } from './assignment-audience.mjs';
 import { audienceClasses } from '../homework/assignment-audience.js';
 import { captureRecipients, assignmentRoster, rosterCounts } from './roster.mjs';
@@ -232,7 +232,7 @@ if(route[0]==='assignments'&&route[1]&&route[2]==='review-links'&&!route[3]){
           assert(member,'学生不在这份作业的所选班级中',403);
           const record=assignmentRecords(attempts,[assignment])[0];
           const current=paperEntry ? record?.latest : record?.effective || record?.latest;
-          const entry=current || {id:'teacher-score:'+hash(a.id+':'+member.id),type:'submission',assignmentId:a.id,studentId:member.id,studentName:member.name,classIds:member.classIds,manualScoreEntry:true,status:'published',createdAt:now(),version:assignment.version,text:'',files:[],rubricSnapshot:[]};
+          const entry=current || {id:teacherScoreId(a.id,member.id),type:'submission',assignmentId:a.id,studentId:member.id,studentName:member.name,classIds:member.classIds,manualScoreEntry:true,status:'published',createdAt:now(),version:assignment.version,text:'',files:[],rubricSnapshot:[]};
           if(questionEntry&&method==='GET'){results.push({...offlineScoreSheet(entry,assignment),submissionId:current?.id||null,studentName:member.name});continue;}
           assert((b.submissionId||null)===(current?.id||null),'成绩版本已更新，请刷新后再修改',409);
           if(questionEntry)assert(typeof b.questionVersion==='string','请重新打开逐题录分后保存',409);

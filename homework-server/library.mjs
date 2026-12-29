@@ -28,7 +28,7 @@ import {resolveQuestionSource,replaceQuestionSlice,attachPublishedFigure} from '
 
 
 
-import {hash,id,now} from './store.mjs';
+import {hash,id,now,teacherScoreId} from './store.mjs';
 import {requireStudent,requireTeacher,assert,text,boundedText} from './validation.mjs';
 import {readBody} from './files.mjs';
 import {capturePaper} from './paper.mjs';
@@ -870,7 +870,13 @@ async function handle({req,res,route,method,user,json,availableClasses,available
  }
  else{const a=await requireAssignment(b.assignmentId,user);requireStudent(user,'手写作答仅用于自己的作业');if(b.deskRun){deskAssignment=a;assert(Number(b.paperVersion)===a.version,'题纸版本已变化，请重新打开',409);}if(b.correctionId){const submission=await db.get(b.correctionId);assert(submission?.studentId===user.id&&submission.assignmentId===a.id&&submission.publishedGrade&&submission.rubricSnapshot?.some(q=>q.id===b.questionId),'无法打开这份订正',403);scope='correction:'+submission.id+':'+b.questionId;}else{const q=a.rubric?.find(q=>q.id===b.questionId);assert(q?.type==='short','请在简答题内手写作答');scope='assignment:'+a.id+':v'+a.version+':'+q.id;}}
  if(b.deskRun){
-   assert(!b.resourceId&&!b.correctionId&&/^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(b.deskRun),'答题纸版本无效');
+   // Upload retries use the original receipt verbatim, including the teacher-score: prefix.
+   // Match only this student's deterministic receipt; keep the legacy namespace closed.
+   const run=b.deskRun;
+   assert(!b.resourceId&&!b.correctionId&&typeof run==='string'&&(
+     /^(attempt-\d+|paper-[a-zA-Z0-9-]{1,80})$/.test(run) ||
+     run==='paper-v'+deskAssignment.version+'-'+teacherScoreId(deskAssignment.id,user.id)
+   ),'答题纸版本无效');
    baseScope=scope;scope=deskScope(scope,b.deskRun);
    if(method!=='GET')assert(!windowClosed(personalTiming(deskAssignment,user.id)),'补交期限已过，手写草稿仍保留',409);
    if(method!=='GET'&&b.deskRun.startsWith('attempt-')){

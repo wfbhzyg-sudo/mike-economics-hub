@@ -64,6 +64,9 @@ async function run(browser,engine,width,height){
     page.on('pageerror',err=>errors.push(err.message));
     page.on('request',req=>{if(req.method()!=='GET'&&req.url().includes('/mistakes/'))writes.push(req.method());});
     await fixture(page);
+    await page.route('**/api/homework/library/notes?**',r=>r.fulfill({
+      status:409,json:{error:'测试中断，仅重试当前纸面'}
+    }),{times:1});
     const l=s=>page.locator(s);
     const shot=async name=>{
       if(!shots||width===360)return;
@@ -84,7 +87,15 @@ async function run(browser,engine,width,height){
     assert.match(await l('.correction-answer-text').innerText(),/equilibrium price rises/);
     assert.equal(await pane.locator('.question-slice').count(),2);
     assert.equal(await pane.evaluate(p=>p.closest('[data-frq-question]').scrollHeight<=p.closest('[data-frq-question]').clientHeight+1),true);
-    if(width>=768)await l('.ink-canvas').first().waitFor();
+    if(width<768)await l('.v3-mobile [data-pane=edit]').click();
+    const retry=l('[data-ink-host] .answer-sheet-status button');
+    await retry.waitFor();
+    assert.ok((await retry.boundingBox()).height>=44);
+    assert.match(await l('[data-ink-host] [role=alert]').innerText(),/测试中断/);
+    await retry.click();
+    await l('[data-ink-host] .ink-canvas').waitFor();
+    assert.equal(await retry.count(),0);
+    if(width<768)await showQuestion();
     await shot('fit');
     await pen.click();
     const test=await pane.evaluate(gesture);

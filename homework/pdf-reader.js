@@ -177,5 +177,21 @@ export function mountPDFReader(root,{fileId,title='作业题纸',hasPaperImage=f
   schedule();const remote=await Promise.race([remotePromise,new Promise(resolve=>setTimeout(()=>resolve(null),1200))]);if(destroyed)return {destroy};const remembered=cached&&(!remote||cached.updatedAt>Date.parse(remote.updatedAt))?cached:remote;const chosen=userInteracted?position():null,page=chosen?.page||initialPage||remembered?.page||1,offset=chosen?chosen.offset:initialPage?initialOffset:remembered?.offset||0;zoom=chosen?.zoom||Math.max(.65,Math.min(4,Number(cached?.zoom)||1));cancel();for(const p of pages)size(p);gotoPage(page,offset);restoring=false;root.classList.add('reader-loaded');status.textContent=initialPage?'已定位到题目所在页。':remembered?'已恢复上次阅读位置。':doc.numPages+' 页题纸 · 支持放大和全屏阅读。';controls();if(panel==='pages')void drawThumbnails();if(panel==='search'&&searchInput.value.trim())void find();
  }catch(e){if(!destroyed){root.classList.add('reader-error');status.textContent=e?.name==='PasswordException'?'这份 PDF 有密码保护，请老师上传可直接阅读的学生版。':'题纸暂时无法预览，可以重试或下载原件。';const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='重新打开题纸';button.onclick=()=>{destroy();replacement=mountPDFReader(root,{fileId,title,hasPaperImage,storageKey,positionKey,initialPage,initialOffset,loadPosition,savePosition});};showAlternative();(fallback||scroll).prepend(button);}}
  })();
- return {gotoPage,setZoom,destroy,position,fullscreen,ready};
+ // An adjacent FRQ may use the same file. Update the pending target too if
+ // the student switched questions before the PDF worker finished opening it.
+ function showQuestionPage(page){
+  if(replacement)return replacement.showQuestionPage(page);
+  if(destroyed)return;
+  if(dialog)closeFullscreen();
+  if(panel)togglePanel('');
+  ++jumpId;
+  userInteracted=false;
+  initialPage=page;
+  initialOffset=0;
+  pinch=null;
+  stack.style.transform='';
+  scroll.scrollLeft=0;
+  gotoPage(page);
+ }
+ return {gotoPage,setZoom,destroy,position,fullscreen,ready,showQuestionPage};
 }

@@ -111,3 +111,21 @@ export function paintPaperToggle(button,expanded,returnLabel) {
   button.setAttribute('aria-pressed',String(expanded));
   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${expanded?shrink:expand}"/></svg>`;
 }
+
+// Keep the failure and its recovery action inside the pane that failed.
+export function showSheetStatus(host, retry, error) {
+  const panel = document.createElement('div');
+  panel.className = 'answer-sheet-status';
+  panel.setAttribute('role', retry ? 'alert' : 'status');
+  const message = document.createElement('span');
+  message.textContent = retry ? (error?.message || '答题纸未能打开') : '正在打开答题纸…';
+  panel.append(message);
+  if (retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = '重新加载答题纸';
+    button.addEventListener('click', retry, {once: true});
+    panel.append(button);
+  }
+  host.replaceChildren(panel);
+}
