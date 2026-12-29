@@ -1,12 +1,16 @@
 export const online=location.protocol!=='file:'
 async function api(url,data,csrf){
  const res=await fetch('/api/campus/'+url,{cache:'no-store',signal:AbortSignal.timeout(15000),
+  credentials:url.startsWith('public/')?'omit':'same-origin',
   ...(data?{method:'POST',headers:{'Content-Type':'application/json','x-csrf-token':csrf},body:JSON.stringify(data)}:{})})
  if(!res.ok)throw Object.assign(Error('campus'),{status:res.status})
  return res.json()
 }
+export const publicCampuses={board:page=>api('public/board/'+page),visit:slug=>api('public/visit/'+slug)}
 export async function connect(status){
- const info=await api('me')
+ const info=await api('start')
+ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ if(info.guest)return {guest:true}
  if(info.demo)return null
  const pending=[]
  let running=false,failed=false
@@ -27,10 +31,9 @@ export async function connect(status){
     return
    }
   }
-  running=false;status('云端已保存')
+  running=false;status('云端已保存');return true
  }
  addEventListener('beforeunload',e=>{if(pending.length){e.preventDefault();e.returnValue=true}})
- addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  return {info,get busy(){return !!pending.length},push(action){
   pending.push({request:crypto.randomUUID(),action:structuredClone(action)})
   return flush()

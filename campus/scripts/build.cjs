@@ -13,7 +13,7 @@ function page(template,css,js,filename){
   fs.mkdirSync('dist',{recursive:true})
   fs.writeFileSync('dist/game.js',js)
   fs.copyFileSync('src/assets/audio/bwv846.mp3','dist/bwv846.mp3')
-  fs.writeFileSync('dist/index.html',html.replace('@@music@@','/campus/bwv846.mp3').replaceAll('@@campus@@','/assets/bento/campus-model.webp').replace('<script>/*JS*/</script>','<script src="/campus/game.js"></script>'))
+  fs.writeFileSync('dist/index.html',html.replace('@@music@@','/nebs/bwv846.mp3').replaceAll('@@campus@@','/assets/bento/campus-model.webp').replace('<script>/*JS*/</script>','<script src="/nebs/game.js"></script>'))
  }
  if(!process.argv.includes('--web'))fs.writeFileSync('../NEBS Simulator-'+filename+'.html',html.replace('@@music@@',()=> 'data:audio/mpeg;base64,'+fs.readFileSync('src/assets/audio/bwv846.mp3').toString('base64')).replaceAll('@@campus@@',()=> 'data:image/webp;base64,'+fs.readFileSync('src/assets/ui/campus-model.webp').toString('base64')).replace('<link rel="stylesheet" href="/assets/site-shield.css"><script type="module" src="/assets/site-shield.js"></script>','').replace('/*JS*/',()=>js.replaceAll('</script','<\\/script')))
 }

@@ -4,8 +4,10 @@ import {workspace} from './ui/workspace.js'
 import {bindPointer} from './controls/pointer.js'
 import {modelCampus} from './game/nebs.js'
 import {points,score} from './game/ranking.js'
-import {connect,online} from './online/client.js'
-import {ranking,tourState} from './ui/community.js'
+import {connect,online,publicCampuses} from './online/client.js'
+import {guestSlot} from './online/guest.js'
+import {playerName} from './game/player.js'
+import {ranking,tourState,playerLabel} from './ui/community.js'
 import {keyboard} from './controls/keyboard.js'
 import {steps,explain} from './ui/guide.js'
 import {agenda,decide,weather,plan} from './game/calendar.js'
@@ -231,7 +233,7 @@ function toggleExample(){
  }else{full();signal('已返回自己的学校')}
 }
 let offlineError=false
-let mode='menu',cloud=null,slot=null,lesson=-1,loaded=false,freeze=false
+let mode='menu',cloud=null,guest=null,slot=null,lesson=-1,loaded=false,freeze=false
 const locked=()=>mode==='menu'||matchMedia('(orientation:portrait)').matches||freeze
 const freeLook=()=>{if(focus!==null){focus=null;toolbar()}position()}
 const keyFrame=keyboard(view,()=>locked()||dialog.open||drag,freeLook)
@@ -240,18 +242,30 @@ function syncState(note,action){
  const e=$('#syncState')
  e.textContent=note;e.hidden=false;e.onclick=action||null
  e.classList.toggle('trouble',!!action)
+ if(note==='云端已保存'&&mode==='menu')updateMenu()
  if(note==='云端已保存')setTimeout(()=>{if(e.textContent===note)e.hidden=true},1400)
 }
 function save(action){
  if(original||mode!=='play')return
  if(cloud){cloud.push(action);return}
+ if(guest){
+  if(!guest.save(s))syncState(guest.warning)
+  else if(!$('#syncState').hidden)$('#syncState').hidden=true
+  return
+ }
  if(online)return
  try{localStorage.setItem(key,JSON.stringify(s))}catch{storage=false;signal('当前浏览器无法保存进度')}
 }
 function updateMenu(){
  if(offlineError)return
  const real=slot?.s||s
- $('#resume span').textContent=(online?(cloud?'一页通 · ':'演示 · 不存档　'):'本机 · ')+real.name
+ $('#resume span').textContent=(cloud?'':guest?'本机存档 · ':online?'演示 · 不存档　':'本机 · ')+real.name
+ if(cloud||guest){
+  const label=cloud?playerLabel(cloud.info):guest.name||'游客'
+  $('#player span').textContent=label
+  $('#player').setAttribute('aria-label',label+'，修改校长名')
+  $('#player').hidden=false
+ }
  $('#resume b').textContent='第 '+real.day+' 天'
  $('#playLabel').textContent=real.items.length||real.day>1?'继续经营':'从零建校'
  $('[data-a=play]').disabled=!loaded
@@ -300,22 +314,23 @@ async function community(page=0){
  const token=++request
  show('board','校园排行','<p>正在读取…</p>')
  try{
-  const rows=cloud?await cloud.board(page):[]
+  const reader=guest?publicCampuses:cloud
+  const rows=reader?await reader.board(page):[]
   if(token!==request||modal!=='board')return
   const more=rows.length>(rows[0]?.showcase?51:50)
   if(more)rows.pop()
   if(!page&&!rows.some(r=>r.showcase))rows.unshift({slug:'model',showcase:true})
-  show('board','校园排行',ranking(rows,cloud?.info,s,page)+
+  show('board','校园排行',ranking(rows,cloud?.info,s,page,guest)+
    (page?button('board-'+(page-1),'上一页'):'')+(more?button('board-'+(page+1),'下一页'):''))
- }catch{if(modal==='board')show('board','校园排行','暂时无法读取排行，请稍后重试。')}
+ }catch{if(token===request&&modal==='board')show('board','校园排行','暂时无法读取排行，请稍后重试。')}
 }
 async function explore(slug){
  if(slug==='model')return enter('visit',modelCampus())
  const token=++request
  try{
-  const t=await cloud.visit(slug)
+  const t=await (guest?publicCampuses:cloud).visit(slug)
   if(request===token&&modal==='board')enter('visit',tourState(t))
- }catch{if(modal==='board')show('board','暂时无法参观','校长可能已经关闭参观。')}
+ }catch{if(request===token&&modal==='board')show('board','暂时无法参观','校长可能已经关闭参观。')}
 }
 function instruction(){
  explain($('#coach'),lesson)
@@ -343,11 +358,18 @@ function coach(){
  if(++lesson<steps.length)instruction()
 }
 async function boot(){
- $('#portal').hidden=!online
+ $('.principal-strip').hidden=!online
  if(online){
   try{
-   cloud=await connect(syncState)
-   if(cloud){if(slot)slot.s=cloud.info.state;else s=cloud.info.state}
+   const connection=await connect(syncState)
+   if(connection?.guest){
+    guest=guestSlot()
+    $('#portal').href='/?login=1&next=%2Fnebs%2F'
+    $('#portal').textContent='登录一页通 ↗'
+    if(guest.warning)syncState(guest.warning)
+   }else cloud=connection
+   const state=guest?.state||cloud?.info.state
+   if(state){if(slot)slot.s=state;else s=state}
   }catch{
    offlineError=true
    $('#resume').textContent='云端暂时不可用，请重新载入'
@@ -629,6 +651,36 @@ function infoTitle(id){
  const b=s.items.find(o=>o.id===id)
  return b?types[b.kind].label:'校门'
 }
+function profile(){
+ const fromBoard=modal==='board'||modal==='publish'
+ const info=cloud?.info
+ const current=info?playerLabel(info):guest.name||'游客'
+ const note=guest?'游客进度只保存在此浏览器。清除网站数据或关闭无痕窗口会丢失进度。登录后会使用独立的云存档。':
+  info.listed?'校长名将同步到校内排行榜和参观页，不影响一页通姓名。':'校长名只在游戏中使用，不影响一页通姓名或学校名称。'
+ show('profile','修改校长名','<form id="profileForm"><input id="profileName" aria-label="校长名" maxlength="16" autocomplete="off" placeholder="输入校长名" enterkeyhint="done">'+
+  '<p>'+note+'</p><small id="nameError" role="alert"></small><div class="playerline"><button type="button" id="followName" class="mini">'+(guest?'恢复游客名':'使用账号姓名')+'</button><button type="submit" class="mini yes">保存名称</button></div></form>')
+ const field=$('#profileName'),form=$('#profileForm'),error=$('#nameError')
+ field.value=current
+ const restore=()=>{field.value=info?.accountName||'游客';error.textContent=''}
+ $('#followName').onclick=restore
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  const name=playerName(field.value)
+  if(!name){error.textContent='请填写 1 至 16 个字符，不能只用空格或标点。';field.focus();return}
+  if(guest){
+   if(!guest.save(s,name==='游客'?'':name)){error.textContent=guest.warning;return}
+  }else{
+   if(cloud.busy){error.textContent='正在保存其他操作，请稍后再试。';return}
+   const submit=form.querySelector('[type=submit]')
+   submit.disabled=true
+   const ok=await cloud.push({type:'profile',name:name===info.accountName?null:name})
+   if(!ok){if(form.isConnected)close();return}
+  }
+  updateMenu()
+  if(form.isConnected){if(fromBoard)community();else close()}
+ }
+ field.focus();field.select()
+}
 function command(a){
  if(a==='lobby'){
   if(mode==='play'&&(run||draft||sketch))return show('exit','回到主菜单？','<p>已确认的建设与校务将保留，未确认的草稿或正在模拟的校日会取消。</p>'+cta('leave','返回主菜单'))
@@ -640,12 +692,20 @@ function command(a){
  if(a==='model')return explore('model')
  if(a==='keys')return show('keys','操作说明','<p>首页拖动校园或按左右方向键旋转，点春夏秋冬切换季节。点音符或按 M 开关音乐。</p><p>电脑　WASD 或方向键平移，Q / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
  if(a==='leaders')return community()
+ if(a==='profile'&&mode==='menu'&&(cloud||guest))return profile()
  if(a.startsWith('board-'))return community(Number(a.slice(6)))
- if(a==='share'&&cloud&&mode==='menu'){
+ if((a==='share'||a==='publish')&&cloud&&mode==='menu'){
   if(cloud.busy)return show('board','校园排行','请等云端保存完成再试。')
+  if(a==='share'&&!cloud.info.shared){
+   show('publish','开放校园','<p>登录一页通的玩家将看到你的校长名「<b id="publicName"></b>」。游客只看到校园编号。</p><p>所有玩家都能查看积分、参观校园布局。你可以随时关闭参观并退出排行。</p>'+button('profile','修改校长名')+cta('publish','确认开放'))
+   $('#publicName').textContent=playerLabel(cloud.info)
+   return
+  }
   const t=++request
   show('board','校园排行','正在更新…')
-  cloud.push({type:'share',on:!cloud.info.shared}).then(()=>{if(t===request&&modal==='board')community()});return
+  cloud.push({type:'share',on:a==='publish',listed:a==='publish'}).then(ok=>{
+   if(t===request&&modal==='board'){if(ok)community();else close()}
+  });return
  }
  if(a.startsWith('visit-'))return explore(a.slice(6))
  if(a==='close')return modal==='graduate'?enter('menu'):close()

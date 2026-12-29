@@ -53,6 +53,7 @@ const publicAssets=new Set(['assets/notebook/paper-index.css','assets/notebook/p
 for(const f of ['homework/study-workflow.js','homework/study-workflow.css','homework/mock-student-detail.js','homework/library-ui.js','homework/demand-lab.js','homework/library-grading.js','homework/lesson-panel.js','homework/closed-book.js','homework/lesson-reference.js','homework/lesson-diagrams.js','homework/igcse-diagrams.js','homework/psych-diagrams.js','homework/chem-diagrams.js','homework/apes-diagrams.js','homework/latex-math.js','homework/lesson-examples.js','homework/lesson-review.css','homework/mistake-navigation.js','homework/library-packs.js','homework/question-usage.js','homework/disclosure-menu.js','homework/assignment-navigation.js','homework/assignment-audience.js','homework/audience-picker.js','homework/library-navigation.js','homework/library-reader.js','homework/library.css','homework/ink.js','companion.js','companion.css','homework/task-flow.css','homework/import-review-model.js','homework/review-links.js','homework/choice-correction.js','homework/frq-parts.js','homework/student-actions.js','homework/attempt-sync.js','homework/mcq-session.js','homework/mcq.js','homework/reading-positions.js','homework/mcq-import.js','homework/mcq.css'])pages.add(f);
 for(const f of ['assets/site-shield.js','assets/site-shield.css','assets/notebook/viewport.js','companion.js','companion.css','assets/mike-pixel.png','assets/mike-hub-handdrawn.svg','assets/mike-companion-sketch.svg','homework/device-mode.css','assets/companion/html2canvas-1.4.1.min.js'])publicAssets.add(f);
 pages.add('assets/site-shield.js');pages.add('assets/site-shield.css');
+publicAssets.add('assets/bento/campus-model.webp');
 const bentoEnabled=process.env.PORTAL_BENTO_ENABLED==='1';
 if(bentoEnabled)for(const name of ['base.css','AP-Yiyetong.svg','favicon.svg','study.webp','paper.webp'])publicAssets.add('assets/bento/'+name);
 for(let stage=0;stage<5;stage++)publicAssets.add('assets/companion/quest-mike-'+stage+'.webp');
@@ -141,9 +142,14 @@ const server=http.createServer(async(req,res)=>{
   if(path==='/enter/nebs-court'||path.startsWith('/api/nebs-court/')){
     await auth.enterCourt(req,res,path);return;
   }
-  if(path==='/campus'||path.startsWith('/campus/')||path.startsWith('/api/campus/')){
-    if(process.env.NODE_ENV==='production'&&(path==='/campus'||path==='/campus/')&&req.headers.host!==new URL(auth.portalOrigin).host&&req.headers['x-mike-original-host']!==new URL(auth.portalOrigin).host){
-      auth.redirect(res,auth.portalOrigin+'/campus/');return;
+  const campusHome=['/campus','/campus/','/nebs','/nebs/'].includes(path);
+  if(campusHome||path.startsWith('/nebs/')||path.startsWith('/campus/')||path.startsWith('/api/campus/')){
+    if(campusHome){
+      const canonical=new URL(auth.portalOrigin);
+      const differentHost=process.env.NODE_ENV==='production'&&req.headers.host!==canonical.host&&req.headers['x-mike-original-host']!==canonical.host;
+      if(differentHost||path!=='/nebs/'){
+        auth.redirect(res,(differentHost?canonical.origin:'')+'/nebs/');return;
+      }
     }
     await routeCampus(req,res,path);return;
   }
@@ -278,7 +284,7 @@ const server=http.createServer(async(req,res)=>{
    if(['index.html','desk.html','homework/index.html','assets/course-center/index.html'].includes(relative)){auth.redirect(res,'/?next='+encodeURIComponent(safePath(req.url)));return;}
    if(!publicAssets.has(relative)&&!relative.startsWith('assets/live/')){res.writeHead(401,{'Content-Type':'application/json'}).end('{"error":"请先登录"}');return;}
   }
-  if(relative.startsWith('assets/bento/')&&(!bentoEnabled||relative.endsWith('.html'))){res.writeHead(404).end();return;}
+  if(relative.startsWith('assets/bento/')&&((!bentoEnabled&&!publicBento)||relative.endsWith('.html'))){res.writeHead(404).end();return;}
   if(bentoEnabled&&signed&&path==='/'&&!['desk','list'].includes(u.searchParams.get('view'))&&deskPage(u.searchParams)===null){
     relative='assets/bento/home.html';
     res.setHeader('Cache-Control','private, no-store');
