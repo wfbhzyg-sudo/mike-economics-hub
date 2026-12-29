@@ -110,11 +110,11 @@ export function festival(day){
 }
 export const honors=['初创学校','新芽初成','双院书香','示范名校']
 export function targets(s){
- const days=s.history,latest=days.at(-1),week=days.slice(-5),ten=days.slice(-10),n=latest?.n||0,q=latest?.quality||0,j=latest?.joy||0,d=s.combos?.length||0
+ const days=s.history,latest=days.at(-1),week=days.slice(-5),ten=days.slice(-10),n=s.count,q=latest?.quality||0,j=latest?.joy||0,d=s.combos?.length||0
  const full=rows=>rows.every((r,i)=>r.day===s.day-rows.length+i&&r.cash)
  return [
   [['在校 12 人',n>=12],['完整一周经营不亏损',week.length===5&&full(week)&&latest.day%5===0&&week.reduce((v,r)=>v+r.income-r.upkeep,0)>=0],['满意度 70',j>=70]],
-  [['在校 36 人',n>=36],['全员热餐、体育和住宿',n>0&&[latest.meals,latest.played,latest.slept].every(v=>v===n)],['教学质量 75',q>=75],['发现 3 处微景',d>=3],['满意度 80',j>=80]],
+  [['在校 36 人',n>=36],['全员热餐、体育和住宿',!!latest?.n&&[latest.meals,latest.played,latest.slept].every(v=>v===latest.n)],['教学质量 75',q>=75],['发现 3 处微景',d>=3],['满意度 80',j>=80]],
   [['在校 60 人',n>=60],['连续 10 天无人转学',ten.length===10&&full(ten)&&ten.every(r=>r.leaving===0)],['教学质量 85',q>=85],['发现 6 处微景',d>=6],['满意度 88',j>=88]]
  ]
 }

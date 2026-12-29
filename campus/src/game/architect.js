@@ -284,6 +284,20 @@ export function property(s){
  const discount=Object.values(used.items).reduce((a,[b,c])=>a+reserve(b+c),0)+reserve(used.covers.length*canopyPrice)
  return {value,discount,resale:value-discount}
 }
+// A room may move to a newer building. Validate all floors bottom-up first,
+// then restore the original order for capacity, door and route tie breaks.
+// This temporary list avoids cloning an entire school once per item on load.
+export function restoreItems(s){
+ const n={items:[],roads:s.roads},rebuilt=new Map()
+ const order=b=>b.kind==='shell'?level(b):Infinity
+ for(const source of [...s.items].sort((a,b)=>order(a)-order(b))){
+  const b={...source}
+  delete b.parent;delete b.below;delete b.upper
+  if(validate(n,b,null,{type:'add'}))return null
+  n.items.push(b);rebuilt.set(b.id,b)
+ }
+ return s.items.map(b=>rebuilt.get(b.id))
+}
 export function edit(s,op){
  const n=structuredClone(s),prior=n.items.find(b=>b.id===op.id)
  n.used??=n.day>1?inventory(n):{items:{},covers:[]}
@@ -476,6 +490,7 @@ export function network(s){
     ?boundary(b).some(p=>p.b>=0&&isFinite(reachable[p.b]))
     :cells(b).some(i=>isFinite(reachable[i]))
    if(ok)decos.add(b.kind)
+   else blocked.push(b.id)
    continue
   }
   if(landmarkKinds.includes(b.kind)){

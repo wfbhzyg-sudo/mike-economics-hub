@@ -2,7 +2,7 @@ import {assetLine} from './school-calendar.js'
 import {plan as dailyPlan} from '../game/calendar.js'
 import {money,schoolDay} from '../game/architect.js'
 import {progress} from '../game/growth.js'
-import {applications,books,campusPerks,review,fees,groupSize,groups,maxLoad,openings,payroll,periods,subjects,subCost,teacher,teachers,timetable} from '../game/management.js'
+import {applications,books,demandBonus,review,fees,groupSize,groups,maxLoad,openings,payroll,periods,subjects,subCost,teacher,teachers,timetable} from '../game/management.js'
 
 const tabs={plan:'课程表',staff:'教师招聘',fee:'招生学费',cash:'学校收支'}
 const btn=(a,title,cls='',off=false)=>'<button data-a="'+a+'" class="'+cls+'" '+(off?'disabled':'')+'>'+title+'</button>'
@@ -64,20 +64,19 @@ function roster(s,totals,table,locked){
  label('应聘教师')+'<div class="faculty">'+teachers.filter(t=>!o.staff.includes(t.id)).map(card).join('')+'</div>'
 }
 function enrollment(s,net,table,locked){
- const o=books(s),seats=net.totals.class,free=openings(s,seats)
- const offers=fees.map(f=>btn('fee-'+f,money(f)+'<small>'+applications(s,f)+' 人</small>',o.fee===f?'active':'',locked||applications(s,f)<o.admitted)).join('')
+ const o=books(s),seats=net.totals.class,free=openings(s,seats,net),bonus=demandBonus(net)
+ const offers=fees.map(f=>btn('fee-'+f,money(f)+'<small>'+applications(s,f,net)+' 人</small>',o.fee===f?'active':'',locked||applications(s,f,net)<o.admitted)).join('')
  let html=label('每人每日学费 · 各档报名意愿')+'<div class="prices">'+offers+'</div>'+
  (s.history.at(-1)?.event?.demand?note('昨日活动带来的报名变化为 '+s.history.at(-1).event.demand+' 人，已计入各档。'):'')+
- (s.appeal?note('微景和钟楼带来 '+s.appeal+' 个额外报名。'):'')+
- (campusPerks(s).demand?note('校园地标与社团摊位额外提升报名意愿 +'+campusPerks(s).demand+' 人，已计入各档。'):'')+
+ (bonus?note('已启用的设施与微景带来 '+bonus+' 个额外报名。'):'')+
  note('每节实授收取日学费的 ¼。满意度和上次学习成果影响报名。今日已录取 '+o.admitted+' 人。')+
- '<div class="sheet">'+line('今日预计学费',money(table.taught*o.fee/4))+line('尚未录取',Math.max(0,applications(s)-o.admitted)+' 人')+line('可达教室总学位',seats+' 个')+line('现在可招',free+' 人')+'</div>'
+ '<div class="sheet">'+line('今日预计学费',money(table.taught*o.fee/4))+line('尚未录取',Math.max(0,applications(s,o.fee,net)-o.admitted)+' 人')+line('可达教室总学位',seats+' 个')+line('现在可招',free+' 人')+'</div>'
  if(free){
   html+='<div class="admissions">'+[...new Set([1,6,12,free])].filter(n=>n<=free).map(n=>btn('add-'+n,'招收 '+n+' 人','mini yes',locked)).join('')+'</div>'
  }else if(seats<=s.count&&s.count<72){
   html+=note(seats<s.count?'还差 '+(s.count-seats)+' 个学位，请检查教室通路和家具。':'教室已满。')+btn('teach',s.items.some(b=>b.kind==='shell')?'规划教室':'新建楼体','mini yes',locked)
  }else html+=note(s.count>=72?'已达到 72 人上限。':'今日报名已满，可降低学费或明日再招。')
- if(fees.some(f=>applications(s,f)<o.admitted))html+=note('灰色档位的报名人数少于今天已录取人数，下个校日可重新定价。')
+ if(fees.some(f=>applications(s,f,net)<o.admitted))html+=note('灰色档位的报名人数少于今天已录取人数，下个校日可重新定价。')
  return html+'<small class="policytext">每班 12 人。满意度低于 35，或 ¥800 档学习成果低于 60 分、¥1,000 档低于 70 分，放学时约一成学生转学，至少保留 1 人。</small>'
 }
 export function statement(r,projected=0){

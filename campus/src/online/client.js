@@ -27,7 +27,8 @@ export async function connect(status){
    }catch(e){
     failed=true;running=false
     const retry=!e.status||[429,503,502,504].includes(e.status)
-    status(retry?'保存失败 · 重试':e.status===409?'存档已更新 · 重载':e.status===422?'无法保存 · 重载':'请重新登录',retry?()=>{failed=false;flush()}:()=>location.reload())
+    const reason=retry?'云端保存失败':e.status===409?'云端已有较新存档':e.status===422?'操作未能保存':'请重新登录'
+    status(reason,retry?()=>{failed=false;flush()}:null,true)
     return
    }
   }

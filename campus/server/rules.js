@@ -106,7 +106,7 @@ export function transition({state:s,trail,owner,action:a}){
    check(typeof a.op.key==='string'||a.op.key===undefined)
    const graph=network(s),source={...s}
    if(!s.grants&&s.items.length)progress(source,graph,true)
-   next=manage(source,graph.totals,a.op).state
+   next=manage(source,graph.totals,a.op,graph).state
   }
   check(next)
   if(a.type==='edit'||a.type==='office'&&a.op.type==='admit')accepted(s,next,network(next))
