@@ -204,6 +204,10 @@ const server=http.createServer(async(req,res)=>{
    });
    res.end(req.method==='HEAD'?undefined:bytes);
   };
+  // Anonymous replay frames only. Serve before session lookup like other brochure media.
+  if(/^\/assets\/brochure\/(?:first|remote|wait|(?:22|24|26)-(?:remote-phone|second|peek)|[ABC]-(?:closed|collected|published|teacher|summary)|(?:22|24|26)[ABC]-(?:student|board|answer)|(?:22|24|26)[BC]-(?:student|teacher)-after)\.webp$/.test(path)){
+   await sendBrochure(path.slice(1));return;
+  }
   if(Object.hasOwn(brochureFiles,path)){
    await sendBrochure(brochureFiles[path]);return;
   }

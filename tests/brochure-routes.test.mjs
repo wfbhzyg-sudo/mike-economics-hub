@@ -108,10 +108,13 @@ test('brochure, demo role picker, and all portal workspaces unify auth into broc
   }
 });
 
-test('both brochure calls to action pair the demo with the navigation login dialog', async () => {
+test('brochure keeps login in the header and pairs it with the demo only at the close', async () => {
   const html = await readFile(resolve(root, 'brochure/index.html'), 'utf8');
   const actions = [...html.matchAll(/<div class="hero-ctas">([\s\S]*?)<\/div>/g)];
-  assert.equal(actions.length, 2);
+  assert.equal(actions.length, 1);
+  assert.match(html, /<header[^>]*>[\s\S]+?data-open-login="nav"[\s\S]+?<\/header>/);
+  assert.doesNotMatch(html.split('id="hero"')[1].split('</section>')[0], /data-open-login|href="\/demo/);
+  assert.match(html, /class="closing-cta wrap"[\s\S]*?class="hero-ctas"/);
   for (const [, group] of actions) {
     assert.match(group, /href="\/demo\/\?from=brochure"[^>]*>师生体验/);
     assert.match(group, /href="\/\?login=1"[^>]*data-open-login="nav"[^>]*aria-haspopup="dialog">直接登录<\/a>/);
