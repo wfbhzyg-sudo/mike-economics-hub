@@ -142,6 +142,32 @@ test('decline incomplete visuals and bank items awaiting review for automatic ma
   assert.equal(questionData({...bank,options:['A','B'],questionImages:[],optionText:{A:'Up',B:'Down'}},true).correct,'A');
 });
 
+test('published class scans are reviewable without broadcasting the release roster or admitting personal work',async()=>{
+  const {cmd,join,view,secret,db,request}=await room();
+  const scan={...work,sheetPublication:true,sheetBatchKey:randomUUID(),practiceOnly:true,
+    title:'U4 Progress Check',individualRecipients:{blue:['student-1']}};
+  db.list=async()=>[];
+  db.query=async()=>({rows:[{a:await db.get('task'),count:1}]});
+  const works=async()=>(await request(teacher,'catalog')).works;
+  await db.put('assignment',scan);
+  assert.deepEqual(await works(),[{id:work.id,title:scan.title,version:1,count:1}]);
+  await join(2);
+  await cmd('show',{ref});
+  for(const viewer of [secret,student(2)]){
+    const x=await view(viewer);
+    assert.equal(x.content.question.prompt,item.prompt);
+    assert.doesNotMatch(JSON.stringify(x),/individualRecipients|sheetBatchKey|student-1|correct|teacher-a|rubric|answers/);
+  }
+  assert.deepEqual(await db.get('task'),scan);
+  for(const patch of [{sheetPublication:false},{sheetBatchKey:null},{individualRecipients:{blue:[]}},
+      {individualRecipients:{red:['s']}},{classIds:['red']},{teacherId:'other'},{courseId:'macro'},
+      {closedBook:true},{deletedAt:'today'},{published:false}]){
+    await db.put('assignment',{...scan,...patch});
+    assert.deepEqual(await works(),[]);
+    await assert.rejects(cmd('show',{ref}),{status:403});
+  }
+});
+
 test('restrict individually assigned work, incomplete question slices and unpublished revisions',async()=>{
   const {db,library,cmd}=await room();
   for(const patch of [{published:false},{deletedAt:'today'},{courseId:'macro'},{individualRecipients:{blue:['student-1']}}]){

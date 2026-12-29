@@ -31,6 +31,18 @@ for(let i=1;i<=3;i++){
  const q={id:'q'+i,number:i,unitId:unit,status:'ready',type:'choice',topic:'2.4',prompt:'Market '+i+' · When demand increases and supply remains unchanged, what happens to the equilibrium price?',options:['Increases','Decreases','Remains constant','Cannot be determined'].map((text,i)=>({label:'ABCD'[i],text})),answer:'A',correctOptions:['A']};
  await db.put('library-question',q);work.rubric.push(q);
 }
+// Paper receipts target just the confirmed students. A personal assignment
+// with an identical audience must not enter the classroom catalog.
+const sheet={...work,id:'scan',courseId:'micro',classIds:['bookself-class:c'],version:1,
+ title:'U4 Progress Check MCQ',sheetPublication:true,sheetBatchKey:'batch',practiceOnly:true,
+ individualRecipients:{c:students.slice(0,5).map(s=>s.id)}};
+await db.put('assignment',sheet);
+await db.put('assignment',{...work,id:'personal',title:'Personal',individualRecipients:sheet.individualRecipients});
+for(const [i,u] of students.entries()){
+ const choices={q1:'A',q2:i===0||i===5?'A':'B',q3:'B'};
+ await db.put('submission',{id:'scan-'+u.id,assignmentId:sheet.id,studentId:u.id,version:1,choices,
+   publishedGrade:{questions:work.rubric.map(({id})=>({id,maxPoints:1,score:Number(choices[id]==='A')}))}});
+}
 await db.put('assignment',work);
 for(const u of students)await db.put('submission',{id:'sub'+u.id,assignmentId:'w',studentId:u.id,choices:{q1:'A'},publishedGrade:{questions:[{id:'q1',maxPoints:1,score:1}]}});
 const slide={kind:'slide',file:'pdf',unit,page:2,version:1};
@@ -102,6 +114,26 @@ try{
  await t.fill('.pin',(await b.innerText('.code')).replaceAll(' ',''));await t.click('#pinform button');await act(t,'class:c');
  await b.waitForSelector('.code');await t.waitForSelector('[data-act="slides"]');
  const m=await open('/classroom','t',390,844);await act(m,'takeover');await m.waitForSelector('[data-act="slides"]');
+ await act(m,'works');
+ const papers=m.locator('[data-act^="work:"]');
+ await papers.first().waitFor();
+ assert.equal(await papers.count(),2);
+ const paper=papers.filter({hasText:sheet.title});
+ await check(m,'scan-catalog');
+ await paper.click();
+ await b.getByText(/Market 1/).first().waitFor();
+ await m.locator('[data-review-stats]').getByText(/100% · 5 份/).waitFor();
+ await act(m,'plus');await b.getByText(/Market 2/).first().waitFor();
+ await m.locator('[data-review-stats]').getByText(/20% · 5 份/).waitFor();
+ assert.match(await m.locator('[data-option=B]').innerText(),/4人/);
+ assert.equal(await b.locator('.result').count(),0);
+ await check(m,'scan-options');await check(b,'scan-board');
+ await act(m,'works');await m.locator('[data-order=rank]').click();await paper.click();
+ await b.getByText(/Market 3/).first().waitFor();
+ await act(m,'plus');await b.getByText(/Market 2/).first().waitFor();
+ await act(m,'more');await act(m,'lobby');await b.waitForSelector('.code');
+ assert.deepEqual(await db.get(sheet.id),sheet);
+ console.log('PASS scanned paper catalog, projection, scoped ballot counts and ranking');
  await queueFlow({db,work,students,m,b,t,act,check});
  await act(m,'slides');await m.waitForSelector('[data-format="pdf"][aria-pressed=true]');await check(m,'deck');
  await act(m,'deck:1');await b.waitForSelector('[alt="课件第 2 页"]');
@@ -157,7 +189,7 @@ try{
  await b.setViewportSize({width:3840,height:2160});await check(b,'result-4k');
  await b.setViewportSize({width:1920,height:1080});await act(m,'return');await m.waitForSelector('[data-act="plus"]');await act(t,'takeover');
  await t.waitForSelector('[data-act="plus"]');await t.keyboard.press('PageDown');await b.waitForSelector('[alt="课件第 3 页"]');await t.keyboard.press('b');await b.getByText('请看老师').waitFor();await t.keyboard.press('.');await b.waitForSelector('[alt="课件第 3 页"]');
- await act(t,'works');await act(t,'work:0');await t.waitForSelector('[data-act="toggleReviewStats"]');await check(t,'remote-desktop');await act(t,'toggleReviewStats');await b.waitForSelector('.result');await t.keyboard.press('ArrowRight');await b.getByText(/Market 2/).first().waitFor();assert.equal(await b.locator('.result').count(),0);
+ await act(t,'works');await t.locator('[data-act^="work:"]').filter({hasText:work.title}).click();await t.waitForSelector('[data-act="toggleReviewStats"]');await check(t,'remote-desktop');await act(t,'toggleReviewStats');await b.waitForSelector('.result');await t.keyboard.press('ArrowRight');await b.getByText(/Market 2/).first().waitFor();assert.equal(await b.locator('.result').count(),0);
  await act(t,'slides');await t.click('[data-format="interactive"]');await act(t,'deck:0');await b.waitForSelector('iframe[data-page]');
  await act(t,'jump');
  await t.waitForSelector('.page-grid [data-page="2"][data-ready=true] iframe',{timeout:15000});

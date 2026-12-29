@@ -14,8 +14,19 @@ import {randomUUID} from 'node:crypto';
 
 const supportedImage=/^image\/(png|webp|jpeg)$/;
 const title=x=>String(x||'').slice(0,130);
+// A sheet batch issues private receipts only to students whose scans were
+// confirmed. The printed questions belong to the class, unlike personal tasks.
+// Keep the release list intact for homework visibility and lectureStatistics.
+function classPaper(work,cls){
+  const recipients=work.individualRecipients;
+  if(work.sheetPublication===true){
+    return !!work.sheetBatchKey && work.classIds?.length===1 &&
+      Array.isArray(recipients?.[cls]) && recipients[cls].length>0;
+  }
+  return !Object.keys(recipients||{}).some(k=>classKey(k)===cls);
+}
 const inClass=(work,user,room)=>work?.teacherId===user.id && work.published && !work.deletedAt && !work.closedBook &&
-  !Object.keys(work.individualRecipients||{}).some(k=>classKey(k)===room.cls) &&
+  classPaper(work,room.cls) &&
   work.classIds?.some(c=>classKey(c)===room.cls) &&
   assignmentCourse(work,[{id:room.cls,name:room.name,course:room.course}])===room.course;
 const validUnit=(u,room,user,library)=>u?.type==='library-unit'&&!u.draft&&unitCourse(u)===room.course&&library.canTeach(u,user);
