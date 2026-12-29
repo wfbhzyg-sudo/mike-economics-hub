@@ -557,6 +557,15 @@ export async function createHomework({externalAuth} = {}) {
         const {coReview}=await import('./co-review.mjs');
         return await coReview({db,files,req,res,route,method,url,user,auth,externalAuth,body,json});
       }
+      if(route[0]==='coach'){
+        teacher();assert(route.length===1&&['GET','POST'].includes(method),'请求无效',404);
+        res.setHeader('Cache-Control','no-store');
+        const {coach}=await import('./assistant.mjs');
+        const input=method==='POST'?await body(req,32000):{cls:url.searchParams.get('class')};
+        if(method==='POST')rate(req,'coach',30,user.id);
+        return respond(await coach({db,user,externalAuth,auth,availableClasses,availableStudents,decrypt,files,
+          canTeach:library.canTeach,publishPaper:library.publishPaper},input));
+      }
       if(route[0]==='mike-teaching'){
         teacher();assert(externalAuth,'需要统一账号',403);
         res.setHeader('Cache-Control','no-store');
@@ -843,6 +852,8 @@ export async function createHomework({externalAuth} = {}) {
   if(externalAuth){
     if(process.env.TEACHER_WORKSPACE_ENABLED==='1'){
       const {startWeekly}=await import('./paper-advisor.mjs');
+      const {startCoach}=await import('./assistant.mjs');
+      startCoach({db,externalAuth,canTeach:library.canTeach,decrypt,files});
       startWeekly({db,externalAuth,canTeach:library.canTeach,publishPaper:library.publishPaper,decrypt});
     }
     handleHomework.studentArrival=async (signed,sid)=>{

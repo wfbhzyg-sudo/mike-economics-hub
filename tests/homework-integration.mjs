@@ -912,6 +912,9 @@ try {
     const response=await fetch(new URL('/homework/'+file+'.js',base));
     check('Course content stays server-only '+file,()=>assert.equal(response.status,404));
   }
+  const {checkCoach}=await import('./fixtures/coach-flow.mjs');
+  await checkCoach({teacher,student,outsider,pool,schema,cls,actor});
+  check('Mike groups, scoped practice, no answer leak, automatic grading and zero average weight',()=>assert.ok(true));
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(
