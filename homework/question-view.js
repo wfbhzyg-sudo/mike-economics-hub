@@ -101,4 +101,5 @@ export function bindQuestionIndex(dialog, {questions, index, answered, flags, ju
   }
   for (const button of dialog.querySelectorAll('[data-filter]')) button.onclick=()=>paint(button.dataset.filter);
   paint('all');
+  return () => paint(dialog.querySelector('[data-filter][aria-pressed=true]')?.dataset.filter || 'all');
 }

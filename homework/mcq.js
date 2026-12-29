@@ -186,7 +186,7 @@ export function createMCQUI(ctx){
        const out=await transmit(row);
        if(disposed)return;
        const answer=responses[row.q]||={text:'',files:[]};
-       if(!answer.files.includes(out.file.id)){answer.files.push(out.file.id);changed();workspace?.paintAttachments();}
+       if(!answer.files.includes(out.file.id)){answer.files.push(out.file.id);changed();workspace?.refreshAnswer(row.q);workspace?.paintAttachments();}
        await save();
        if(conflict||!baseDraft?.responses?.[row.q]?.files?.includes(out.file.id))return;
        await attachments.remove(row.id);pendingCount--;workspace?.paintAttachments();
@@ -306,7 +306,7 @@ export function createMCQUI(ctx){
      },
      legacyMarkup:()=>freeText||files.length?`<details class="mcq-legacy"><summary>之前保存的共同作答（已保留）</summary><p class="mcq-question-text">${h(freeText)}</p><p>旧版本内容会一并提交；本题答案请填写在上方，旧内容不会自动算作每题已答。</p>${files.map((f,i)=>`<a href="/api/homework/files/${encodeURIComponent(f)}" target="_blank" rel="noopener">原附件 ${i+1}</a>`).join(' · ')}</details>`:'',
      getFiles:q=>responses[q.id]?.files||[],
-     onRemoveFile:(q,idx)=>{const list=responses[q.id]?.files;if(list){list.splice(idx,1);changed();}},
+     onRemoveFile:(q,idx)=>{const list=responses[q.id]?.files;if(list){list.splice(idx,1);changed();workspace?.refreshAnswer(q.id);}},
      onSelectFiles:async(q,picker,paintAttachments)=>{
        uploading++;
        try{
@@ -318,7 +318,7 @@ export function createMCQUI(ctx){
              const out=await transmit(row);
              const answer=responses[q.id]||={text:'',files:[]};
              if(!answer.files.includes(out.file.id))answer.files.push(out.file.id);
-             changed();paintAttachments();
+             changed();workspace?.refreshAnswer(q.id);paintAttachments();
            }
          }
          picker.value='';
@@ -330,7 +330,7 @@ export function createMCQUI(ctx){
        api,put,post,userId:state.user.id,scope:inkScopes(q),
        existingText:(responses[q.id]||{}).text||'',
        onAnswerText:value=>{if((responses[q.id]?.text||'')!==value){(responses[q.id]||={text:'',files:[]}).text=value;changed();}},
-       onContent:has=>{if(has)drawn.add(q.id);else drawn.delete(q.id);},
+       onContent:has=>{if(has)drawn.add(q.id);else drawn.delete(q.id);workspace?.refreshAnswer(q.id);},
        onStatus:value=>{inkStatus=value==='已保存'?'':value;showStatus(lastSave);},
      }),
      onInkMounted:mounted=>{ink=mounted;},

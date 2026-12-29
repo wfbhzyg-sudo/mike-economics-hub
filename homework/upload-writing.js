@@ -92,9 +92,13 @@ export function mountUploadWriting({main,a,voiceAnswers=new Map(),qs,state,api,p
       inkConfig:q=>({
         api,put,post,userId:state.user.id,scope:scope(q),
         onContent:has=>{
-          if(has)answeredIds.add(q.id);else answeredIds.delete(q.id);
-          remember();
-          if(ready&&!disposed)changed();
+          if(disposed)return;
+          if(has!==answeredIds.has(q.id)){
+            if(has)answeredIds.add(q.id);else answeredIds.delete(q.id);
+            remember();
+          }
+          workspace.refreshAnswer(q.id);
+          if(ready)changed();
         },
         onStatus:message=>{if(!disposed)workspace.setSaveStatus(message);},
       }),

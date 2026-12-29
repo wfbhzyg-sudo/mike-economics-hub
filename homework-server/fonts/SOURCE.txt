@@ -5,3 +5,9 @@ SIL Open Font License 1.1 (see LICENSE).
 Server-side PDF export only; never loaded by the web page.
 PaperText.ttf is a compact subset of the same font for question papers and answer-key labels. Uncommon text uses the original font.
 The compact subset includes the existing PDF character set plus the Chinese characters used in homework, teacher and homework-server interfaces and economics instructions. It is prepared offline with HarfBuzz hb-subset to preserve Chinese outlines.
+
+2026-12-29: AP Paper Compact and AP Paper SC are local OFL derivatives.
+Both filenames remain stable. scripts/extend-paper-fonts.py (FontTools 4.62.1)
+adds missing subscript and superscript glyphs using scaled components of the
+same face. Retain the original mappings and run the script after replacing
+the base fonts. There is no Python dependency on the production server.

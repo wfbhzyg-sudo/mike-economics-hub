@@ -99,3 +99,29 @@ test('Notability pen, highlighter, dashed line, partial eraser and colored text 
   await writingPDF({upload:async bytes=>{pdfBytes=bytes;return {id:'pdf-1'};}},saved,'u','q1','ev-1');
   assert.equal(pdfBytes.subarray(0,5).toString(),'%PDF-');
 });
+
+test('handwritten PDFs preserve subscripts, charges and adjacent digits in compact and CJK text',async()=>{
+  const {writingPDF}=await import('../homework-server/writing-paper.mjs');
+  const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const fontkit=(await import('@pdf-lib/fontkit')).default;
+  const {readFile}=await import('node:fs/promises');
+  const sample='S₀→S₁ Q₁=28 H₂O SO₄²⁻ Pₓ Qₛ 10⁻⁴';
+  for(const [name,prefix] of [['PaperText',''],['NotoSansSC-Regular','醛：']]){
+    const face=fontkit.create(await readFile(new URL('../homework-server/fonts/'+name+'.ttf',import.meta.url)));
+    for(const ch of '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾'){
+      const glyph=face.glyphForCodePoint(ch.codePointAt(0));
+      assert(glyph.id && glyph.bbox.maxX>glyph.bbox.minX,name+' '+ch);
+    }
+    assert(face.glyphForCodePoint(0x2081).bbox.minY<0);
+    const note={pages:[[]],annotations:[{page:0,x:.1,y:.1,width:.8,size:15,kind:'answer-text',text:prefix+sample}]};
+    const data=await writingPDF({upload:bytes=>new Uint8Array(bytes)},note,'u','1','pdf');
+    if(!prefix)assert(data.length<500000,'common science labels must stay on the compact path');
+    const pdf=await getDocument({data,useSystemFonts:true}).promise;
+    try{
+      assert.equal(pdf.numPages,1);
+      const content=await (await pdf.getPage(1)).getTextContent({disableNormalization:true});
+      const text=content.items.map(item=>item.str).join('').replaceAll(' ','');
+      assert(text.endsWith((prefix+sample).replaceAll(' ','')),text);
+    }finally{await pdf.destroy()}
+  }
+});

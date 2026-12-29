@@ -981,6 +981,29 @@ export function createAnswerWorkspace({
     return btn;
   });
 
+  // Ink and text report every edit. Only an answered/unanswered transition
+  // should touch the footer. Leave the live writing surface and focus intact.
+  const questionIndex = new Map(questions.map((q, i) => [q.id, i]));
+  let answeredCount = 0;
+  let refreshPalette = null;
+  function paintAnswer(idx, done) {
+    const pill = quickPillButtons[idx];
+    const marked = Boolean(isFlagged(questions[idx]));
+    pill.dataset.answered = String(done);
+    pill.setAttribute('aria-label', `第 ${idx + 1} 题 · ${done ? '已答' : '未答'}${marked ? ' · 已标记' : ''}`);
+  }
+  function refreshAnswer(id) {
+    if (disposed) return;
+    const idx = questionIndex.get(id);
+    if (idx === undefined) return;
+    const done = Boolean(isAnswered(questions[idx]));
+    if (quickPillButtons[idx].dataset.answered === String(done)) return;
+    paintAnswer(idx, done);
+    answeredCount += done ? 1 : -1;
+    paletteBtn.textContent = `答题卡 ${answeredCount}/${questions.length}`;
+    refreshPalette?.();
+  }
+
   function updateControls() {
     if (disposed) return;
     const q = questions[index];
@@ -993,7 +1016,7 @@ export function createAnswerWorkspace({
       flagBtn.setAttribute('aria-pressed', String(flagged));
       flagBtn.textContent = flagged ? '⚑ 已标记' : '⚑ 标记';
     }
-    let answeredCount = 0;
+    answeredCount = 0;
     questions.forEach((item, idx) => {
       const done = Boolean(isAnswered(item));
       const marked = Boolean(isFlagged(item));
@@ -1001,10 +1024,9 @@ export function createAnswerWorkspace({
       const pill = quickPillButtons[idx];
       if (!pill) return;
       pill.disabled = isLocked();
-      pill.dataset.answered = String(done);
+      paintAnswer(idx, done);
       pill.dataset.flagged = String(marked);
       pill.setAttribute('aria-current', idx === index ? 'step' : 'false');
-      pill.setAttribute('aria-label', `第 ${idx + 1} 题 · ${done ? '已答' : '未答'}${marked ? ' · 已标记' : ''}`);
     });
     prevBtn.disabled = index === 0 || isLocked();
     nextBtn.disabled = isLocked();
@@ -1248,8 +1270,8 @@ export function createAnswerWorkspace({
     dlg.innerHTML = `<header><h2>${heading}</h2><button type="button" class="sp-icon" data-close aria-label="关闭">×</button></header>
       <section class="sp-submit-body">
         ${examNotice}
-        <p>${questions.length} 题中已答 <strong>${questions.length - unanswered}</strong> 题，未答 <strong>${unanswered}</strong> 题 · 标记 ${flaggedCount} 题</p>
-        ${finalReview && unanswered ? '<p class="sp-warn">未答题按 0 分计。交卷后不能修改原答案。</p>' : ''}
+        <p>${questions.length} 题中已答 <strong data-done>${questions.length - unanswered}</strong> 题，未答 <strong data-missing>${unanswered}</strong> 题 · 标记 ${flaggedCount} 题</p>
+        ${finalReview ? `<p class="sp-warn" ${unanswered ? '' : 'hidden'}>未答题按 0 分计。交卷后不能修改原答案。</p>` : ''}
         ${questionIndexMarkup}
         <p role="alert" data-palette-alert></p>
         ${downloadHtml}
@@ -1267,7 +1289,7 @@ export function createAnswerWorkspace({
       b.onclick = () => dlg.close();
     });
     const flagsSet = new Set(questions.filter((q) => isFlagged(q)).map((q) => q.id));
-    bindQuestionIndex(dlg, {
+    const repaintIndex = bindQuestionIndex(dlg, {
       questions,
       index,
       answered: (q) => Boolean(isAnswered(q)),
@@ -1277,6 +1299,18 @@ export function createAnswerWorkspace({
         goTo(n);
       },
     });
+    // The desk can finish restoring a draft after the palette was opened.
+    const refresh = () => {
+      if (!dlg.open) return;
+      dlg.querySelector('[data-done]').textContent = answeredCount;
+      dlg.querySelector('[data-missing]').textContent = questions.length - answeredCount;
+      if (finalReview) dlg.querySelector('.sp-warn').hidden = answeredCount === questions.length;
+      repaintIndex();
+    };
+    refreshPalette = refresh;
+    dlg.addEventListener('close', () => {
+      if (refreshPalette === refresh) refreshPalette = null;
+    }, {once:true});
     const reviewBtn = dlg.querySelector('[data-review]');
     if (reviewBtn) {
       reviewBtn.onclick = () => {
@@ -1441,6 +1475,7 @@ export function createAnswerWorkspace({
     goTo,
     repaintQuestion: paintQuestion,
     updateControls,
+    refreshAnswer,
     openPalette: defaultOpenPalette,
     closeDialogs,
     setLocked(next) {
