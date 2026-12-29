@@ -23,7 +23,7 @@ for (const engine of ['chromium', 'webkit']) {
     });
     await page.goto('http://localhost/brochure/');
     await page.waitForSelector('.lp-overlay', { state: 'attached' });
-    const open = page.locator('.hero-copy [data-open-login]');
+    const open = page.locator('#local-nav [data-open-login]');
     const card = page.locator('.lp-card');
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });
