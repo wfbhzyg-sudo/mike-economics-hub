@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
 const {chromium, webkit} = await import(process.env.PLAYWRIGHT_MODULE_URL || 'playwright');
 const widths = new Set([320, 360, 375, 390, 428, 568, 667, 768, 844, 1024, 1280, 1440, 1920]);
-for (const at of [370, 699, 999, 1180]) for (const diff of [-1, 0, 1]) widths.add(at + diff);
+for (const at of [370, 600, 699, 999, 1180]) for (const diff of [-1, 0, 1]) widths.add(at + diff);
 const base = 'https://portal.invalid';
 const local = file => fileURLToPath(new URL('../' + file, import.meta.url));
 for (const engine of [chromium, webkit]) {
@@ -55,6 +55,7 @@ for (const engine of [chromium, webkit]) {
             if (document.documentElement.scrollWidth > innerWidth+1) failures.push('viewport');
             for (const el of document.querySelectorAll('.activity')) {
               const r = el.getBoundingClientRect();
+              if (innerWidth > 600 && innerWidth <= 1180 && r.right > innerWidth - 76) failures.push(el.className+' companion clearance');
               const t = el.querySelector('strong').getBoundingClientRect();
               const a = el.querySelector('.miniature').getBoundingClientRect();
               const side = Math.min(a.width,a.height);

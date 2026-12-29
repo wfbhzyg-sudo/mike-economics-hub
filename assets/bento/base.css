@@ -3224,6 +3224,10 @@ body #app{height:auto; min-height:100%; padding-bottom:28px}
   .account-menu .row { padding: 8px; min-height: 44px; font-size: 15px; }
 }
 
+/* Keep the whole activity row tappable beside the 56px floating Mike button. */
+@media (min-width: 601px) and (max-width: 1180px) {
+  .activities {margin-inline-end: max(0px, 80px - var(--pad))}
+}
 /* The campus and court share the right edge on desktop and a shelf on smaller screens. */
 .activities {
   grid-column: 1 / -1;
