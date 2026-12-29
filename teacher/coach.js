@@ -71,6 +71,7 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
  }
  function modal(title,body,footer=''){
    if(signal.aborted)return;
+   dialog.style.removeProperty('--ca-rest-top');
    dialog.setAttribute('aria-label',title);
    dialog.innerHTML='<header><b>'+h(title)+'</b>'+btn('close','×','ca-close','aria-label="关闭"')+'</header><section>'+notice()+body+'</section>'+(footer?'<footer>'+footer+'</footer>':'');
    if(!dialog.open)dialog.showModal();
@@ -139,14 +140,22 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    screen='report';
    const c=klass,n=c.groups.reduce((sum,g)=>sum+g.total,0);
    const chooser='<select aria-label="查看班级" name="reportClass">'+data.classes.map(k=>'<option value="'+h(k.id)+'" '+(k.id===c.id?'selected':'')+'>'+h(k.name)+'</option>').join('')+'</select>';
-   const rest=[['证据不足',c.unobserved],['暂缓练习',c.deferred],['未触发分组',c.independent]].map(([title,names])=>
-     names?.length?'<details><summary>'+title+' · '+names.length+' 人</summary><p>'+h(names.join('、'))+'</p></details>':'').join('');
+   const lists=[['证据不足',c.unobserved],['暂缓练习',c.deferred],['未触发分组',c.independent]].filter(([,names])=>names?.length);
+   const expanded=new Set(reportPosition?.id===c.id?reportPosition.expanded:[]);
+   const rest=lists.map(([title,names],i)=>{
+     return btn('roster','<span>'+title+'</span><small>'+names.length+' 人</small>','ca-roster',
+       'aria-expanded="'+expanded.has(i)+'" aria-controls="ca-list-'+i+'" data-i="'+i+'"');
+   }).join('');
+   const panels=lists.map(([title,names],i)=>
+     '<div class="ca-list" id="ca-list-'+i+'"'+(expanded.has(i)?'':' hidden')+'><b>'+title+'</b>'+
+     names.map(name=>'<span>'+h(name)+'</span>').join('')+'</div>').join('');
    const content='<div class="ca-reportbar">'+chooser+'<span>全班 '+c.size+' 人 · '+n+' 人分为 '+c.groups.length+' 组</span>'+
      '<small>近 '+detail.prefs.window+' 天</small></div>'+
      (n?'<div class="ca-cards">'+c.groups.map(reportCard).join('')+'</div>':'<p class="ca-tip">本轮暂无辅导组。'+(c.missing===c.size?'可用于判断的已出分作答不足。':'')+'</p>')+
-     (rest?'<div class="ca-rest">'+rest+'</div>':'')+results(c);
+     (rest?'<div class="ca-rest"><div class="ca-rosters">'+rest+'</div>'+panels+'</div>':'')+results(c);
    modal('分组详情',content,btn('overview','全部班级','ca-link')+(c.history.length?btn('history','布置回执','ca-link'):'')+btn('details',n?'组内分析':'更多操作','ca-outline'));
    if(reportPosition?.id===c.id){
+     if(expanded.size)dialog.style.setProperty('--ca-rest-top',reportPosition.top+'px');
      dialog.querySelector('section').scrollTop=reportPosition.scroll;
      dialog.querySelector('[data-ref="'+reportPosition.focus+'"]')?.focus({preventScroll:true});
    }else dialog.querySelector('[name=reportClass]').focus({preventScroll:true});
@@ -263,6 +272,21 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
    const act=el.dataset.ca;
    const c=el.closest('[data-c]')?change(el.closest('[data-c]').dataset.c):dialog.contains(el)?klass:current();
    switch(act){
+    case 'roster':{
+     const list=dialog.querySelector('#'+el.getAttribute('aria-controls'));
+     const section=dialog.querySelector('section');
+     // Hold the top edge of short, auto-centred dialogs while the roster grows.
+     if(!dialog.querySelector('.ca-roster[aria-expanded=true]'))
+       dialog.style.setProperty('--ca-rest-top',dialog.getBoundingClientRect().top+'px');
+     list.hidden=!list.hidden;
+     el.setAttribute('aria-expanded',String(!list.hidden));
+     if(!list.hidden){
+       const bar=el.parentElement.getBoundingClientRect(),area=section.getBoundingClientRect();
+       const overflow=list.parentElement.getBoundingClientRect().bottom-area.bottom+8;
+       section.scrollTop+=Math.max(0,Math.min(overflow,bar.top-area.top-6));
+     }
+     break;
+    }
     case 'close':dialog.close();break;
     case 'all':case 'single':await publish(c,act==='single');break;
     case 'undo':await post({action:'undo',id:receipt.id});receipt=null;dialog.close();await load();break;
@@ -274,7 +298,8 @@ export function mountCoach({root,hw,h,selected,signal,compact=false}){
     case 'history':case 'details':await open(c,act);break;
     case 'reportBack':report();break;
     case 'drill':{
-     reportPosition={id:klass.id,scroll:dialog.querySelector('section').scrollTop,focus:el.dataset.ref};
+     reportPosition={id:klass.id,top:dialog.getBoundingClientRect().top,scroll:dialog.querySelector('section').scrollTop,focus:el.dataset.ref,
+       expanded:[...dialog.querySelectorAll('.ca-roster[aria-expanded=true]')].map(b=>+b.dataset.i)};
      group=+el.dataset.i;
      detailView();
      if(el.hasAttribute('data-member')){
