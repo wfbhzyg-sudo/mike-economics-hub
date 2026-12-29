@@ -89,7 +89,7 @@ test('72 identities, activities, no teleporting between sessions or in idle path
  assert.ok(!outside(net,index(6,2),2));assert.ok(!outside(net,[...net.covered][0],1))
 })
 test('stars need settled days, consecutive retention and completed weeks',()=>{
- const s={...fresh(),combos:catalog.slice(0,6).map(b=>b.id)}
+ const s={...fresh(),count:60,combos:catalog.slice(0,6).map(b=>b.id)}
  for(let i=1;i<=11;i++){
   s.day=i+1;s.history.push({day:i,cash:{},quality:90,joy:90,n:60,leaving:i===1?1:0,meals:60,slept:60,played:60,income:10,upkeep:5})
   assess(s)

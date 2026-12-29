@@ -1,4 +1,5 @@
 // One school day is the billing period. All amounts are game currency.
+import {network} from './architect.js'
 export const fees=[200,400,600,800,1000]
 export const periods=['07:30','13:00','15:20','16:30']
 export const subjects={read:'语文',math:'数学',eng:'英语',science:'科学',sport:'体育',craft:'工坊',study:'自习'}
@@ -52,13 +53,18 @@ export function decoPerks(s,activeDecos=null){
  const demand=built.includes('bikeshed')?1:0
  return {joy,demand,kinds:built}
 }
-export function applications(s,fee=books(s).fee){
- const last=s.history.at(-1),quality=last?.learning??last?.quality??65
- const artBoost=(s.items||[]).some(b=>b.kind==='artroom')?1:0
- return Math.max(1,Math.round(16+(s.appeal||0)+campusPerks(s).demand+decoPerks(s).demand+artBoost+(last?.event?.demand||0)+(s.joy-65)*.26+(quality-65)*.16+(600-fee)*.033))
+// Admission quotes and the accepting transaction must use the same reachable
+// facilities as day settlement. Live callers already have the graph.
+export function demandBonus(net){
+ return net.spots.demand+net.spots.clock+campusPerks(null,net.landmarks).demand+
+  decoPerks(null,net.decos).demand+Number(net.totals.artroom>0)
 }
-export function openings(s,seats){
- return Math.max(0,Math.min(72-s.count,seats-s.count,applications(s)-books(s).admitted))
+export function applications(s,fee=books(s).fee,net=network(s)){
+ const last=s.history.at(-1),quality=last?.learning??last?.quality??65
+ return Math.max(1,Math.round(16+demandBonus(net)+(last?.event?.demand||0)+(s.joy-65)*.26+(quality-65)*.16+(600-fee)*.033))
+}
+export function openings(s,seats,net){
+ return Math.max(0,Math.min(72-s.count,seats-s.count,applications(s,undefined,net)-books(s).admitted))
 }
 const preset=k=>templates[k].map(subject=>({subject,teacher:'auto'}))
 export const getPlan=(s,g)=>books(s).plans[g]??preset('balanced')
@@ -104,7 +110,7 @@ export function timetable(s,totals){
  return {rows,load,taught,subs,quality}
 }
 
-export function manage(s,totals,op){
+export function manage(s,totals,op,net){
  const o=structuredClone(books(s)),n={...s,office:o},t=teacher(op.id)
  const fail=error=>({error})
  if(op.type==='hire'){
@@ -117,10 +123,10 @@ export function manage(s,totals,op){
   for(const plan of Object.values(o.plans))for(const slot of plan)if(slot.teacher===t.id)slot.teacher='auto'
  }else if(op.type==='fee'){
   if(!fees.includes(op.fee))return fail('请选择有效学费')
-  if(applications(s,op.fee)<o.admitted)return fail('今天已录取的新生超过此档意愿人数，明天可提价')
+  if(applications(s,op.fee,net)<o.admitted)return fail('今天已录取的新生超过此档意愿人数，明天可提价')
   o.fee=op.fee
  }else if(op.type==='admit'){
-  if(!Number.isInteger(op.count)||op.count<1||op.count>openings(s,totals.class))return fail('请核对报名人数和教室学位')
+  if(!Number.isInteger(op.count)||op.count<1||op.count>openings(s,totals.class,net))return fail('请核对报名人数和教室学位')
   o.admitted+=op.count;n.count+=op.count
  }else if(['plan','template'].includes(op.type)){
   const {g,p,subject,id}=op

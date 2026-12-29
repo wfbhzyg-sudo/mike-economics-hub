@@ -27,7 +27,7 @@ import {svg} from './assets/icons.js'
 import {studio} from './scene/drafting.js'
 import {W,H,drawable,stairsAt,edge,boundary,dirs,example,level,top,spans,rise,story,shape,interior,above,area,cells,fresh,types,money,room,layout,capacity,index,xy,gate,hit,inside,pathCells,edit,network,schoolDay,settle,counterPrice,counterSlot,fixedFootprint,roofFixture} from './game/architect.js'
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
-const canvas=$('#view'),dialog=$('#dialog'),bar=$('#bar'),key='nebs.principal.v1'
+const canvas=$('#view'),dialog=$('#dialog'),bar=$('#bar')
 const weatherLayer=weatherView($('#weather'))
 let paving='road'
 let view
@@ -45,8 +45,8 @@ function campusLife(){
  view.students(floor||draft||drag?.draw||layer?[]:walks.map((path,i)=>walk(path,i,sceneryTime,net,weather(s.day).rain)))
 }
 const sfx=sound($('#sound'))
-let s=fresh(),storage=true
-if(!online)try{const old=JSON.parse(localStorage.getItem(key));if(old?.items&&old.roads)s=old}catch{storage=false}
+let local=online?null:guestSlot(true)
+let s=local?.state||fresh()
 s.office=books(s)
 let officeTab='plan',group=0
 let net,undo=[],selected=null,tool='shell',draft=null,drag=null,grid=true,ref=false,labels=true,notes=[],timer,modal='',run=null,zoom=1,paused=false,focus=null,people=[],stage=0,clock=0
@@ -256,7 +256,31 @@ const locked=()=>mode==='menu'||matchMedia('(orientation:portrait)').matches||fr
 const freeLook=()=>{if(focus!==null){focus=null;toolbar()}position()}
 const keyFrame=keyboard(view,()=>locked()||dialog.open||drag,freeLook,()=>!run&&!layer&&mode!=='visit'&&!desk.clear)
 let request=0
-function syncState(note,action){
+// Keep unsaved work available for export even if a later tab won the save.
+let recovery=null
+function saveProblem(note,retry=null,prompt=true){
+ const first=!recovery||recovery.note!==note
+ recovery={note,retry}
+ syncState(note,openRecovery)
+ if(first&&prompt)queueMicrotask(()=>{
+  if(recovery&&!original&&!slot&&!drag)openRecovery()
+ })
+}
+function openRecovery(){
+ if(!recovery)return
+ const {note,retry}=recovery
+ const damaged=local?.problem==='read'
+ const detail=damaged?'原存档不会被覆盖。可临时建校，退出前请导出进度。':
+  retry?'本次进度尚未保存。请重试，或在离开前导出备份。':
+  '刷新将载入最新存档。此页未保存的改动会丢失，建议先导出备份。'
+ show('recovery',note,'<p>'+detail+'</p><div class="actions">'+
+  (retry?yes('saveRetry','重试保存')+button('backup','导出当前校园'):
+    yes('backup','导出当前校园')+(damaged&&local.raw!==null?button('rawBackup','备份原文件'):'')+button('saveReload','刷新载入'))+'</div>'+
+  '<small>导出仅包含已确认的建设和结算，可在校长手册中导入试玩。</small>')
+}
+function syncState(note,action,failed=false){
+ if(failed)return saveProblem(note,action)
+ if(!action)recovery=null
  const e=$('#syncState')
  e.textContent=note;e.hidden=false;e.onclick=action||null
  e.classList.toggle('trouble',!!action)
@@ -266,18 +290,24 @@ function syncState(note,action){
 function save(action){
  if(original||mode!=='play')return
  if(cloud){cloud.push(action);return}
- if(guest){
-  if(!guest.save(s))syncState(guest.warning)
-  else if(!$('#syncState').hidden)$('#syncState').hidden=true
+ if(local)saveLocal()
+}
+function saveLocal(){
+ if(!local.save(slot?.s||original?.s||s)){
+  saveProblem(local.warning,local.problem==='write'?saveLocal:null)
   return
  }
- if(online)return
- try{localStorage.setItem(key,JSON.stringify(s))}catch{storage=false;signal('当前浏览器无法保存进度')}
+ recovery=null
+ $('#syncState').hidden=true
 }
+window.addEventListener('storage',e=>{
+ if(!local||e.key!==null&&e.key!==local.key||!local.changed())return
+ saveProblem(local.warning,local.problem==='write'?saveLocal:null)
+})
 function updateMenu(){
  if(offlineError)return
  const real=slot?.s||s
- $('#resume span').textContent=(cloud?'':guest?'本机存档 · ':online?'演示 · 不存档　':'本机 · ')+real.name
+ $('#resume span').textContent=(local?.problem?'临时游玩 · ':cloud?'':guest?'本机存档 · ':online?'演示 · 不存档　':'本机 · ')+real.name
  if(cloud||guest){
   const label=cloud?playerLabel(cloud.info):guest.name||'游客'
   $('#player span').textContent=label
@@ -385,10 +415,9 @@ async function boot(){
   try{
    const connection=await connect(syncState)
    if(connection?.guest){
-    guest=guestSlot()
+    local=guest=guestSlot()
     $('#portal').href='/?login=1&next=%2Fnebs%2F'
     $('#portal').textContent='登录一页通 ↗'
-    if(guest.warning)syncState(guest.warning)
    }else cloud=connection
    const state=guest?.state||cloud?.info.state
    if(state){if(slot)slot.s=state;else s=state}
@@ -401,6 +430,7 @@ async function boot(){
   }
  }
  loaded=true;updateMenu()
+ if(local?.warning)saveProblem(local.warning,null,false)
 }
 function reward(list){
  if(!list?.length)return
@@ -511,7 +541,6 @@ function hud(){
  $('#name').textContent=s.name;$('#funds').textContent=money(s.funds);$('#count').textContent=s.count+' / '+net.totals.class;$('#joy').textContent=s.joy
  $('#day').innerHTML=(!run&&festival(s.day))||dateLabel(s,run?.sessions[stage].time)
  $('#day').classList.toggle('wet',!!weather(s.day).rain)
- $('[data-a=undo]').disabled=!undo.length&&!sketch
  $('#go').dataset.a=run?'faster':!s.count?(net.totals.class?'admit':'help'):'start'
  $('#go').innerHTML=svg(run?'bell':net.totals.class&&!s.count?'person':'bell')+(run?(zoom===8?'恢复常速':'加速 8×'):!s.count?(net.totals.class?'招收学生':'建校指南'):'开始上课')
  $('[data-a=roof]').textContent=view.cut?'屋顶':'剖视'
@@ -520,6 +549,7 @@ function hud(){
 }
 let barMarkup
 function toolbar(){
+ $('[data-a=undo]').disabled=!!run||(!undo.length&&!draft&&!sketch)
  let html='',b=chosen()
  if(run){
   html=button('pause',paused?'继续':'暂停')+[1,3,8].map(r=>button('rate-'+r,r+'×',zoom===r&&!paused?'on':'')).join('')+button('follow',focus!==null?'退出跟随':'跟随学生')
@@ -622,9 +652,10 @@ function confirm(){
 }
 function modify(b,props){
  const res=edit(s,{type:'update',id:b.id,box:props})
- if(res.error)return signal(res.error)
+ if(res.error){signal(res.error);return false}
  commit(res.state,{type:'update',id:b.id,box:props})
  if(res.discount)signal('已计折旧 '+money(res.discount)+' · '+(res.cost>0?'支出 ':'返还 ')+money(Math.abs(res.cost)))
+ return true
 }
 function album(){
  const {spots}=net,rank=s.stars||0,test=targets(s)[rank]
@@ -716,7 +747,7 @@ function office(tab=officeTab,message='',preserve=false){
 }
 function administer(op){
  if(run||draft||sketch)return
- const result=manage(s,net.totals,op)
+ const result=manage(s,net.totals,op,net)
  if(result.error)return office(officeTab,result.error)
  // Personnel and tuition edits leave the scene and navigation graph unchanged.
  undo.push(s);if(undo.length>(cloud?12:55))undo.shift()
@@ -782,7 +813,7 @@ dialog.addEventListener('change',async e=>{
  }
 })
 function manual(){
- show('help','校长手册',(mode==='learn'?yes('hint','实习提示'):original?yes('example','退出示例，返回自己的学校'):!run?yes('showcase','试玩精品双院示范校')+button('example','试玩三层示例 · 保留我的学校'):'')+sharing()+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。1–5 选分类，Q 吸管，B 切换画笔，R 转向，Enter 确认，Delete 拆除。Z / E 旋转，H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':storage?'本机自动存档。上课中刷新会回到当天开课前。':'当前浏览器存储不可用。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
+ show('help','校长手册',(mode==='learn'?yes('hint','实习提示'):original?yes('example','退出示例，返回自己的学校'):!run?yes('showcase','试玩精品双院示范校')+button('example','试玩三层示例 · 保留我的学校'):'')+sharing()+'<p>点左下角日期看五天预报，选择今天的校务安排。开课前可改选，不选则照常上课。雨天露天通行变慢，点「铺路」→「加雨棚」可保护道路或桥面。楼体和设施开课后按原价的 65% 回收，当天新建部分可全额退。</p><p>点「校务」招聘教师、按班排课、设置学费并预估收支。每班 12 人，教师每天最多教 3 节。指定优先，其他课由擅长该科目的老师自动补位，缺人时按节付费代课。体育和工坊按班号使用场地，缺位者留班自习。点击余额看账本。</p><p>筹备时点右侧「环境」，切换采光、噪音、人流、效率和避雨路线。点格子查看局部读数。外窗采光最强，内窗能借光。尽量让教室和宿舍远离食堂、操场、工坊与楼梯。点顶部爱心查看满意度预估。</p><p>你是校长。先拖出一栋楼，例如 8 × 6 格。确认后，在楼内拖画教室、宿舍、食堂或工坊。楼体、房间和走廊都可在确认前连续拖画拼接，点「挖空」扣掉格子，点「矩形」切换逐格画笔。</p><p>选中楼体或房间，点上方「＋ 加层」。可挖掉部分楼板，保留的范围需由下层支撑。用楼层按钮切换编辑。选「楼梯」后先定梯型，从低端往高端拖动。直梯、转角梯、折返梯分别占 3、5、6 格，两层须同时留空。确认前可旋转、镜像、反向。楼梯优先通往上一层，顶层时连接下一层。普通空地能走，专门画的走廊走得更快。</p><p>选中房间或楼体后点「门窗」，选择门、窗或实墙，再点墙段中间，可连续放置。高层外墙只可装窗或封墙。点「恢复自动」会清除此对象自定的门窗。可用「改轮廓」调整房间或走廊。点「本层楼体」改轮廓，在 1F 可搬动整栋楼。点「选择」后拖动平移，右拖旋转，滚轮或双指缩放。1–5 选分类，Q 吸管，B 切换画笔，R 转向，Enter 确认，Delete 拆除。Z / E 旋转，H 看全校，Esc 取消，空格暂停。</p><p>草地可走，铺路能提速，河上铺路会建桥。蓝色虚线只供参考。招生后开始上课，点击学生可以跟随。</p><small>'+(original?'示例不写入自己的存档，退出后示例改动会清除。':recovery?'有未保存的进度，请先导出备份。':cloud?'云端自动存档。上课中刷新会回到当天开课前。':local?'本机自动存档。上课中刷新会回到当天开课前。':'演示模式不存档。')+'</small><div class="actions">'+button('name','学校名称')+(original?'':button('reset','重新建校'))+yes('close','继续')+'</div>')
 }
 function more(){
  const b=chosen()
@@ -809,7 +840,12 @@ function profile(){
   const name=playerName(field.value)
   if(!name){error.textContent='请填写 1 至 16 个字符，不能只用空格或标点。';field.focus();return}
   if(guest){
-   if(!guest.save(s,name==='游客'?'':name)){error.textContent=guest.warning;return}
+   if(!guest.save(s,name==='游客'?'':name)){
+    error.textContent=guest.warning
+    saveProblem(guest.warning,null,false)
+    return
+   }
+   recovery=null;$('#syncState').hidden=true
   }else{
    if(cloud.busy){error.textContent='正在保存其他操作，请稍后再试。';return}
    const submit=form.querySelector('[type=submit]')
@@ -839,11 +875,29 @@ function command(a){
   if(a==='gate'){full(true);return}
  }
  if(a==='lobby'){
+  if(original)return show('exit','离开临时校园？','<p>临时校园的进度会清除。返回主菜单后可继续经营自己的学校。</p>'+
+   (!run?button('export','导出临时校园'):'')+cta('leave','返回主菜单'))
   if(mode==='play'&&(run||draft||sketch))return show('exit','回到主菜单？','<p>已确认的建设与校务将保留，未确认的草稿或正在模拟的校日会取消。</p>'+cta('leave','返回主菜单'))
   return enter('menu')
  }
  if(a==='leave')return enter('menu')
- if(a==='play')return loaded?enter('play'):location.reload()
+ if(a==='play'){
+  if(!loaded)return location.reload()
+  enter('play')
+  if(recovery)openRecovery()
+  return
+ }
+ if(a==='saveRetry'&&recovery?.retry){
+  const retry=recovery.retry
+  close();recovery=null;retry();return
+ }
+ if(a==='saveReload'&&recovery)return location.reload()
+ if(a==='backup'&&recovery){
+  const school=slot?.s||original?.s||s
+  return download(new Blob([archive(school)],{type:'application/json'}),'NEBS-'+school.day+'.json')
+ }
+ if(a==='rawBackup'&&local?.problem==='read'&&local.raw!==null)
+  return download(new Blob([local.raw],{type:'application/json'}),'NEBS-original.json')
  if(a==='learn')return enter('learn',fresh())
  if(a==='model')return explore('model')
  if(a==='keys')return show('keys','操作说明','<p>首页拖动校园或按左右方向键旋转，点春夏秋冬切换季节。点音符或按 M 开关音乐。</p><p>电脑　WASD 或方向键平移，Z / E 旋转，＋ / − 缩放，H 回到全校，F 切换净屏。右键拖动调整俯仰，滚轮围绕鼠标缩放。</p><p>触屏　选「选择」后单指拖动平移，双指捏合缩放、并拢拖动平移、扭转旋转。建造时单指画地，双指看图。点四角图标切换净屏。</p><p>PageUp / PageDown 切楼层，Esc 取消，⌘ / Ctrl + Z 撤销，空格暂停。点左上角 ☰ 返回主菜单。</p>')
@@ -925,9 +979,10 @@ function command(a){
  }
  if(op==='pave'&&!run&&!draft&&tool==='road'){paving=v;toolbar();return}
  if(op==='help')return manual()
+ if((op==='example'||op==='showcase')&&(draft||sketch))
+  return show('help','保留当前草稿','<p>请先确认或取消草稿，再切换校园。</p>'+yes('close','继续编辑'))
  if(op==='example')return toggleExample()
  if(op==='showcase'&&!original&&mode==='play'&&!run){
-  if(draft||sketch)return show('help','保留当前草稿','<p>请先确认或取消草稿，再进入示范校。</p>')
   const sample=showcaseExample()
   progress(sample,network(sample),true)
   return toggleExample(sample)
@@ -987,7 +1042,7 @@ function command(a){
  if(op==='storey')return addStory(b)
  if(op==='brush'){brush=!brush;signal(brush?'画笔模式 · 拖动逐格涂画':'矩形模式 · 拖出一片区域');toolbar();return}
  if(op==='join'||op==='carve'){sketch.cut=op==='carve';toolbar();return}
- if(op==='back'||op==='undo'&&sketch)return undoStroke()
+ if(op==='back'||op==='undo'&&(draft||sketch))return undoStroke()
  if(op==='style'){stairStyle=v;if(draft)adjustStair(op);else toolbar();return}
  if(op==='turn'||op==='mirror')return adjustStair(op)
  if(op==='flip')return preview({...draft.op,box:{...draft.op.box,reverse:!draft.op.box.reverse}})
@@ -1004,7 +1059,7 @@ function command(a){
  }
  if(op==='reverse')return modify(b,{reverse:!b.reverse})
  if(op==='tool'){
-  if(mode==='learn'&&(draft||sketch))return signal('先确认或取消草稿，再切换工具')
+  if(draft||sketch)return signal('先确认或取消草稿，再切换工具')
   setTool(v);return
  }
  if(op==='grid'){grid=!grid;view.grid(grid);hud();return}
@@ -1030,7 +1085,7 @@ function command(a){
  if(!b)return
  if(op==='counter'&&b.kind==='cafe'){
   if(!b.counter&&!counterSlot(b))return signal('食堂过道需留出连续 2 格才能加装取餐窗')
-  modify(b,{counter:!b.counter})
+  if(!modify(b,{counter:!b.counter}))return
   signal(chosen()?.counter?'已加装食堂取餐窗，午间取餐速度 +50%':'已拆除食堂取餐窗')
   return
  }
@@ -1211,7 +1266,7 @@ function toggleView(){
 $('#clearView').onclick=toggleView
 window.addEventListener('keydown',e=>{
  if(locked())return
- if(drag?.draw){if(e.key==='Escape'){drag=null;command('cancel')}return}
+ if(drag?.draw){if(e.key==='Escape'){restoreStroke();drag=null;toolbar();position()}return}
  if(dialog.open){if(e.key==='Enter'&&modal==='name')command('rename');return}
  if(e.code==='KeyF'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat)return toggleView()
  if(desk.clear){
