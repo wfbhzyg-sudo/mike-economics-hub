@@ -1,9 +1,6 @@
-#lens [data-a=heat]{font-size:13px;background:#23644f;color:#fff9e3}
 body.live #lens [data-a=heat],.mapping :is(#planner,#notes,footer,#lens [data-a=heat],#lens [data-a=roof],#lens [data-a=tags],#office){display:none}
-#heatmap{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#heatTools{position:absolute;left:var(--pad);top:calc(122px + var(--pad));width:256px;padding:14px;max-height:calc(100dvh - 165px);overflow:auto}
 #heatTools .mini{padding:6px 10px}
-#heatTools .layers{display:grid;grid-template-columns:repeat(4,1fr);border-radius:10px;padding:3px;background:#efe5ce;margin:12px 0 8px}
+#heatTools .layers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:10px;padding:3px;background:#efe5ce;margin:12px 0 8px}
 .layers button{padding:7px 0;border-radius:8px;font-size:14px}
 .layers button[aria-pressed=true]{background:#22644f;color:white}
 #heatTools .scale{display:flex;align-items:center;font-size:12px;gap:8px}
@@ -22,22 +19,3 @@ body.live #lens [data-a=heat],.mapping :is(#planner,#notes,footer,#lens [data-a=
 .moodrow b{text-align:right}
 .moodrow:nth-child(7),.moodrow:nth-child(9){border-bottom:1px dashed #d2be99}
 #dialog p.moodnote{font-size:12px;margin:9px 0}
-@media(max-width:760px) and (min-height:491px){
- #lens [data-a=heat]{font-size:11px}
- #heatTools{top:auto;bottom:calc(9px + env(safe-area-inset-bottom));left:50%;translate:-50% 0;width:min(390px,calc(100vw - 18px));padding:9px 12px;max-height:42dvh}
- #heatTools .layers{margin:6px 0}
- #heatTools .place{margin-top:5px;padding-top:4px}
- #heatTools .actions{margin-top:5px}
- #heatTools .envstats{padding:3px;margin:4px 0}
- #heatTools .envstats div{display:flex;justify-content:center;align-items:center;gap:3px}
- #heatTools .envstats b{font-size:13px}
- #heatTools .envstats small{font-size:11px}
- #heatTools small{line-height:1.45}
- #lens{top:max(250px,41%)}
- .mapping #lens{top:clamp(190px,34%,calc(58dvh - 92px))}
-}
-@media(max-height:490px){
- #heatTools{top:68px;max-height:calc(100dvh - 86px);width:224px;padding:8px}
- #heatTools .mini{padding:5px 7px}
- #lens{max-height:calc(100dvh - 122px);overflow:auto;scrollbar-width:none}
-}

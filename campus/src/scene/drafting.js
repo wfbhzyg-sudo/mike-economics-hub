@@ -7,7 +7,7 @@ import {crowd} from '../assets/people.js'
 import {mid,terrain,architecture,reference} from '../assets/architecture.js'
 const pi=Math.PI
 export function studio(canvas){
- const r=new T.WebGLRenderer({canvas,antialias:true})
+ const r=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
  r.setPixelRatio(Math.min(devicePixelRatio,1.65));r.shadowMap.enabled=true;r.shadowMap.autoUpdate=false;r.shadowMap.type=T.PCFShadowMap
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,850)
  const light=new T.DirectionalLight(0xfff0cc,2.52)
@@ -15,7 +15,7 @@ export function studio(canvas){
  light.castShadow=true;light.shadow.mapSize.setScalar(Math.min(innerWidth,innerHeight)<=540?1024:2048)
  Object.assign(light.shadow.camera,{left:-111,right:111,bottom:-111,top:111,far:410});light.shadow.normalBias=.032;light.shadow.bias=-.00018
  scene.add(light,light.target,new T.HemisphereLight(0xfff8f0,0xdcccd8,1.44))
- scene.background=new T.Color(0xc9decd)
+ // The board and drafting grid are painted once in CSS behind the transparent scene.
  const [base,grid]=terrain(),ref=reference(),actors=crowd(scene)
  scene.add(base,grid,ref);ref.visible=false
  const trail=new T.InstancedMesh(new T.CylinderGeometry(.27,.27,.06,9),new T.MeshBasicMaterial({color:0xffdb58}),2600)
@@ -25,23 +25,40 @@ export function studio(canvas){
  let ghost=null,active=0,showGrid=true,upperGrid=[],savedAngle=null
  let current=[],highlight=null,cut=true,dirty=true,az,el,span,target=new T.Vector3()
  const ray=new T.Raycaster(),point=new T.Vector3(),plane=new T.Plane(new T.Vector3(0,1,0),0)
+ // A sheet changes the projection only. Closing it restores even a custom
+ // zoom and camera target without mutating the user's working view.
+ let sheet=0
+ function fitSheet(right){
+  if(sheet===right)return false
+  sheet=right;aim();return true
+ }
  function aim(){
   const h=span*innerHeight/innerWidth
-  Object.assign(cam,{left:-span/2,right:span/2,bottom:-h/2,top:h/2})
+  let offset=0
+  cam.zoom=1
+  if(sheet){
+   const w=159*Math.abs(Math.cos(az))+147*Math.abs(Math.sin(az))
+   const width=Math.min(span,w)
+   cam.zoom=Math.min(1,(innerWidth-sheet)*.92/innerWidth*span/width)
+   offset=sheet*span/(2*innerWidth*cam.zoom)
+   if(w<=span)offset+=((75-target.x)*Math.cos(az)-(69-target.z)*Math.sin(az))
+  }
+  Object.assign(cam,{left:offset-span/2,right:offset+span/2,bottom:-h/2,top:h/2})
   cam.position.setFromSphericalCoords(360,pi/2-el,az).add(target);cam.lookAt(target);cam.updateProjectionMatrix();cam.updateMatrixWorld();dirty=true
  }
- function frame(x,z,w,d,flat){
-  const small=innerHeight<=540||innerWidth<850,margin=small?210:290,vertical=small?125:155
-  const offset=small?35:78
+ function frame(x,z,w,d,inspect=false){
+  const small=innerHeight<=540||innerWidth<850,margin=inspect?(small?335:365):(small?129:275),vertical=inspect?(small?146:219):(small?110:150)
+  const offset=inspect?(small?62:104):(small?8:62)
   const a=Math.abs(Math.sin(az)),b=Math.abs(Math.cos(az))
   span=Math.max(22,(w*b+d*a)*innerWidth/Math.max(180,innerWidth-margin),(w*a+d*b)*Math.sin(el)*innerWidth/Math.max(150,innerHeight-vertical))
   const shift=offset*span/innerWidth
   target.set(x-shift*Math.cos(az),active*rise,z+shift*Math.sin(az))
+  if(inspect)target.z-=span*(small?37:46)/(innerWidth*Math.sin(el))
 
   aim()
  }
  function home(flat=false){savedAngle=null;az=flat?0:-.19;el=flat?pi/2-.0001:.915;frame(75,69,159,147)}
- function detail(b){az=0;el=1.26;frame((b.x+b.w/2)*3,(b.z+b.d/2)*3,b.w*3+8,b.d*3+8)}
+ function detail(b,inspect=false){az=0;el=1.26;frame((b.x+b.w/2)*3,(b.z+b.d/2)*3,b.w*3+8,b.d*3+8,inspect)}
  function resize(){r.setSize(innerWidth,innerHeight,false);home()}
  function spot(x,y,h=active*rise){
   plane.constant=-h
@@ -166,12 +183,12 @@ export function studio(canvas){
  const effect=placement(scene)
  function poster(){
   walls(false);az=-.44;el=.66
-  span=Math.max(innerWidth/innerHeight*145,318)
-  const shift=span*.175
+  span=Math.max(innerWidth/innerHeight*163,334)
+  const shift=span*.182
   target.set(75-shift*Math.cos(az),2,69+shift*Math.sin(az));aim()
  }
  resize();actors.paint(false,[])
- return {poster,placed:effect.trigger,hover,storyView,home,detail,pan,zoom,resize,spot,screen,sync,outline,mark,dots,walls,get cut(){return cut},
+ return {poster,fitSheet,placed:effect.trigger,hover,storyView,home,detail,pan,zoom,resize,spot,screen,sync,outline,mark,dots,walls,get cut(){return cut},
   reference(flag){ref.visible=flag;dirty=true},grid(flag){showGrid=flag;walls(cut)},
   follow(x,z,y){target.set(x,y+1,z);span=Math.max(38,31*innerWidth/innerHeight);aim()},
   students(a){actors.paint(false,a);dirty=true},

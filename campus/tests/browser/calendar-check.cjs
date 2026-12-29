@@ -1,3 +1,4 @@
+const {planPoint,revealTool}=require('./board.cjs')
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs')
 const url=require('url').pathToFileURL(process.cwd()+'/../NEBS Simulator-横屏校长版.html').href
 const key='nebs.principal.v1',mobile=process.argv.includes('--touch')
@@ -18,6 +19,7 @@ const key='nebs.principal.v1',mobile=process.argv.includes('--touch')
    await p.screenshot({path:dir+(mobile?'手机':'')+f+'.jpg',quality:90})
   }
   const click=async a=>{
+   await revealTool(p,a)
    const scope=await p.locator('dialog').isVisible()?p.locator('dialog'):p
    const el=scope.locator('[data-a="'+a+'"]:visible').first()
    await (mobile?el.tap():el.click())
@@ -27,7 +29,7 @@ const key='nebs.principal.v1',mobile=process.argv.includes('--touch')
    await p.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[key,s])
    await p.reload();await p.locator('[data-a=play]').click()
   }
-  const point=(x,z)=>mobile?[457+(x-24.5)*3*265/147,195+(z-22.5)*3*265/147]:[798+(x-24.5)*3*745/147,450+(z-22.5)*3*745/147]
+  const point=(x,z)=>planPoint(mobile,x+.5,z+.5)
   const tap=async(x,z)=>mobile?p.touchscreen.tap(...point(x,z)):p.mouse.click(...point(x,z))
   const dev=await p.context().newCDPSession(p)
   const stroke=async(x,z,X,Z)=>{

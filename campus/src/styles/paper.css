@@ -1,0 +1,40 @@
+/* Shared materials for the principal's desk. Legacy demos keep ui.css. */
+*{box-sizing:border-box}
+:root{
+ --ink:#213e37;--green:#174f45;--brass:#b78c4e;--gold:#e4c487;--cream:#fff9ec;--rust:#933f28;
+ --serif:Georgia,"Songti SC",STSong,"Noto Serif CJK SC",serif;
+ --linen:radial-gradient(#aa855516 .65px,transparent .9px) 0 0/5px 5px,linear-gradient(120deg,#fffdf6,#fbf1db);
+ --blueprint:linear-gradient(90deg,#efdeb00e 1px,transparent 1px) center/16px 16px,linear-gradient(#efdeb00e 1px,transparent 1px) center/16px 16px,linear-gradient(140deg,#245d51,#0f3935);
+ --lift:0 2px 2px #4c351829,0 5px 13px #2f362d1a;
+}
+body{margin:0;overflow:hidden;user-select:none;-webkit-user-select:none;color:var(--ink);font:550 15px/1.45 "PingFang SC","Microsoft Yahei",system-ui,sans-serif;
+ background:radial-gradient(ellipse at 50% 36%,#e5edda99,transparent 80%) fixed,
+ linear-gradient(#496e5e0a 1px,transparent 1px) 0 0/32px 32px fixed,
+ linear-gradient(90deg,#496e5e0a 1px,transparent 1px) 0 0/32px 32px fixed,#c3d9c9}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:650;cursor:pointer;border:none;padding:0;background:none;color:inherit;white-space:nowrap;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.52}
+:focus-visible{outline:3px solid #bf5a25;outline-offset:-3px}
+svg{width:24px;height:24px;vertical-align:middle;pointer-events:none;flex:none}
+small{display:block;font:550 12px/1.5 system-ui;color:#70624f}
+i,.icon,.primary{display:inline-flex;align-items:center;justify-content:center;font-style:normal}
+.card,.mini,.quiet{background:var(--linen);border:1px solid #b59c72;border-radius:7px;box-shadow:inset 0 0 0 2px #fff9ea,inset 0 0 0 3px #c09d603e,var(--lift)}
+.mini,.quiet,.option,.campuslist button,.actions button,.primary{padding:8px 12px;font-size:14px;border-radius:5px;box-shadow:0 1px 2px #432d1114}
+.primary,.mini.yes,.next{color:var(--cream);background:var(--blueprint);border:1px solid #184136;box-shadow:inset 0 0 0 2px var(--green),inset 0 0 0 3px #ddbe805e}
+.primary{font-size:16px;gap:7px;padding:10px 15px}
+.warn,.danger,#funds.minus{color:#a13721}
+.line,.actions{display:flex;align-items:center;gap:8px}
+.line{justify-content:space-between}
+.actions{flex-wrap:wrap;margin-top:12px}
+@media(hover:hover){
+ button:not(:disabled):hover{filter:brightness(1.07)}
+ button:is(.mini,.card,.quiet):not(.yes,.primary):enabled:hover{border-color:#92632d}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.mini{transition:transform .15s,background-color .15s,border-color .15s}
+ button:enabled:active{transform:scale(.96)}
+ #toolset:not([hidden]),.tools:not([hidden]),#heatTools:not([hidden]),#coach h3,#flash:not([hidden]),.note.focus{animation:unfold .18s ease-out}
+ .tools button.on svg,#lens button:hover svg{animation:stamp .25s ease-out}
+ @keyframes stamp{50%{transform:translateY(-2px) rotate(-6deg)}}
+ @keyframes unfold{from{opacity:.25;transform:translateY(5px)}}
+}
