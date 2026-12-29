@@ -1,12 +1,11 @@
 import {randomBytes} from 'node:crypto';
 import {readBody} from '../homework-server/files.mjs';
 
-const court = 'https://nebs-court-production.up.railway.app';
 const random = () => randomBytes(32).toString('base64url');
 
 // Single Portal replica. No game data, account cookie or password in the handoff.
 // Expire on restart and consume before responding, including concurrent redemptions.
-export function courtBridge(auth, {game = court, now = Date.now} = {}) {
+export function courtBridge(auth, {game = auth.portalOrigin + '/court', now = Date.now} = {}) {
   const grants = new Map();
   const fail = (res, status) => res.writeHead(status).end();
   // A lease authorizes no school operation. Losing process state invalidates it.
@@ -76,7 +75,7 @@ export function courtBridge(auth, {game = court, now = Date.now} = {}) {
       grants.delete(code);
       if (grant.until <= now()) return fail(res, 401);
       res.writeHead(200, {'Content-Type':'application/json'});
-      return res.end(JSON.stringify({id: grant.id, role: 'student', expires: grant.expires, lease: bind(grant.id, grant.expires)}));
+      return res.end(JSON.stringify({id: grant.id, name: grant.name, role: 'student', expires: grant.expires, lease: bind(grant.id, grant.expires)}));
     }
     if (path !== '/enter/nebs-court') return fail(res, 404);
     const {origin, 'sec-fetch-site':site, 'content-type':type} = req.headers;
@@ -89,20 +88,30 @@ export function courtBridge(auth, {game = court, now = Date.now} = {}) {
     if (user.role !== 'student') return fail(res, 403);
     if (fields.get('csrf') !== auth.csrf(req)) return auth.redirect(res, '/');
 
+    return sendGrant(user,res);
+  }
+  function sendGrant(user,res) {
+    res.setHeader('Cache-Control','private, no-store');
     const time = now(), expires = new Date(user.expires_at).getTime();
     if (!Number.isFinite(expires) || expires <= time) return auth.redirect(res, '/');
     if (grants.size >= 4096) return fail(res, 503);
     const code = random(), nonce = random();
-    grants.set(code, {id: user.id, until: Math.min(time + 30000, expires), expires});
+    grants.set(code, {id: user.id, name:user.name, until: Math.min(time + 30000, expires), expires});
     setTimeout(() => grants.delete(code), 30000).unref();
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Referrer-Policy': 'origin',
-      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; form-action ${game}; frame-ancestors 'none'; base-uri 'none'`,
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; form-action ${new URL(game).origin}; frame-ancestors 'none'; base-uri 'none'`,
     });
     res.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>正在进入 NEBS 小法庭</title>
       <form method="post" action="${game}/sso/portal" autocomplete="off"><input type="hidden" name="code" value="${code}"><noscript><button>进入 NEBS 小法庭</button></noscript></form>
       <script nonce="${nonce}">document.forms[0].submit()</script></html>`);
   };
-  return Object.assign(handle, {signOut});
+  return Object.assign(handle, {signOut, async enter(req,res){
+    if(!auth.token(req))return false;
+    const user=await auth.session(req);
+    if(!user?.id||user.role!=='student'||user.must_change_password)return false;
+    sendGrant(user,res);
+    return true;
+  }});
 }
