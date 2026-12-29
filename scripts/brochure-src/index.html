@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#faf8f1">
-  <meta name="description" content="AP 一页通。用手机翻课件、发随堂练，再看一份学生作答如何从批注走到订正。查找 29 门课程与教学资料。">
+  <meta name="description" content="AP 一页通。看老师用手机上课、组卷和收卷，看学生作答、订正和自主模考。查找 29 门课程与教学资料。">
   <title>AP 一页通 · 带手机去上课</title>
   <link rel="icon" href="/brochure/media/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/brochure/app.min.css?v=lesson2">
-  <script defer src="/brochure/app.min.js?v=lesson2"></script>
+  <link rel="stylesheet" href="/brochure/app.min.css?v=inline1">
+  <script defer src="/brochure/app.min.js?v=inline1"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">跳到正文</a>
@@ -16,31 +16,47 @@
     <div class="wrap top">
       <a class="brand" href="#hero" aria-label="AP 一页通，回到顶部"><img src="/brochure/media/AP-Yiyetong.svg" alt="AP 一页通" width="124" height="35"></a>
       <nav aria-label="本页目录">
-        <a href="#live" data-nav-link="live">看课堂</a>
-        <a href="#workflow" data-nav-link="workflow">看订正</a>
-        <a href="#teacher" data-nav-link="teacher">看反馈</a>
-        <a href="#ecosystem" data-nav-link="ecosystem">找课程</a>
+        <a href="#live" data-nav-link="live">课堂</a>
+        <a href="#workflow" data-nav-link="workflow">订正</a>
+        <a href="#deck" data-nav-link="deck">课件</a>
+        <a href="#prep" data-nav-link="prep">组卷</a>
+        <a href="#grading" data-nav-link="grading">批阅</a>
+        <a href="#paper" data-nav-link="paper">收卷</a>
+        <a href="#teacher" data-nav-link="teacher">学情</a>
+        <a href="#study" data-nav-link="study">模考</a>
+        <a href="#ecosystem" data-nav-link="ecosystem">课程</a>
       </nav>
       <a class="nav-pill-solid" href="/?login=1" data-open-login="nav" aria-haspopup="dialog">登录</a>
     </div>
   </header>
   <main id="main-content">
-    <section class="hero-stage wrap" id="hero"><div id="live" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <h1>电脑留在办公室，<br>带<span>手机</span>去上课。</h1>
-        <p>在教室大屏打开一页通，用手机配对。走到最后一排，也能翻课件、发随堂练，看全班怎么选。</p>
-        <button class="watch" aria-haspopup="dialog"><img src="/assets/brochure/first.webp" alt="" width="92" height="52">看实机回放</button>
-      </div>
-      <div data-widget="classroom" aria-label="互动示例课堂"></div>
+    <div id="hero"></div>
+    <section class="chapter" id="live" aria-label="课堂">
+      <div class="wrap" data-widget="classroom"></div>
     </section>
-    <noscript>请启用 JavaScript 体验课堂。</noscript>
-    <section class="chapter" id="workflow">
+    <noscript>请启用 JavaScript 查看 AP 一页通的课堂演示。</noscript>
+    <section class="chapter" id="workflow" aria-label="订正">
       <div class="wrap" data-widget="correction"></div>
     </section>
-    <section class="chapter" id="teacher">
+    <section class="chapter" id="deck" aria-label="课件">
+      <div class="wrap" data-widget="slides"></div>
+    </section>
+    <section class="chapter" id="prep" aria-label="组卷">
+      <div class="wrap" data-widget="assignment"></div>
+    </section>
+    <section class="chapter" id="grading" aria-label="批阅">
+      <div class="wrap" data-widget="grading"></div>
+    </section>
+    <section class="chapter" id="paper" aria-label="收卷">
+      <div class="wrap" data-widget="paper"></div>
+    </section>
+    <section class="chapter" id="teacher" aria-label="学情">
       <div class="wrap" data-widget="feedback"></div>
     </section>
-    <section class="chapter" id="ecosystem">
+    <section class="chapter" id="study" aria-label="模考">
+      <div class="wrap" data-widget="exam"></div>
+    </section>
+    <section class="chapter" id="ecosystem" aria-label="课程">
       <div class="wrap" data-widget="courses"></div>
     </section>
     <section class="closing-cta wrap">
