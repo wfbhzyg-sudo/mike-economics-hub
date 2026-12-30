@@ -59,6 +59,23 @@ for(const engine of ['chromium','webkit']){
      if(path==='mistakes/a01/q5/draft'&&req.method()==='GET')return send({draft:null,frq:{id:'q5',count:3,submissionId}});
      return r.continue();
     });
+    const compactMenu=async(trigger,panel,maxWidth)=>{
+      await click(trigger);
+      const box=l(panel);
+      await box.waitFor();
+      await p.waitForTimeout(200);
+      const bounds=await box.boundingBox();
+      assert(bounds.width<=maxWidth&&bounds.x>=-1&&bounds.x+bounds.width<=width+1);
+      assert(bounds.y>=-1&&bounds.y+bounds.height<=height+1);
+      const last=box.locator('button:visible,a:visible').last();
+      await last.scrollIntoViewIfNeeded();
+      assert(await last.evaluate(el=>{
+        const r=el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }));
+      await p.keyboard.press('Escape');
+      await box.waitFor({state:'hidden'});
+    };
     const geometry=async()=>{
       await p.waitForTimeout(130);
       const result=await p.evaluate(()=>{
@@ -92,6 +109,7 @@ for(const engine of ['chromium','webkit']){
     await p.goto(origin+'/homework/#mistakes/a01/q5/edit');
     await l('.v3-studio').waitFor();
     if(width<768)await click('.v3-mobile [data-pane=question]');
+    if(width<=600)await compactMenu('[popovertarget=v3-extra]','#v3-extra',180);
     await l('[data-correction-frq]').scrollIntoViewIfNeeded();await shot('correction');
     const correction=l('[name=correction]');
     const saved=await correction.inputValue();
@@ -102,12 +120,23 @@ for(const engine of ['chromium','webkit']){
     await p.goto(origin+'/teacher/#work/review/'+submissionId+'/item-q5');
     const answer='[data-document-source=answer] .rv-stage';
     await l(answer+' img').waitFor();
+    if(width<=600){
+      await compactMenu('.rv-work-menu summary','.rv-work-menu>div',160);
+      await compactMenu('.fi-document .rv-gallery-more summary','.fi-document .rv-gallery-more>div',140);
+    }
     await click('[data-mode=bad]');await l(answer).scrollIntoViewIfNeeded();
     const bounds=await l(answer).boundingBox();
     const x=bounds.x+bounds.width*.32,y=bounds.y+bounds.height*.32;
     if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
     const input=l('.fi-notes textarea');
     await input.fill('均衡价格应下降。');await geometry();await shot('teacher');
+    if(width<=600){
+      assert((await l('.fi-notes').boundingBox()).width<=264);
+      const font=async selector=>l(selector).evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
+      assert(await font('[data-marks]')<=13);
+      assert(await font('.fi-notes textarea')>=16);
+      assert((await l('.fi-notes [data-save]').boundingBox()).height>=44);
+    }
     if(width===1366)assert((await input.boundingBox()).x>x);
     await click('.fi-notes [data-save]');await input.waitFor({state:'hidden'});
     assert.equal(pins[0].comment,'均衡价格应下降。');

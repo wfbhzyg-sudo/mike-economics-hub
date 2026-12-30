@@ -141,3 +141,76 @@ div.frq-reader-view{height:100%;width:100%;min-height:0;min-width:0}
 .frq-inline .fi-tabs small{align-self:center;color:#526570}
 .frq-inline .fi-tabs[data-guide=false] small{display:none}
 .frq-inline .fi-guide>p[role=status]{margin:auto;padding:1rem;text-align:center;font-size:14px;color:#415a69}
+
+/* Keep the page and its pins at their original scale. Only compact the phone controls. */
+@media (max-width:600px), (max-width:950px) and (max-height:520px) and (pointer:coarse){
+ .frq-reader-view .fa-shell .fa-head,.review-studio .frq-inline .fa-tools{padding:0 4px;gap:4px}
+ .frq-reader-view .fa-shell .fa-head{padding-top:env(safe-area-inset-top)}
+ .fa-shell .fa-head [data-score]{font-size:12px}
+ .review-studio .frq-inline .fa-tools>div{gap:1px}
+ .review-studio .frq-inline .fa-tools button,.fa-shell .fa-head button{
+   min-height:44px;min-width:44px;font-size:12px;padding:2px 5px
+ }
+ .review-studio .frq-inline .fa-tools button{
+   border:0;border-radius:10px;border-block:6px solid transparent;background-clip:padding-box
+ }
+ .review-studio .frq-inline .fa-tools button[data-mode][aria-pressed]{border-block-color:transparent;background-clip:padding-box}
+ .review-studio .frq-inline .fa-tools button:not([aria-pressed=true]){background:transparent}
+ /* Leave editable scores and comments at the native 16px keyboard size. */
+ body :is(#main,.homework-surface,dialog) .review-studio :is(.frq-inline .fa-tools,.fa-head) select:not([multiple]):not([size]){
+   height:34px;min-height:34px;font-size:13px!important;padding:0 22px 0 6px;border-radius:6px
+ }
+ :is(#main,.homework-surface,dialog) .review-studio .fi-document h3{padding:4px 8px;font-size:12px}
+ :is(#main,.homework-surface) .review-studio:has(.frq-inline:not([hidden])) .rv-score-heading h2{font-size:12px}
+ :is(#main,.homework-surface,dialog) .review-studio .fi-document h3.fi-tabs{padding:0 4px}
+ .review-studio .fi-tabs button[data-fi-view]{padding:4px 8px;font-size:12px;min-height:36px}
+ .review-studio .fi-document>.fi-prompt,.review-studio .fi-text-stage article{padding:6px 10px;font:14px/1.5 system-ui}
+ .review-studio .fi-text-stage article{padding-right:48px}
+ .frq-reader-view .fa-grade{font-size:13px;line-height:1.4;padding:6px 10px}
+ .review-studio .frq-inline .fi-sync{font-size:12px;line-height:1.35}
+ .review-studio .frq-inline:not([data-review-panes]) .fi-sync{min-height:20px}
+ .review-studio .frq-inline .fi-sync span:not(:empty){padding:2px 8px}
+ .review-studio .frq-inline .fa-pin{
+   font-size:12px;min-height:26px;height:26px;min-width:30px;padding:0 4px
+ }
+ .review-studio .frq-inline .fa-pin::before{inset:-9px -7px}
+ .review-studio .frq-inline .fi-notes{width:252px;border-radius:9px;padding:4px 10px 6px;font-size:12px}
+ .review-studio .frq-inline .fi-notes [data-comment]{font-size:14px;line-height:1.45;margin:0 0 4px}
+ .review-studio .frq-inline .fi-notes button{padding:2px 8px;min-height:44px;font-size:12px}
+ .review-studio .frq-inline .fi-notes [data-dismiss]{font-size:18px;margin:-4px -8px -4px 0}
+ .review-studio .frq-inline .fi-notes [data-save]{min-width:60px}
+ .review-studio .frq-inline .fi-notes textarea{height:clamp(60px,10dvh,84px);padding:5px 7px;margin:2px 0 4px;line-height:1.35}
+ .review-studio .frq-inline .fi-notes [data-save],
+ .review-studio:has(.frq-inline:not([hidden])) .rv-score-footer .rv-publish{
+   font-size:12px;padding:2px 10px;border-block:5px solid transparent;border-radius:10px;background-clip:padding-box
+ }
+ .review-studio:has(.frq-inline:not([hidden])) .rv-header{gap:2px;padding-inline:4px}
+ .review-studio:has(.frq-inline:not([hidden])) .rv-heading>strong{font-size:12px}
+ .review-studio:has(.frq-inline:not([hidden])) .rv-score-heading strong{font-size:15px}
+ .review-studio:has(.frq-inline:not([hidden])) .rv-score-row .rv-question-id,
+ .review-studio:has(.frq-inline:not([hidden])) .rv-score-heading button{font-size:12px}
+ .review-studio:has(.frq-inline:not([hidden])) .rv-work-menu{--frq-menu-width:152}
+ .review-studio .frq-inline .rv-gallery-more{--frq-menu-width:132}
+ .review-studio:has(.frq-inline:not([hidden])) :is(.rv-work-menu,.rv-gallery-more)>summary{font-size:18px}
+ .review-studio:has(.frq-inline:not([hidden])) :is(.rv-work-menu,.rv-gallery-more)>div{min-width:0;padding:4px}
+ .review-studio:has(.frq-inline:not([hidden])) :is(.rv-work-menu,.rv-gallery-more)>div :is(button,a){
+   font-size:12px;min-height:40px;padding:4px 8px
+ }
+ .review-studio .fi-document .rv-gallery-bar{gap:0;padding-inline:2px}
+ .review-studio .fi-document .rv-gallery-bar>button{padding-inline:4px;min-width:36px;font-size:12px}
+ .review-studio .fi-document .rv-gallery-bar>:is([data-gallery=prev],[data-gallery=next]){font-size:18px}
+ .review-studio .fi-document .rv-gallery-bar>[data-gallery=album]{font-size:0}
+ .review-studio .fi-document .rv-gallery-bar>[data-gallery=album] .rv-page-count{display:block;font-size:11px}
+ body .v2-receipt button.frq-entry,body #main button.frq-entry{
+   padding:2px 9px;min-height:44px;font-size:12px;border-block:5px solid transparent;
+   border-inline:0;background-clip:padding-box;border-radius:10px;margin-block:0
+ }
+ #main .v3-studio .v3-diagnosis-group .v3-comment:has([data-correction-frq]){font-size:13px;padding:0 8px 8px}
+ #main .v3-studio .v3-comment:has([data-correction-frq]) a{font-size:12px}
+ #main .v3-studio:has([data-correction-frq]) :is(.v3-mobile button,#v3-extra button){font-size:12px!important;padding-inline:6px}
+ #main .v3-studio:has([data-correction-frq]) .v3-diagnosis-group .v3-diagnosis{padding:8px;font-size:13px}
+ #main .v3-studio:has([data-correction-frq]) #v3-extra[popover]{
+   width:min(164px,100vw - 24px);min-width:0;max-height:calc(100dvh - 64px);padding:6px;gap:2px;overflow:auto
+ }
+ #main .v3-studio:has([data-correction-frq]) .v3-diagnosis p{font-size:14px;margin:0}
+}
