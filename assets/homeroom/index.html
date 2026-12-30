@@ -1,6 +1,45 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>班主任学习报告 · Mike 经济一页通</title><link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224"><link rel="stylesheet" href="/assets/homeroom/style.css?v=20261223-ui3"><script type="module" src="/assets/homeroom/view.js?v=family1"></script><script type="module" src="/assets/site-shield.js?v=shield-1224"></script></head>
-<body><header><div><b>Mike</b><span>经济一页通</span></div></header>
-<main><h1>班主任学习报告</h1>
-<form id="viewer" hidden><label>行政班<select id="room"></select></label><label>学生姓名<select id="student" required></select></label><label>报告周期<select id="period"></select></label><button>查看报告</button></form>
-<div class="report-tools"><p id="status" role="status">正在打开班级链接…</p><div id="exports" hidden><details class="action-disclosure"><summary>导出与分享</summary><button type="button" id="save">保存微信长图（推荐）</button><button type="button" class="quiet" id="save-desktop">保存电脑打印版</button><button type="button" class="quiet" id="copy-wechat">复制微信导语</button></details><span id="export-status" role="status"></span></div></div><iframe hidden id="report" sandbox="allow-same-origin" referrerpolicy="no-referrer" title="学生学习报告"></iframe></main></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>班主任学习报告 · AP 一页通</title>
+  <link rel="stylesheet" href="/assets/site-shield.css?v=shield-1224">
+  <link rel="stylesheet" href="/assets/homeroom/style.css?v=report-1230">
+  <script type="module" src="/assets/homeroom/view.js?v=report-1230"></script>
+  <script type="module" src="/assets/site-shield.js?v=shield-1224"></script>
+</head>
+<body class="report-view">
+<header>
+  <div class="bar">
+    <b class="brand">AP 一页通</b>
+    <div class="context"><h1>班主任学习报告</h1><span id="room" hidden></span></div>
+    <div id="exports" hidden>
+      <details class="action-disclosure">
+        <summary aria-controls="export-actions">导出与分享</summary>
+        <div id="export-actions" role="group" aria-label="导出与分享">
+          <button type="button" id="save"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 3 2 4-5 5 5"/></svg>保存微信长图</button>
+          <button type="button" id="save-desktop"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/></svg>保存电脑打印版</button>
+          <button type="button" id="copy-wechat">复制微信导语</button>
+        </div>
+      </details>
+      <div id="export-notice" hidden>
+        <div id="export-status" role="status"></div>
+        <button type="button" id="dismiss" aria-label="关闭提示">×</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+  <form id="viewer" hidden>
+    <label><span>学生</span><select id="student" aria-label="学生姓名" required></select></label>
+    <label><span>周期</span><select id="period" aria-label="报告周期"></select></label>
+    <button type="submit" disabled>查看报告</button>
+  </form>
+  <p id="status" role="status">正在打开班级链接…</p>
+  <iframe hidden id="report" sandbox="allow-same-origin" referrerpolicy="no-referrer" title="学生学习报告"></iframe>
+</main>
+</body>
+</html>
