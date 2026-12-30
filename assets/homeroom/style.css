@@ -167,3 +167,11 @@ button:enabled:active,summary:active{filter:brightness(.93)}
   .room-expiry{max-width:108px}
 }
 @media(max-width:310px){.row-actions{flex-wrap:wrap}}
+
+#print-report{display:none}
+@media print{
+  @page{margin:12mm}
+  body.report-view:has(>#print-report)>:is(header,main){display:none}
+  #print-report{display:block}
+  :root{background:white}
+}
