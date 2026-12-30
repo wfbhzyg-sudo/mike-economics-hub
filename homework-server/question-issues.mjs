@@ -49,7 +49,7 @@ export function questionIssues(db,question){
     assert(user.role==='student'&&['POST','GET'].includes(method)&&!route[1],'仅限学生反馈',403);
     const b=method==='POST'?await ctx.body(req):Object.fromEntries(new URL(req.url,'http://local').searchParams);
     const source=b.source,version=String(b.version||1);assert(['assignment','mock'].includes(source),'题目来源无效');
-    const {a,q,title,course}=await question(user,source,b.assignmentId,b.questionId,version);
+    const {a,q,title,course,questionIndex}=await question(user,source,b.assignmentId,b.questionId,version);
     const bankId=q.libraryQuestionId||(source==='mock'?q.id:'');
     const group=bankId?key('bank',bankId,q.libraryVersion||q.version||version):key(source,a.id,q.id,version);
     const ident=kind+':'+key(user.id,source,a.id,version,q.id);
@@ -63,7 +63,8 @@ export function questionIssues(db,question){
     }
     assert(reasons.includes(b.reason),'请选择原因');const note=boundedText(b.note,400,'说明');
     const classes=source==='mock'?(await ctx.availableClasses()).filter(c=>user.classIds?.some(id=>classKey(id)===classKey(c.id))&&(!singleClassCourse(c)||singleClassCourse(c)===course)).map(c=>c.id):audienceClasses(a,user);
-    const index=(a.questions||a.rubric||[]).findIndex(x=>x.id===q.id);
+    // Reordering a newer paper must not relabel an older correction.
+    const index=questionIndex??(source==='mock'?a.questions:a.rubric).findIndex(x=>x.id===q.id);
     const reportedVersion=q.libraryVersion||q.version||version;
     const record=await db.tx(async c=>{
       const old=await db.get(ident,c);if(old)return old;

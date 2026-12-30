@@ -350,7 +350,8 @@ export function createStudyWorkflow({db, requireAssignment, decrypt, reviewModel
     const snapshots=await db.find('submission',{studentId:user.id,assignmentId:a.id,version},c);
     const s=snapshots.find(s=>s.publishedGrade&&s.rubricSnapshot?.some(q=>q.id===item));
     assert(s,'找不到有权查看的原题版本',404);
-    return {a,q:s.rubricSnapshot.find(q=>q.id===item),title:a.title,course:subject(a),paper:s.paperSnapshot,readable:true};
+    const index=s.rubricSnapshot.findIndex(q=>q.id===item);
+    return {a,q:s.rubricSnapshot[index],questionIndex:index,title:a.title,course:subject(a),paper:s.paperSnapshot,readable:true};
   }
 
   function bookmarkQuestion({a,q,paper},source){
