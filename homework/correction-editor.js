@@ -390,6 +390,23 @@ export function createCorrectionEditor(ctx){
     const mobile=studio?mountStudio({root:form.closest('.correction-workspace'),m,h,form,state,queue,index,route,go,toast,reference,mode,ink:()=>correctionInk,up,voice,partEditor,attached:()=>attachedInk}):mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:state.correctionNavigation,onError:toast});
     if(studio)studioView=mobile;
     if(state.user.role==='student'){
+      const marks=draft.frq;
+      if(marks?.count&&m.source!=='mock'&&marks.submissionId===m.submissionId&&String(marks.id)===String(m.questionId)){
+        const box=$('.v3-comment')||$('.correction-reference');
+        const open=document.createElement('button');
+        open.type='button';open.className='frq-entry';open.dataset.correctionFrq='';
+        open.textContent='查看老师批注 · '+marks.count+' 处';
+        open.onclick=async()=>{
+          const {openFrqFeedback}=await import('./frq-feedback.js');
+          if(open.isConnected&&v===state.routeVersion)openFrqFeedback({
+            submissionId:m.submissionId,questions:[{...marks,number:m.questionNumber}],api,trigger:open,
+            grades:[{id:m.questionId,score:m.score,maxPoints:m.maxPoints,feedback:m.feedback}]
+          });
+        };
+        box.prepend(open);
+        const recap=box.querySelector('a[href^="#result/"]');
+        if(recap)recap.textContent='完整作业回顾 ↗';
+      }
       const tools=studio?$('#v3-extra'):$('.correction-heading-info');
       const source=m.source==='mock'?'mock':'assignment';
       // The selected occurrence is authoritative. The same bank question can

@@ -187,18 +187,18 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
     const offline=(a.offline||a.format==='score')&&!s.offlineMakeup;
     host.innerHTML=`<div class="info-labels">${subjectTag(course,h)}${statusChip('已出分','good',h)}</div><h2>${h(a.title||s.title||'模考')}</h2>
       <div class="v2-score"><strong>${h(g?.total??'—')} / ${max||'—'}</strong>${rate!=null?scoreBadge(rate,course).replace('平均得分率','得分率'):''}</div>
+      ${s.frqFeedback?.length?'<button type="button" class="frq-entry" data-frq>查看老师批注 · '+s.frqFeedback.reduce((n,q)=>n+q.count,0)+' 处</button>':''}
       ${questions.map((q,i)=>{
         const target=todo.find(m=>String(m.questionId)===String(q.id));
         const cells=`<b>第 ${i+1} 题</b>${q.score==null?statusChip('未评分','muted',h):q.score===q.maxPoints?statusChip('正确','good',h):q.score?statusChip('部分得分','warn',h):statusChip('失分','bad',h)}<strong>${h(q.score??'—')} / ${h(q.maxPoints??'—')}</strong>`;
         const points=printed&&q.pointResults?.length?q.pointResults.map(p=>'('+h(p.id)+') '+h(p.earned)+' / '+h(p.maxPoints)).join(' · '):'';
-        const feedback=printed&&q.feedback?'<span class="v2-sheet-feedback">教师反馈 · '+h(q.feedback)+'</span>':'';
+        const feedback=(printed||s.frqFeedback?.some(item=>String(item.id)===String(q.id)))&&q.feedback?'<span class="v2-sheet-feedback">教师反馈 · '+h(q.feedback)+'</span>':'';
         const extra=(points?'<span class="v2-sheet-feedback">分项得分 · '+points+'</span>':'')+feedback;
         return target?`<a class="v2-q" data-loss="true" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(target.questionId)}" aria-label="订正第 ${i+1} 题">${cells}<b aria-hidden="true">›</b>${extra}</a>`
           :`<div class="v2-q" data-loss="${q.score<q.maxPoints}">${cells}${extra}</div>`;
       }).join('')}
       <div class="v2-receipt-tools">
       ${allowWhole?'<button data-whole>整份上传订正</button>':''}
-      ${s.frqFeedback?.length?'<button data-frq>查看老师批注</button>':''}
       ${printed?'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf?kind=grade">下载批改 PDF</a>':offline?'':mock?paperDownload('mock',id):'<a class="secondary" download href="/api/homework/submissions/'+key+'/pdf">导出作答 PDF</a>'}</div>`;
     showFeedback(host,s,questions);
     const whole=host.querySelector('[data-whole]');
@@ -211,7 +211,7 @@ function openReceipt({id,mock,main,api,post,state,h,trigger}){
     const btn=host.querySelector('[data-frq]');
     if(btn)btn.onclick=async()=>{
       const {openFrqFeedback}=await import('./frq-feedback.js');
-      if(btn.isConnected)openFrqFeedback({submissionId:id,questions:s.frqFeedback.map(q=>({...q,number:questions.findIndex(v=>String(v.id)===String(q.id))+1||q.id})),initial:null,api,trigger:btn});
+      if(btn.isConnected)openFrqFeedback({submissionId:id,questions:s.frqFeedback.map(q=>({...q,number:questions.findIndex(v=>String(v.id)===String(q.id))+1||q.id})),initial:null,api,trigger:btn,grades:questions});
     };
     if(todo.length)foot.insertAdjacentHTML('afterbegin',`<a class="primary" href="#mistakes/${encodeURIComponent(aid)}/${encodeURIComponent(todo[0].questionId)}">逐题订正 · ${todo.length} 题</a>`);
   }).catch(e=>{if(dlg.open)host.textContent=e.message;});

@@ -44,12 +44,19 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
         const range=document.createRange();range.setStart(node,m.offset);range.setEnd(node,m.offset+1);
         const rect=range.getBoundingClientRect(),box=stage.getBoundingClientRect();
         if(!rect.height||!box.width)continue;
-        x=clamp((rect.right-box.left)/box.width);y=clamp((rect.top-box.top)/box.height);
+        // Keep the original text readable. An underline marks the character,
+        // while the larger touch target stays in the margin of its line.
+        const cue=document.createElement('span');cue.className='fa-text-cue';cue.dataset.kind=m.kind;cue.dataset.pin=m.id;
+        cue.style.left=(rect.left-box.left)+'px';cue.style.top=(rect.bottom-box.top)+'px';
+        cue.style.width=Math.max(8,rect.width)+'px';children.push(cue);
+        x=clamp(1-26/box.width);y=clamp((rect.top+rect.height/2-box.top)/box.height);
       }else [x,y]=rotatePoint(m.x,slice?slice.start+m.y*(slice.end-slice.start):m.y,angle());
       const b=document.createElement('button');b.type='button';b.className='fa-pin';b.dataset.id=m.id;b.dataset.kind=m.kind;
+      b.setAttribute('aria-expanded',String(selected()===m.id));
       b.setAttribute('aria-pressed',String(selected()===m.id));b.setAttribute('aria-label','第 '+n+' 处 · '+(m.kind==='good'?'正确':'有误')+'，查看评语');
       b.textContent=(m.kind==='good'?'✓':'×')+' '+n;
-      b.style.left=(100*x)+'%';b.style.top=(100*y)+'%';
+      b.style.left='clamp(20px,'+(100*x)+'%,100% - 20px)';
+      b.style.top='clamp(18px,'+(100*y)+'%,100% - 18px)';
       b.onclick=e=>{e.stopPropagation();onPin(m.id);};children.push(b);
     }
     layer.replaceChildren(...children);
@@ -95,4 +102,72 @@ export function createPinLayer({getMarks,mode,selected,onPin,onPlace}){
   return {attachPage:attach,attachSlices:(stage,parts,rotation)=>attach(stage,null,rotation,null,parts),attachText:(stage,article)=>attach(stage,'text',()=>0,article),placing:()=>mode()!=='view',repaint:paint,clearPage,
     reveal(id){revealId=id;paint();}
   };
+}
+
+// The card lives outside the transformed page. Keep its position in CSS
+// pixels, and never store viewport coordinates with a student's answer.
+export function pinCardPosition(rect,card,view){
+  const gap=10, left=view.left+8, right=view.left+view.width-8;
+  const top=view.top+8, bottom=view.top+view.height-8;
+  const fit=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2;
+  if(rect.right+gap+card.width<=right)
+    return [rect.right+gap,fit(y-28,top,bottom-card.height)];
+  if(rect.left-gap-card.width>=left)
+    return [rect.left-gap-card.width,fit(y-28,top,bottom-card.height)];
+  const above=rect.top-top>bottom-rect.bottom;
+  return [fit(x-card.width/2,left,right-card.width),
+    fit(above?rect.top-gap-card.height:rect.bottom+gap,top,bottom-card.height)];
+}
+
+export function attachPinCard(host,card,dismiss){
+  let frame,events,observer,mutations,id;
+  const anchor=()=>[...host.querySelectorAll('.fa-pin')].find(b=>b.dataset.id===id);
+  function position(){
+    if(!id)return;
+    const vv=window.visualViewport;
+    const view={left:vv?.offsetLeft||0,top:vv?.offsetTop||0,width:vv?.width||innerWidth,height:vv?.height||innerHeight};
+    card.style.maxHeight=Math.max(44,view.height-16)+'px';
+    card.style.maxWidth=Math.max(44,view.width-16)+'px';
+    const pin=[...host.querySelectorAll('[data-pin]')].find(el=>el.dataset.pin===id)||anchor();
+    const rect=pin?.getClientRects().length?pin.getBoundingClientRect():host.getBoundingClientRect();
+    const [x,y]=pinCardPosition(rect,card.getBoundingClientRect(),view);
+    card.style.left=x+'px';card.style.top=y+'px';
+  }
+  const queue=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(position);};
+  function close(){
+    if(!id)return;
+    id='';
+    events.abort();observer.disconnect();mutations.disconnect();cancelAnimationFrame(frame);
+    if(card.isConnected&&card.hidePopover&&card.matches(':popover-open'))card.hidePopover();
+    card.hidden=true;
+  }
+  function open(key,focus){
+    if(!id){
+      events=new AbortController();
+      const opts={capture:true,signal:events.signal};
+      for(const target of [window,window.visualViewport]){
+        target?.addEventListener('resize',queue,opts);
+        target?.addEventListener('scroll',queue,opts);
+      }
+      window.addEventListener('keydown',e=>{
+        if(e.key!=='Escape'||e.isComposing)return;
+        e.stopImmediatePropagation();e.preventDefault();dismiss(true);
+      },opts);
+      window.addEventListener('pointerdown',e=>{
+        if(!card.contains(e.target)&&!e.target.closest('.fa-pin,[data-marks]'))dismiss(false);
+      },opts);
+      mutations=new MutationObserver(queue);
+      mutations.observe(host.querySelector('.fi-compare'),{subtree:true,childList:true,attributes:true,attributeFilter:['style']});
+      observer=new ResizeObserver(queue);
+      observer.observe(card);observer.observe(host);
+      card.hidden=false;
+      card.showPopover?.();
+    }
+    if(id!==key)card.scrollTop=0;
+    id=key;position();
+    if(focus)card.querySelector('textarea,[data-dismiss]')?.focus({preventScroll:true});
+    queue();
+  }
+  return {open,close,queue};
 }

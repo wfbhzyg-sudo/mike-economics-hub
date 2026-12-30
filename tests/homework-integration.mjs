@@ -641,6 +641,33 @@ try {
     assert.notEqual(publishedStatus.revision,queuedStatus.revision);
     assert.equal(publishedStatus.status,'published');assert.equal(after.pollRevision,publishedStatus.revision);
   });
+  {
+    const path='submissions/'+after.id+'/frq-feedback/1';
+    const receipt=async()=>(await student.request('submissions/'+after.id+'?receipt=1')).submission;
+    const first=await teacher.request(path);
+    const pin={id:'anchor-0001',source:'answer',kind:'bad',comment:'标出新均衡',fileId:img.id,page:1,x:0.1,y:0.72};
+    const save=async (revision,pins)=>teacher.request(path,'PUT',{action:'save',mutation:'anchor-write-'+revision,version:first.version,revision,pins});
+    const publish=async info=>teacher.request('submissions/'+after.id+'/publish-feedback','POST',
+      {feedbackDrafts:[{id:'1',version:first.version,revision:info.revision}]});
+    const draft=await save(first.revision,[pin]);
+    assert.deepEqual((await receipt()).frqFeedback,[]);
+    await student.request(path,'GET',undefined,404);
+    await outsider.request(path,'GET',undefined,403);
+    await publish(draft);
+    const visible=await receipt();
+    assert.deepEqual(visible.frqFeedback,[{id:'1',count:1}]);
+    assert.deepEqual(visible.publishedGrade,after.publishedGrade);
+    const feedback=await student.request(path);
+    assert.deepEqual(feedback.marks,[pin]);assert(!('revision' in feedback));
+    await outsider.request(path,'GET',undefined,403);
+    await student.request(path,'PUT',{},403);
+    const next=await save((await teacher.request(path)).revision,[]);
+    assert.deepEqual((await student.request(path)).marks,[pin]);
+    await publish(next);
+    assert.deepEqual((await receipt()).frqFeedback,[]);
+    await student.request(path,'GET',undefined,404);
+    check('FRQ published pins reach only their owner and changing a draft leaves the last release visible',()=>assert.ok(true));
+  }
   const scorePath=`assignments/${a.id}/students/${after.studentId || (await student.request('me')).user.id}/score`;
   const edited=(await teacher.request(scorePath,'PATCH',{score:0,submissionId:after.id,revision:after.publishedGrade.revision})).submission;
   check('teacher can amend online total to zero without changing answers or item marks',()=>{

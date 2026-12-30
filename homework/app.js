@@ -907,14 +907,6 @@ async function resultPage(id,focusId,receipt) {
     const summary=document.createElement('span');summary.textContent=wrong.length+' 道失分题';
     status.append(summary);
     if(wrong.length)status.insertAdjacentHTML('beforeend',link('mistakes/'+encodeURIComponent(s.assignmentId)+'/'+encodeURIComponent(wrong[0].id),'去订正','primary'));
-    else if(s.frqFeedback?.length){
-      const button=document.createElement('button');button.type='button';button.className='primary';button.textContent='查看老师批注';
-      button.onclick=()=>{
-        const feedback=main.querySelector('.frq-feedback,[data-frq-feedback]');
-        feedback?.scrollIntoView({block:'nearest'});
-      };
-      status.append(button);
-    }
     score.after(status);
   }
  }
@@ -947,10 +939,10 @@ async function resultPage(id,focusId,receipt) {
    const bind=(host,initial,caption)=>{
      if(!host)return;
      const b=document.createElement('button');b.type='button';b.className='frq-entry';b.textContent=caption;b.dataset.frqReader=initial||'all';
-     b.onclick=async()=>{const {openFrqFeedback}=await import('./frq-feedback.js');if(b.isConnected)openFrqFeedback({submissionId:s.id,questions:qs,initial,api,trigger:b});};
-     host.after(b);
+     b.onclick=async()=>{const {openFrqFeedback}=await import('./frq-feedback.js');if(b.isConnected)openFrqFeedback({submissionId:s.id,questions:qs,initial,api,trigger:b,grades:g?.questions||[]});};
+     if(host.classList.contains('recap-score-actions'))host.append(b);else host.after(b);
    };
-   bind(main.querySelector('.result-score')||main.querySelector('.submission-confirmation')||main.querySelector('.result-paper header'),null,'查看老师批注 · '+qs.reduce((n,q)=>n+q.count,0)+' 处');
+   bind(main.querySelector('.recap-score-actions')||main.querySelector('.result-score')||main.querySelector('.submission-confirmation')||main.querySelector('.result-paper header'),qs.find(q=>q.id===String(focusId))?.id??null,'查看老师批注 · '+qs.reduce((n,q)=>n+q.count,0)+' 处');
    for(const el of main.querySelectorAll('[data-review-id]')){
      const q=qs.find(v=>v.id===el.dataset.reviewId);
      if(q)bind(el.querySelector('summary'),q.id,'本题评语 · '+q.count+' 处');
