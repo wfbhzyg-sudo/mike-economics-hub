@@ -81,6 +81,8 @@ export function mistakeRows(submissions, assignments, notes=[], bindings=[], {pr
       rows.push({...policy,...(correctionDueAt?{correctionDueAt}:{}),progressStatus,lastCorrectionAt,...((raw?.choiceCount??fallback?.choiceCount)===2?{choiceCount:2}:{}),choiceMode:raw?.choiceMode||fallback?.choiceMode||'single',
         correctionFeedback:feedback,assignmentId:record.assignmentId,assignmentTitle:record.assignment.title||'作业',course:record.assignment.course||'',studentId:record.studentId,
         libraryQuestionId:raw?.libraryQuestionId||fallback?.libraryQuestionId||null,source:'assignment',
+        // Feedback must point to the student's published paper, even after a teacher edits the assignment.
+        assignmentVersion:record.effective.version||record.grade.answerVersion||record.assignment.version||1,
         libraryUnit:record.assignment.libraryUnit||null,submissionId:record.effective.id,questionId:q.id,questionNumber:index+1,prompt:ref.prompt||'',type:ref.type||'short',knowledge:ref.knowledge||'',
         originalChoice:record.effective.choices?.[q.id]||'',
         ...(ref.type==='short'&&q.pointResults?.length?{partScores:q.pointResults.filter(p=>/^[(]?[a-h][)]?$/i.test(p.id)&&Number.isFinite(p.earned)&&Number.isFinite(p.maxPoints)).map(p=>({id:p.id,earned:p.earned,max:p.maxPoints}))}:{}),

@@ -6,14 +6,14 @@ const base='http://127.0.0.1:'+Number(process.argv[2]||18836)+'/homework/';
 const shots=process.env.CAPTURE_DIR;
 if(shots)await mkdir(shots,{recursive:true});
 const diagram='demo-graph', parts='correction-parts';
-const sizes=[[1440,900],[1194,834],[834,1194],[390,844],[360,740]];
+const sizes=[[768,1024],[1440,900],[1194,834],[834,1194],[390,844],[360,740]];
 const near=(a,b,t=2)=>assert.ok(Math.abs(a-b)<=t,`${a} differs from ${b}`);
 
 async function fixture(page){
   await page.route('**/api/homework/learning?**',async route=>{
     const json=await (await route.fetch()).json();
     const m=json.mistakes.find(x=>x.assignmentId==='a01'&&x.questionId==='q5');
-    Object.assign(m,{questionImages:[diagram,parts],type:'short',assignmentTitle:'微观经济学 · 供求与均衡',
+    Object.assign(m,{assignmentVersion:3,bankVersion:7,source:'assignment',questionImages:[diagram,parts],type:'short',assignmentTitle:'微观经济学 · 供求与均衡',
       options:[],originalChoice:'',prompt:'Show how an increase in demand affects market equilibrium.',
       feedback:'在图上标出原均衡与新均衡的位置。'});
     await route.fulfill({json});
@@ -72,6 +72,65 @@ async function run(browser,engine,width,height){
       if(!shots||width===360)return;
       await page.screenshot({path:`${shots}/${engine}-${width}-${name}.png`,animations:'disabled'});
     };
+    const reports=new Map(),sent=[];
+    let firstFailure=true;
+    await page.route('**/api/homework/question-issues*',async route=>{
+      const req=route.request();
+      if(req.method()==='GET'){
+        const params=new URL(req.url()).searchParams;
+        return route.fulfill({json:{item:reports.get(params.get('questionId'))||null}});
+      }
+      const body=req.postDataJSON();
+      if(firstFailure){
+        firstFailure=false;
+        return route.fulfill({status:503,json:{error:'反馈暂时未送达'}});
+      }
+      sent.push(body);
+      const item={status:'open',reason:body.reason,note:body.note};
+      reports.set(body.questionId,item);
+      await route.fulfill({json:{item}});
+    });
+    const openIssue=async()=>{
+      const menu=l('[popovertarget=v3-extra]');
+      if(await menu.isVisible()){
+        await menu.click();
+        await shot('tools');
+      }
+      const action=l('#v3-extra [data-question-issue]');
+      assert.equal(await action.count(),1);
+      assert.equal(await action.innerText(),'题目反馈');
+      const bounds=await action.boundingBox();
+      assert(bounds.x>=0 && bounds.x+bounds.width<=width+1);
+      if(width<1400)assert(bounds.height>=44);
+      assert(await l('.correction-heading-info').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+      await action.click();
+      const d=l('.student-issue-dialog[open]>form');
+      await d.waitFor();
+      assert.equal(await l('#v3-extra:popover-open').count(),0);
+      assert(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      return d;
+    };
+    const issueCheck=async()=>{
+      let d=await openIssue();
+      await d.locator('select').selectOption({label:'题干看不清'});
+      await d.locator('textarea').fill('第二张图表注释不清晰');
+      await d.locator('[data-close]').click();
+      d=await openIssue();
+      assert.equal(await d.locator('textarea').inputValue(),'第二张图表注释不清晰');
+      await d.locator('[type=submit]:enabled').waitFor();
+      await shot('issue');
+      await d.locator('[type=submit]').click();
+      await d.getByText('反馈暂时未送达').waitFor();
+      assert.equal(sent.length,0);
+      await d.locator('[type=submit]').click();
+      await d.getByText(/已报告/).waitFor();
+      assert.deepEqual(sent,[{source:'assignment',assignmentId:'a01',questionId:'q5',version:3,reason:'题干看不清',note:'第二张图表注释不清晰'}]);
+      await d.locator('[data-close]').click();
+      d=await openIssue();
+      await d.getByText(/等待教师查看/).waitFor();
+      assert.equal(await d.locator('[type=submit]').isVisible(),false);
+      await d.locator('[data-close]').click();
+    };
     const pane=l('.correction-paper'),zoom=l('#correction-zoom'),pen=l('.correction-reference .question-pen');
     const full=l('.paper-expand');
     const showQuestion=async()=>{
@@ -84,6 +143,7 @@ async function run(browser,engine,width,height){
     await showQuestion();
     await decode();
     await l('.correction-answer-text').waitFor({state:'attached'});
+    await issueCheck();
     assert.match(await l('.correction-answer-text').innerText(),/equilibrium price rises/);
     assert.equal(await pane.locator('.question-slice').count(),2);
     assert.equal(await pane.evaluate(p=>p.closest('[data-frq-question]').scrollHeight<=p.closest('[data-frq-question]').clientHeight+1),true);
@@ -184,6 +244,9 @@ async function run(browser,engine,width,height){
     await l('[data-correct-choice=B]').click();
     await l('.correction-modes [data-mode=text]').click();
     await l('[name=correction]').fill('保留我的订正草稿');
+    const other=await openIssue();
+    assert.equal(await other.locator('textarea').inputValue(),'');
+    await other.locator('[data-close]').click();
     await showQuestion();
     await zoom.click();
     if(width<768)await l('.v3-mobile [data-pane=edit]').click();

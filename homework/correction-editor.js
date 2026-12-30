@@ -6,7 +6,7 @@ import {mountDeferredVoice as mountVoice} from './voice-correction.js?v=flow-122
 import {prepareCorrectionInk} from './ink-export.js';
 import {confirmAction, openWorkspaceDialog} from './workspace-dialogs.js';
 import {showCorrectionHistory} from './student-correction-history.js';
-import {mountRecall} from './student-actions.js';
+import {mountRecall,questionIssue} from './student-actions.js';
 import {mountFrqParts} from './frq-parts.js';
 import {unitCourse} from './subject-catalog.js';
 import {verificationMarkup} from './learning-evidence.js';
@@ -389,6 +389,26 @@ export function createCorrectionEditor(ctx){
     if(mode==='history'&&!studio)reference.openHistory();
     const mobile=studio?mountStudio({root:form.closest('.correction-workspace'),m,h,form,state,queue,index,route,go,toast,reference,mode,ink:()=>correctionInk,up,voice,partEditor,attached:()=>attachedInk}):mountMobileCorrection(form.closest('.correction-workspace'),{number:m.questionNumber||m.questionId,history:mode==='history',editing:mode==='edit',flushDraft:state.correctionNavigation,onError:toast});
     if(studio)studioView=mobile;
+    if(state.user.role==='student'){
+      const tools=studio?$('#v3-extra'):$('.correction-heading-info');
+      const source=m.source==='mock'?'mock':'assignment';
+      // The selected occurrence is authoritative. The same bank question can
+      // appear in several papers or a mock with a different version.
+      const version=source==='mock'?m.bankVersion:m.assignmentVersion;
+      questionIssue(tools,api,{source,assignmentId:m.assignmentId,questionId:m.questionId,version:version||1},{
+        label:'题目反馈',
+        returnFocus:()=>{
+          if(tools.hasAttribute('popover')){
+            tools.hidePopover?.();
+            return $('[popovertarget="v3-extra"]');
+          }
+          if(!studio)return $('.mobile-tool-toggle');
+        },
+      });
+      const feedback=tools.querySelector('[data-question-issue]');
+      const anchor=tools.querySelector('[data-open-student-mike],[data-inline-close]');
+      if(anchor)anchor.before(feedback);
+    }
     if(mode==='edit'&&!studio&&!form.closest('.mobile-correction-frame')){
       (partEditor||form.querySelector('[name=correction]')).focus();
     }

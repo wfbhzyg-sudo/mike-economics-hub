@@ -74,19 +74,25 @@ export function mountRecall(host,api,ref,onFinished){
       }}catch{started=false;}};
 }
 
-export function questionIssue(host,api,ref){
+export function questionIssue(host,api,ref,{label='题面反馈',returnFocus}={}){
   const trigger=document.createElement('button');
-  trigger.type='button';trigger.dataset.questionIssue='';trigger.textContent='题面反馈';
-  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label','报告题面问题');
+  trigger.type='button';trigger.dataset.questionIssue='';trigger.textContent=label;
+  trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-label',label==='题面反馈'?'报告题面问题':label);
   host.append(trigger);
   let draft={reason:'缺少图表',note:''};
   trigger.onclick=async()=>{
+    const focusTarget=returnFocus?.()||trigger;
     const d=workspaceDialog('mcq-modal student-issue-dialog','报告题面问题');
     d.innerHTML='<form><header><h2>报告题面问题</h2><button type="button" data-close>关闭</button></header><label>问题类型<select name="reason">'+['缺少图表','选项不完整','题干看不清','其他问题'].map(s=>'<option>'+s+'</option>').join('')+'</select></label><label>补充说明<textarea name="note" maxlength="400" rows="2"></textarea></label><p role="status"></p><button type="submit">提交反馈</button></form>';
     (host.closest('main')||host).append(d);const form=d.querySelector('form'),status=form.querySelector('[role=status]'),send=form.querySelector('[type=submit]');
     form.onsubmit=e=>e.preventDefault();form.reason.value=draft.reason;form.note.value=draft.note;form.oninput=()=>draft={reason:form.reason.value,note:form.note.value};
-    d.onclose=()=>{removeClosedDialog(d);if(trigger.isConnected)trigger.focus({preventScroll:true});};d.querySelector('[data-close]').onclick=()=>d.close();d.showModal();
-    function receipt(item){status.textContent=(item.status==='open'?'已报告 · 等待教师查看':item.status==='checking'?'教师核对中':'教师已处理')+(item.reply?' · '+item.reply:'')+(item.updatedVersion?' · 题库 v'+item.updatedVersion+'（本卷 v'+item.reportedVersion+'）':'');trigger.setAttribute('aria-label','查看题面反馈');form.querySelector('h2').textContent=item.reason;
+    d.onclose=()=>{
+      removeClosedDialog(d);
+      const target=focusTarget.getClientRects().length?focusTarget:trigger;
+      if(target.isConnected)target.focus({preventScroll:true});
+    };
+    d.querySelector('[data-close]').onclick=()=>d.close();d.showModal();
+    function receipt(item){status.textContent=(item.status==='open'?'已报告 · 等待教师查看':item.status==='checking'?'教师核对中':'教师已处理')+(item.reply?' · '+item.reply:'')+(item.updatedVersion?' · 题库 v'+item.updatedVersion+'（本卷 v'+item.reportedVersion+'）':'');trigger.setAttribute('aria-label','查看'+label);form.querySelector('h2').textContent=item.reason;
       const note=document.createElement('p');note.className='issue-receipt-note';
       note.textContent=item.note||'';if(note.textContent)status.before(note);
       for(const label of form.querySelectorAll('label'))label.hidden=true;

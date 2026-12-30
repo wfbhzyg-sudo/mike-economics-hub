@@ -278,6 +278,7 @@ export function mountMobileCorrection(workspace,{number,history=false,editing=fa
       list.replaceChildren();
       add('我的原作答',()=>show('answer'));add('订正记录',()=>show('history'));
       const lesson=find('[data-correction-lesson] button');if(lesson)add(lesson.textContent,()=>lesson.click());
+      const issue=find('[data-question-issue]');if(issue)add(issue.textContent,()=>issue.click());
       if(pane==='question'){
         for(const b of reference.querySelectorAll('.question-tools button:not([hidden])')){
           add(b.getAttribute('aria-pressed')==='true'&&b.classList.contains('question-pen')?'关闭高亮':b.textContent,()=>b.click(),b.disabled);
