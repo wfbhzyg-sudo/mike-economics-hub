@@ -68,6 +68,27 @@ export function reportPanels(report,facts,state={},readOnly=false){
     openingSource:state.openingText?'教师总评':state.familyText?'个性化总评':'学习记录',needsComment:Boolean(state.needsComment&&!state.openingText),wechat:buildWechatSummary(report,tasks.length),revision:state.revision||0,hasAI:Boolean(state.hasAI)};
 }
 
+// The sandbox is already inside the homeroom toolbar. The exported clone
+// keeps its own masthead and the full print/WeChat typography.
+const homeroomStyle=`<style>
+main{margin-block:0;box-shadow:none}.online-only,.actions{display:none!important}
+@media screen{
+  main:not(.report-export) .mast{display:none}
+  main:not(.report-export) .sheet{padding-block:16px;gap:12px}
+  main:not(.report-export) .identity h1{font-size:1.5em;margin-bottom:4px}
+  main:not(.report-export) .identity .report-date{display:inline!important;font-size:.9em;color:var(--muted)}
+  main:not(.report-export) .teacher-note{border-left:1px solid var(--line)}
+  main:not(.report-export) .rr-charts button:disabled{cursor:default;opacity:1}
+  main:not(.report-export) .report-unavailable summary{cursor:pointer;min-height:44px;padding:10px 0}
+}
+@media screen and (max-width:680px){
+  main:not(.report-export) .badges{flex-basis:100%}
+  main:not(.report-export) .badge:only-child{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;padding:8px 12px}
+  main:not(.report-export) .badge strong{font-size:1.32em}
+  main:not(.report-export) .badge small:not(:first-child){width:100%}
+}
+</style>`;
+
 export async function renderStudentReport(report,facts=buildReportAnalysis(report),state={},{readOnly=false}={}){
   const [charts,layout]=await styles,courses=report.courses,note=report.latestNote;
   const reportTitle=courses.every(c=>['mixed','unknown'].includes(c.course)||subjectInfo(c.course)?.family==='economics')?'经济学学习报告':'学习报告';
@@ -85,9 +106,9 @@ export async function renderStudentReport(report,facts=buildReportAnalysis(repor
   const reportDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date(report.at));
   const filename=[report.name,report.classNames.join('＋')||'历史班级',reportDate].join('-').replace(/[\x00-\x1f\/\\:*?"<>|]/g,'-')+'.png';
   const toolbar=readOnly?'':`<nav class="controls actions"><button id="save">保存微信长图（推荐）</button><button id="save-desktop">保存电脑打印版</button><button id="copy-wechat">复制微信导语</button><span id="export-status" role="status"></span></nav>`;
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${sections?charts:''}</style><style>${layout}</style>${readOnly?'<style>main{margin-block:0;box-shadow:none}.online-only,.actions{display:none!important}</style>':'<script defer src="/teacher/student-report-actions.js?v=family2"></script>'}</head><body>${toolbar}<main data-wechat-summary="${html(panels.wechat)}" data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':(panels.needsComment||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${html(report.name)} · ${reportTitle} · ${date(report.at)}</title><style>${sections?charts:''}</style><style>${layout}</style>${readOnly?homeroomStyle:'<script defer src="/teacher/student-report-actions.js?v=family2"></script>'}</head><body>${toolbar}<main data-wechat-summary="${html(panels.wechat)}" data-filename="${html(filename)}" data-version="${facts.version}" data-revision="${panels.revision}" data-analysis="${panels.hasAI?'ready':(panels.needsComment||Object.values(facts.candidates).some(a=>a.length))?'available':'empty'}">
     <div class="mast"><b>Mike <span>经济一页通</span></b><time>${html(reportDate.replaceAll('-','.'))}</time></div><div class="sheet">
-    <header class="opening"><div class="identity"><h1>${reportTitle}</h1><div><strong>${html(report.name)}</strong>　<span class="classes">${report.homeroom?'<i>行政班 '+html(report.homeroom)+'</i>　':''}${report.classNames.map(n=>'<i>'+html(n)+'</i>').join(' · ')||'班级待确认'}</span><br>${html(scope)}</div></div>
+    <header class="opening"><div class="identity"><h1>${reportTitle}</h1><div><strong>${html(report.name)}</strong>　<span class="classes">${report.homeroom?'<i>行政班 '+html(report.homeroom)+'</i>　':''}${report.classNames.map(n=>'<i>'+html(n)+'</i>').join(' · ')||'班级待确认'}</span><br>${html(scope)}${readOnly?'<time class="online-only report-date">　'+reportDate.replaceAll('-','.')+'</time>':''}</div></div>
     <div class="badges">${courses.map(badge).join('')}</div></header>
     <section class="comment" aria-labelledby="opening-title"><div class="secthead"><b id="opening-title">阶段总评</b><small id="opening-source" hidden>${panels.openingSource}</small>${readOnly?'':'<button class="online-only" id="edit-opening">编辑总评</button>'}</div><p id="opening-text">${html(panels.opening)}</p>
       ${readOnly?'':'<div class="actions comment-status" role="status"><span id="status"></span><button id="retry" hidden>重新整理分析</button></div>'}</section>

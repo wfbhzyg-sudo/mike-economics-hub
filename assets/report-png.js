@@ -102,6 +102,7 @@ export function bindReportTools(getMain,onBusy=()=>{}){
     const paper=getMain();
     if(!paper||control.disabled)return;
     const isCopy=control===copy;
+    let copied=false;
     reset();onBusy(true);
     for(const b of [save,desktop,copy])b.disabled=true;
     try{
@@ -117,7 +118,7 @@ export function bindReportTools(getMain,onBusy=()=>{}){
           if(!document.execCommand('copy'))return;
           status.textContent='';
         }
-        copy.textContent='已复制 ✓';
+        copied=true;copy.textContent='已复制 ✓';
         timer=setTimeout(reset,2200);
       }else{
         status.textContent='正在生成图片…';
@@ -127,7 +128,7 @@ export function bindReportTools(getMain,onBusy=()=>{}){
     }catch{if(!isCopy)status.textContent='图片未保存，请重试。';}
     finally{
       for(const b of [save,desktop,copy])b.disabled=false;
-      onBusy(false);
+      onBusy(false,{copied});
     }
   };
   return reset;
