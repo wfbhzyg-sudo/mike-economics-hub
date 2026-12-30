@@ -942,6 +942,9 @@ try {
   const {checkCoach}=await import('./fixtures/coach-flow.mjs');
   await checkCoach({teacher,student,outsider,pool,schema,cls,actor});
   check('Mike groups, scoped practice, no answer leak, automatic grading and zero average weight',()=>assert.ok(true));
+  const {checkHistory}=await import('./fixtures/optional-history.mjs');
+  await checkHistory({pool,schema,teacher,student,outsider,cls,actor,newcomer:blankStudent});
+  check('Late joiner can submit expired homework without changing original obligations or access',()=>assert.ok(true));
   await writeFile(
     "test-results/integration.json",
     JSON.stringify(

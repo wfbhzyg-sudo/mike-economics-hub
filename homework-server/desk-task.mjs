@@ -57,6 +57,11 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[],{inclu
   const table=db.table,keys=user.classIds.map(classKey);
   const [assignments,submissions,attempts,mocks]=await Promise.all([
     db.query(`SELECT id,data->>'title' AS title,data->>'dueAt' AS "dueAt",data->>'lateUntil' AS "lateUntil",data->>'timeLimitMinutes' AS "timeLimitMinutes",
+      (data#>>'{recipients,at}' IS NOT NULL AND jsonb_typeof(data#>'{recipients,students}')='array'
+        AND NOT (data#>'{recipients,students}' @> jsonb_build_array(jsonb_build_object('id',$3::text)))) AS "outsideRecipients",
+      data->'makeupFor' AS "makeupFor",data->'makeupForByClass' AS "makeupForByClass",data->'examGroup' AS "examGroup",
+      data->>'sheetPublication' IS NOT NULL AS "sheetPublication",
+      data->>'assessmentType' AS "assessmentType",data->>'offlineType' AS "offlineType",
       data->'classIds' AS "classIds",data->'individualRecipients' AS "individualRecipients",
       (SELECT row FROM jsonb_array_elements(data->'accommodations') row WHERE row->>'studentId'=$3 LIMIT 1) AS accommodation,data->>'course' AS course,data->>'libraryUnit' AS "libraryUnit",data->'libraryUnits' AS "libraryUnits",data->>'libraryCourse' AS "libraryCourse",
       data->>'correctionIntake' AS "correctionIntake",data->>'correctionDueAt' AS "correctionDueAt",data->'correctionCredit' AS "correctionCredit",data->'version' AS version,
@@ -90,7 +95,7 @@ export async function studentAgenda(db,user,now,effectiveZeros,classes=[],{inclu
   const byWork=Map.groupBy(await effectiveZeros(submissions.rows,assignments.rows),s=>s.assignmentId);
   const tasks=mocks.map(m=>assignedMockTask(m,now)).filter(Boolean);
   for(const a of assignments.rows){
-    a.classIds=audienceClasses(a,user);if(a.accommodation)Object.assign(a,personalTiming(a,user.id,a.accommodation));
+    a.classIds=audienceClasses(a,user);if(a.accommodation||a.outsideRecipients)Object.assign(a,personalTiming(a,user.id,a.accommodation));
     a.attemptProgress=attemptProgress(latest.get(a.id+':'+a.version),a.questions||[]);
     const item=assignmentTask(a,byWork.get(a.id)||[],classes,now);if(item)tasks.push(item);
   }

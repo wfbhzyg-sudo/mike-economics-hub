@@ -82,7 +82,7 @@ export async function readStudentReport({db, teacherId, query, availableClasses,
   // Display the student's own deadlines without moving work across reporting periods.
   for(const cell of history){
     const a=cell.assignment;
-    if(a.personalRule)cell.assignment=personalTiming(a,id,a.personalRule);
+    if(a.personalRule||a.outsideRecipients)cell.assignment=personalTiming(a,id,a.personalRule);
     if(['todo','missing'].includes(cell.status)){
       const open=Date.parse(a.opensAt)>+at,late=Date.parse(cell.assignment.dueAt)<+at;
       cell.status=!open&&late?'missing':'todo';

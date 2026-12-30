@@ -208,7 +208,8 @@ export async function showAssignmentRoster(ctx,id,initialFilter=null,initialClas
   if(grid){grid.render($('#roster-rows'),rows,data.rows);return;}
   const showDeadlines=a.published&&!offline&&!a.sheetPublication;
   $('#roster-rows').classList.toggle('has-deadlines',showDeadlines);
-  function submissionTag({state}){
+  function submissionTag({state,optionalHistory}){
+    if(optionalHistory&&state==='unassigned')return rosterStatus('自愿补做','neutral',h);
     if(offline){
       if(state==='recorded')return rosterStatus('已录分','submitted',h);
       if(state==='unrecorded')return rosterStatus('待录分','pending',h);

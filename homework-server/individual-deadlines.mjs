@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {audienceClasses} from '../homework/assignment-audience.js';
+import {audienceClasses,optionalHistory} from '../homework/assignment-audience.js';
 import {classKey} from '../homework/course-scope.js';
 import {submissionCloseTime} from '../homework/late-window.js';
 import {correctionSubmissionsPaused,correctionDeadlineFor,correctionIntakeFor} from './correction-intake.mjs';
@@ -19,6 +19,10 @@ function submissionLimit(a) {
 // Only apply extensions to a bounded window. A later class extension always wins.
 export function personalTiming(a,studentId,p=a.accommodations?.find(x=>x.studentId===studentId)){
   const r={...a,...p};
+  if(optionalHistory(r,studentId)){
+    // Preserve opensAt and correction policies. No historical late penalty.
+    Object.assign(r,{optionalHistory:true,dueAt:null,lateUntil:null,allowLate:true});
+  }
   if(!p)return r;
   // Older single-student Sunday extensions stored just lateUntil. Respect
   // a subsequent class-wide extension, including an unlimited window.
@@ -50,7 +54,7 @@ function policy(a,studentId,p=a.accommodations?.find(x=>x.studentId===studentId)
     extraLateUntil:{
       base:late, value:p.extraLateUntil||(legacyLate(p)?p.lateUntil:null),
       effective:submissionLimit(personal),
-      disabled:exam(a)||exam(base)?'限时或考试作业不调整作答时段':offline(base)&&!base.makeupMode?'未设置线上补交方式':!late?'未设补交截止':''
+      disabled:personal.optionalHistory?'入班前作业可自愿补做，无需延期':exam(a)||exam(base)?'限时或考试作业不调整作答时段':offline(base)&&!base.makeupMode?'未设置线上补交方式':!late?'未设补交截止':''
     },
     extraCorrectionUntil:{
       base:correction,value:p.extraCorrectionUntil||null,effective:personal.correctionDueAt||null,returnedOnly,

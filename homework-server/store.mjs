@@ -315,6 +315,8 @@ export function createStore(connectionString, schema = "homework", tlsConfig = p
           'personalRule',(SELECT r FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data->'accommodations')='array' THEN data->'accommodations' ELSE '[]'::jsonb END) r WHERE r->>'studentId'=$2 LIMIT 1),
           'forStudent', coalesce(((data->'classIds' ?| $3::text[] AND ${audienceSql('$5','$2')}) OR a.id=ANY($4::text[]) OR snapshot.person IS NOT NULL),false),
           'offlineEdition',jsonb_build_object('scorePolicy',data#>'{offlineEdition,scorePolicy}'),
+          'outsideRecipients', snapshot.person IS NULL AND data#>>'{recipients,at}' IS NOT NULL AND jsonb_typeof(data#>'{recipients,students}')='array',
+          'examGroup',data->'examGroup','sheetPublication',data->>'sheetPublication' IS NOT NULL,
           'recipient', snapshot.person) AS work
         FROM ${table} a LEFT JOIN LATERAL (
           SELECT person FROM jsonb_array_elements(CASE WHEN jsonb_typeof(data#>'{recipients,students}')='array' THEN data#>'{recipients,students}' ELSE '[]'::jsonb END) person WHERE person->>'id'=$2 LIMIT 1

@@ -1,3 +1,4 @@
+import {optionalHistory} from '../homework/assignment-audience.js';
 import {permission,grantId,lockAccount,checkGrant} from '../scripts/school-gpa/permissions.mjs';
 import {selectedClasses,collectMembers,expandedState} from '../scripts/school-gpa/merge-scope.mjs';
 import {mergeKind,mergeKey,approvalCurrent,reviewMerge} from './school-merge-approval.mjs';
@@ -25,8 +26,15 @@ export async function prepareScope({db,teacherId,externalAuth,classrooms,roster,
  const maximum=Number(input.maximum),typeId=Number(input.typeId),weight=Number(input.weight);
  assert(book.types.some(t=>t.id===typeId)&&maximum>0&&maximum<=100000&&weight>0&&weight<=100&&['raw','proportional'].includes(input.scorePolicy),'请核对评分模块、规则、满分及权重',400);
  const students=roster.filter(s=>s.classIds.some(id=>ids.includes(id)));
- const [keys,links]=await Promise.all([externalAuth.schoolKeys(students.map(s=>s.id)),db.find('school-enrollment-link',{teacherId:teacherId,classId:ids})]);
- const {members,unmatched,duplicate,classCounts,local,school:schoolRows}=collectMembers(work,classes,students,keys,links.filter(l=>l.schoolOrigin===origin),book,courseId);
+ const [keys,links,makeups]=await Promise.all([
+   externalAuth.schoolKeys(students.map(s=>s.id)),db.find('school-enrollment-link',{teacherId:teacherId,classId:ids}),
+   students.some(s=>optionalHistory(work,s.id)) ? db.query(`SELECT data->>'studentId' AS "studentId",data->>'assignmentId' AS "assignmentId",
+     data->'classIds' AS "classIds", data->'optionalHistory' AS "optionalHistory",data->>'submittedAt' AS "submittedAt",data->>'status' AS status
+     FROM ${db.table} WHERE kind='submission' AND data->>'assignmentId'=$1 AND data->>'status'='published'
+       AND data->>'optionalHistory'='true' AND data->>'manualScoreEntry' IS DISTINCT FROM 'true'
+       AND jsonb_typeof(data#>'{publishedGrade,total}')='number'`,[work.id]) : {rows:[]}
+ ]);
+ const {members,unmatched,duplicate,classCounts,local,school:schoolRows}=collectMembers(work,classes,students,keys,links.filter(l=>l.schoolOrigin===origin),book,courseId,makeups.rows);
  const missing=unmatched.length;
  const config={assignmentId:work.id,classId:cls.id,...(merged?{classIds:ids}:{}),teacherId:teacherId,courseId,subject,term:cls.term,typeId,weight,maximum,scorePolicy:input.scorePolicy,members,title:work.title,onPublication:true};
  return {config,work,classes,cls,subject,merged,classCounts,members,missing,unmatched,duplicate,local,schoolRows,maximum,typeId,weight};

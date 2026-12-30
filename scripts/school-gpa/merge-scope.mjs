@@ -1,3 +1,4 @@
+import {optionalHistory,audienceClasses} from '../../homework/assignment-audience.js';
 import {classKey,singleClassCourse} from '../../homework/course-scope.js';
 import {isDeepStrictEqual} from 'node:util';
 import {assert} from '../../homework-server/validation.mjs';
@@ -14,7 +15,7 @@ export function selectedClasses(work,classes,input){
   assert(first?.term&&subject&&selected.every(c=>c?.term===first.term&&singleClassCourse(c)===subject),'所选教学班须属于同一学期和科目',409);
   return selected;
 }
-export function collectMembers(work,classes,students,keys,links,book,courseId){
+export function collectMembers(work,classes,students,keys,links,book,courseId,makeups=[]){
   const keyMap=new Map(keys.map(k=>[k.student,String(k.school)]));
   const school=new Map(book.rows.map(r=>[String(r.student_id),r]));
   assert(school.size===book.rows.length,'学校开课包含重复学生编号',409);
@@ -25,6 +26,12 @@ export function collectMembers(work,classes,students,keys,links,book,courseId){
     const key=classKey(cls.id),roster=students.filter(s=>s.classIds.includes(cls.id));
     const historical=assigned?.filter(s=>s.classIds?.some(c=>classKey(c)===key));
     const targets=new Set(work.individualRecipients?.[key]??(historical||roster).map(s=>s.id));
+    for(const s of makeups){
+      if(s.assignmentId===work.id&&s.optionalHistory===true&&s.status==='published'&&!s.manualScoreEntry&&
+         Number.isFinite(Date.parse(s.submittedAt))&&optionalHistory(work,s.studentId)&&
+         audienceClasses(work,{id:s.studentId,classIds:s.classIds}).includes(cls.id)&&
+         local.get(s.studentId)?.classIds.includes(cls.id))targets.add(s.studentId);
+    }
     const legacy=new Map();
     for(const l of links.filter(l=>l.classId===cls.id&&String(l.schoolCourseId)===courseId)){
       const n=String(l.schoolStudentId);
