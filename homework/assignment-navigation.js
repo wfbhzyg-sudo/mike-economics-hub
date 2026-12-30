@@ -4,6 +4,7 @@ import {assignmentState,retryWorkMode} from './learning-model.js';
 
 // A published grade remains accessible even when a new submission is pending.
 export function studentQueue(info,opensAt,now=Date.now()){
+  if(info.key==='optional'&&info.canSubmit&&!(Date.parse(opensAt)>now))return 'optional';
   if(info.key==='processing')return 'submitted';
   if(info.key==='done'&&info.latest?.publishedGrade?.total!=null)return 'done';
   if(info.key==='todo'&&info.canSubmit&&!(Date.parse(opensAt)>now))return 'todo';
@@ -18,7 +19,7 @@ export function studentAssignmentAction(assignment, submissions, time = Date.now
   const progress=assignment.attemptProgress;
   const questionMode=offline ? retryWorkMode(assignment)==='questions' : ['mcq','mixed'].includes(assignment.format);
   if(questionMode && progress?.started && Number.isInteger(progress.index) && !opensLater && info.canSubmit &&
-     (info.key==='todo' || (info.key==='done' && !offline && assignment.allowResubmit))){
+     (info.key==='todo' || info.key==='optional' || (info.key==='done' && !offline && assignment.allowResubmit))){
     return {info,target:'mcq/'+assignment.id,action:'继续第 '+(progress.index+1)+' 题',opensLater:false,label:'进行中',resume:true};
   }
   if(info.zeroRetryOf){

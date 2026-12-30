@@ -1,6 +1,6 @@
 import {examColumns,selectedPaper,paperApplies} from './exam-groups.js';
 import {classKey} from './course-scope.js';
-import {audienceClasses} from './assignment-audience.js';
+import {audienceClasses,optionalHistory} from './assignment-audience.js';
 import {submissionLabel} from './ui-labels.js';
 import {assignmentRecords,gradeSummary} from './learning-model.js';
 export const rateOf=g=>g?.maxPoints>0&&Number.isFinite(g.total)?Math.round(g.total/g.maxPoints*1000)/10:null;
@@ -13,7 +13,7 @@ export function cellFor(a,student,record,time=Date.now(),scopeClass=''){
  const scoped=scopeClass&&Object.keys(a.individualRecipients||{}).length>0;
  const matches=id=>!scoped||classKey(id)===classKey(scopeClass);
  if(scoped&&record&&!a.examScope&&!(record.effective?.classIds||record.latest.classIds)?.some(matches))record=undefined;
- const rate=record?.grade?.absent?null:rateOf(record?.grade),latest=record?.latest,inClass=audienceClasses(a,student).some(matches),required=a.published!==false&&(inClass||a.audience?.required||a.audience?.students?.some(u=>u.id===student.id&&(!scoped||u.classIds?.some(matches)))),known=a.audience?.confirmedAt;
+ const rate=record?.grade?.absent?null:rateOf(record?.grade),latest=record?.latest,inClass=audienceClasses(a,student).some(matches),required=a.published!==false&&(Boolean(latest)||!optionalHistory(a,student.id))&&(inClass||a.audience?.required||a.audience?.students?.some(u=>u.id===student.id&&(!scoped||u.classIds?.some(matches)))),known=a.audience?.confirmedAt;
  let status,label;if(record?.grade?.absent){status='absent';label='留空';}else if(rate!==null){status='graded';label=rate+'%';}
  else if(latest){status=['needs_review','returned','failed'].includes(latest.status)?'attention':'pending';label=submissionLabel(latest.status);}
  else if(required&&a.opensAt&&Date.parse(a.opensAt)>time){status='todo';label='尚未开放';}

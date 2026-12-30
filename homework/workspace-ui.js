@@ -482,7 +482,8 @@ export function createWorkspaceUI(ctx) {
       <select id="student-assignment-order" aria-label="作业排序">${Object.entries(studentOrders).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select><button type="button" data-reset-category>恢复默认</button></div></div>`;
     // Preserve an expanded group when fresh data replaces the cached list.
     let unbindFilters;
-    let otherOpen=!t && !!main.querySelector('.work-other[open]');
+    let optionalOpen=!t && !!main.querySelector('[data-optional-history][open]');
+    let otherOpen=!t && !!main.querySelector('.work-other:not([data-optional-history])[open]');
     main.innerHTML = `<section class="paper workspace-home"${t?"":' data-student-assignments'}>${head("", t ? "作业管理" : "我的学习", t ? "" : state.classes.map((c) => c.name).join(" · "), t && !ctx.placeClassControl ? link("new", "新建作业", "primary") + link("trash","回收站","text-button") : "")}${t ? "" : `<div data-student-focus></div>`+courseTabs(subjects,subject,{all:true})+`<div data-course-summary></div>`}${toolbar}<div data-mock-tasks></div><p class="sr-only" id="assignment-count" role="status"></p><div id="task-workspace" ${t?"data-work-scroll":""}></div></section>`;
     if(!t){
       if(unit){
@@ -718,13 +719,20 @@ export function createWorkspaceUI(ctx) {
       const pane = $("#task-workspace");
       pane.className = "";
       // Preserve the closed group when filters or summary counts change.
-      otherOpen=pane.querySelector('.work-other')?.open ?? otherOpen;
+      optionalOpen=pane.querySelector('[data-optional-history]')?.open ?? optionalOpen;
+      const optional=!t&&state.assignmentFilter==='todo'?base.filter(a=>studentGroups.get(a.id)==='optional'):[];
+      otherOpen=pane.querySelector('.work-other:not([data-optional-history])')?.open ?? otherOpen;
       const other=!t&&state.assignmentFilter==='todo'?
         [...base.filter(a=>studentGroups.get(a.id)==='other').map(a=>studentCard(a,bySubmission)),...otherMocks.map(m=>mockCard(m))]:[];
       function appendOther(){
+        if(optional.length){
+          const cards=byPublication(optional).map(a=>studentCard(a,bySubmission)).join('');
+          pane.insertAdjacentHTML('beforeend','<details class="work-other" data-optional-history'+(optionalOpen||term?' open':'')+'><summary>入班前作业 · 自愿补做 '+optional.length+'</summary><div class="assignment-grid">'+cards+'</div></details>');
+        }
         if(other.length)pane.insertAdjacentHTML('beforeend','<details class="work-other"'+(otherOpen?' open':'')+'><summary>未开放、已截止或待录分 · '+other.length+'</summary><div class="assignment-grid">'+other.join('')+'</div></details>');
       }
       if (!rows.length && !mockCount) {
+        if(optional.length){pane.innerHTML='';appendOther();return;}
         if(!t&&!term&&!category&&!unit){
           pane.innerHTML='<div class="empty"><h2>'+({todo:'暂时没有需要你完成的作业',submitted:'暂无等待批阅的作业',done:'暂时没有已出分的作业'})[state.assignmentFilter]+'</h2></div>';
           appendOther();return;

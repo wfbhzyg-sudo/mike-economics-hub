@@ -65,7 +65,7 @@ export function assignmentState(a, submissions, time=Date.now()) {
   const last=ordered[0];
   const latest=offline?last:ordered.find(s=>!s.manualScoreEntry);
   const attempts=all;
-  const zeroRetry=last?.status==='published' && last.publishedGrade?.total===0 &&
+  const zeroRetry=!a.optionalHistory&&last?.status==='published' && last.publishedGrade?.total===0 &&
     a.published!==false && !a.deletedAt && !(a.opensAt && Date.parse(a.opensAt)>time);
   const draft=attempts.filter(s=>s.status==='draft'&&(!latest||Date.parse(s.updatedAt||s.createdAt)>Date.parse(latest.submittedAt||latest.createdAt))).sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''))[0];
   const ended=windowClosed(a,time);
@@ -84,6 +84,8 @@ export function assignmentState(a, submissions, time=Date.now()) {
       return {...base,canSubmit:true,key:'todo',label:draft?'草稿待提交':'可补交'};
     return {...base,canSubmit:false,key:'offline',label:'待老师录分'};
   }
+  if(a.optionalHistory&&(!latest||latest.status==='returned')&&!closed)
+    return {...base,key:'optional',label:latest?'退回补充':draft?'草稿已保存':'自愿补做'};
   if(latest?.status==='returned')return {...base,key:ended?'closed':'todo',label:ended?'补交已截止':submissionLabel('returned')};
   // An optional resubmission draft belongs to the editor, not the list of work still owed.
   if(latest?.status==='published')return {...base,key:'done',label:'已出分'};

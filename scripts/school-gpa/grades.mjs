@@ -2,7 +2,7 @@ import {compute,isLate} from './advisor-policy.mjs';
 import assert from 'node:assert/strict';
 import {assignmentRecords} from '../../homework/learning-model.js';
 import {conflictingCourse} from '../../homework/course-scope.js';
-import {audienceClasses} from '../../homework/assignment-audience.js';
+import {audienceClasses,optionalHistory} from '../../homework/assignment-audience.js';
 import {categoryOf} from '../../homework/assessment-category.js';
 import {applyRecovery} from '../../homework-server/correction-review.mjs';
 
@@ -36,9 +36,14 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
     const s = row.effective, g = s?.publishedGrade;
     if (s?.assignmentId !== a.id || s?.status !== 'published' || !g || g.absent || row.pendingUpdate) continue;
     const recipient = snapshot?.find(r => r.id === s.studentId);
-    if (snapshot && !recipient) continue;
+    // A new score can only enter a reviewed scope via a real student receipt.
+    // Never expand a frozen binding or accept an administrative placeholder.
+    const makeup=Boolean(snapshot && !recipient);
+    if (makeup && !(s.optionalHistory===true && optionalHistory(a,s.studentId) &&
+        !s.manualScoreEntry && Number.isFinite(Date.parse(s.submittedAt)) &&
+        memberClasses.has(s.studentId) && students.has(s.studentId))) continue;
     const approved=memberClasses.get(s.studentId)||[config.classId];
-    if (!audienceClasses(a,{id:s.studentId,classIds:recipient?.classIds||approved}).some(id=>approved.includes(id)&&classIds.includes(id)))continue;
+    if (!audienceClasses(a,{id:s.studentId,classIds:makeup?s.classIds:recipient?.classIds||approved}).some(id=>approved.includes(id)&&classIds.includes(id)))continue;
     const student = students.get(s.studentId);
     if (!student) { held.push('缺学校账号映射'); continue; }
     const q = g.questions || [], ids = new Set(q.map(x => x.id));
@@ -66,7 +71,7 @@ export function officialScores({assignment: a, submissions, reviews, links}, con
         (!config.rule.maximum&&!same(maximum,config.maximum))){
         held.push('实际交卷时间或计分依据待核');continue;
       }
-      const late=isLate(a,s);
+      const late=!makeup&&isLate(a,s);
       scores.push({student_id:student,raw,recovered,late,...compute(config.rule,{raw,recovered,max:maximum,count:q.length,late})});
       continue;
     }

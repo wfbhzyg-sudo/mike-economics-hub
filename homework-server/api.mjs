@@ -54,6 +54,7 @@ const safeUser = (u) => ({
 export function publicAssignment(a, cards=false) {
   const paper=cards===true ? null : paperOf(a);
   return {
+  ...(a.optionalHistory?{optionalHistory:true}:{}),
   ...(a.sheetPublication?{sheetPublication:true}:{}),
   assessmentCategory:categoryOf(a).id, makeupFor:a.makeupFor||undefined,makeupForByClass:a.makeupForByClass||undefined,
   scoreMode:a.scoreMode==='bonus'?'bonus':'average',
