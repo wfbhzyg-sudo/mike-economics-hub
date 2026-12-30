@@ -283,7 +283,9 @@ export function mountReviewGallery(root,{files=[],selectedPages=null,text='',sto
   viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag.left-e.clientX+drag.x;viewport.scrollTop=drag.top-e.clientY+drag.y;}});
   const endDrag=()=>{drag=null;viewport.classList.remove('is-dragging');remember();};viewport.addEventListener('pointerup',endDrag);viewport.addEventListener('pointercancel',endDrag);viewport.addEventListener('lostpointercapture',endDrag);
   const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
-  viewport.addEventListener('touchstart',e=>{if(e.touches.length===2&&asset&&!asset.text){gesture={distance:distance(e.touches),zoom};lastTap=null;}else if(e.touches.length===1){const t=e.touches[0];lastTap={...(lastTap||{}),x:t.clientX,y:t.clientY,start:Date.now(),moved:false};}},{passive:true});
+  viewport.addEventListener('touchstart',e=>{if(e.touches.length===2&&asset&&!asset.text){gesture={distance:distance(e.touches),zoom};lastTap=null;}else if(e.touches.length===1){
+    if(marker?.placing?.()||e.target.closest('.fa-pin,.rv-slice button')){lastTap=null;return;}
+    const t=e.touches[0];lastTap={...(lastTap||{}),x:t.clientX,y:t.clientY,start:Date.now(),moved:false};}},{passive:true});
   viewport.addEventListener('touchmove',e=>{if(gesture&&e.touches.length===2){e.preventDefault();const value=gesture.zoom*distance(e.touches)/gesture.distance,point={x:(e.touches[0].clientX+e.touches[1].clientX)/2,y:(e.touches[0].clientY+e.touches[1].clientY)/2};cancelAnimationFrame(gestureFrame);gestureFrame=requestAnimationFrame(()=>setZoom(value,point));}else if(lastTap)lastTap.moved=true;},{passive:false});
   viewport.addEventListener('touchend',e=>{if(gesture){gesture=null;lastTap=null;return;}if(lastTap&&!lastTap.moved&&Date.now()-lastTap.start<250){if(lastTap.previous&&Date.now()-lastTap.previous<350){setZoom(zoom>1?1:2,{x:lastTap.x,y:lastTap.y});lastTap=null;}else lastTap.previous=Date.now();}},{passive:true});
   viewport.addEventListener('touchcancel',()=>{gesture=null;lastTap=null;cancelAnimationFrame(gestureFrame);},{passive:true});

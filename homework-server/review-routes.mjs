@@ -8,6 +8,7 @@ import { audioFields } from './voice.mjs';
 import { mockMistakes } from './study-workflow.mjs';
 import { id, hash, now } from './store.mjs';
 import { requireStudent, assert, boundedText } from './validation.mjs';
+import { publishedCounts } from './frq-annotations.mjs';
 import { mistakeRows } from './learning.mjs';
 
 export async function reviewRoutes({
@@ -83,13 +84,16 @@ availableClasses, availableStudents, body, correctionReview, db, decrypt, files,
     if(method==='PUT'&&route[1]&&!route[2])return respond({review:await correctionReview.teacherDecision(route[1],user.id,await body(req))});
     return respond({error:'未知的订正操作'},404);
   }
-  async function correctionRows(user,assignmentId,c,notes=[]){
+  async function correctionRows(user,assignmentId,c,notes=[],capture){
     const attempt=await db.get(assignmentId,c);
     if(attempt?.type==='self-practice-attempt'){
       assert(attempt.studentId===user.id,'找不到错题',404);
       return mockMistakes([attempt],notes,[]);
     }
-    return attempt?.type==='assignment'?mistakeRows(await db.find('submission',{assignmentId,studentId:user.id},c),[attempt],notes):[];
+    if(attempt?.type!=='assignment')return [];
+    const attempts=await db.find('submission',{assignmentId,studentId:user.id},c);
+    capture?.(attempts);
+    return mistakeRows(attempts,[attempt],notes);
   }
   if(route[0]==='correction-books'){
     const {correctionBooks}=await import('./correction-books.mjs');
@@ -114,18 +118,29 @@ availableClasses, availableStudents, body, correctionReview, db, decrypt, files,
     requireStudent(user);
     const key='mistake-draft:'+hash(user.id+':'+route[1]+':'+route[2]);
     const b=method==='PUT'?await body(req):null;
+    let frq;
     const draft=await db.tx(async c=>{
-      const rows=await correctionRows(user,route[1],c);
-      assert(rows.some(r=>r.assignmentId===route[1]&&r.questionId===route[2]),'该题不在你的当前错题集中',404);
+      let attempts;
+      const rows=await correctionRows(user,route[1],c,[],list=>{attempts=list;});
+      const row=rows.find(r=>r.assignmentId===route[1]&&r.questionId===route[2]);
+      assert(row,'该题不在你的当前错题集中',404);
       const old=await db.get(key,c);
-      if(method==='GET')return old||null;
+      if(method==='GET'){
+        // Reuse this exact authorized attempt. Only the selected FRQ needs a count.
+        const s=row.type==='short'&&attempts?.find(v=>v.id===row.submissionId);
+        if(s&&s.studentId===user.id&&s.publishedGrade){
+          const [item]=await publishedCounts(db,s,c,row.questionId);
+          if(item)frq={...item,submissionId:s.id};
+        }
+        return old||null;
+      }
       const mutationId=boundedText(b.mutationId,120,'草稿标识');assert(mutationId,'缺少草稿标识');
       if(old?.mutationId===mutationId)return old;
       assert(Number(b.revision||0)===(old?.revision||0),'草稿已在另一处更新，请选择要保留的版本',409);
       await files.validate(b.files||[],user.id,'submission',c);
       const entry={id:key,studentId:user.id,assignmentId:route[1],questionId:route[2],correction:boundedText(b.correction,10000,'订正'),note:boundedText(b.note,5000,'笔记'),status:['todo','review','mastered'].includes(b.status)?b.status:'todo',files:b.files||[],...await audioFields(db,user,b.audioClips,c),revision:(old?.revision||0)+1,mutationId,updatedAt:now(),cleared:false};
       await db.put('mistake-draft',entry,c);return entry;
-    });return respond({draft});
+    });return respond({draft,...(frq?{frq}:{})});
   }
   if(route[0]==='mistakes'&&route[1]&&route[2]&&!route[3]&&method==='PUT'){
     assert(user.role==='student','请使用学生账号');const b=await body(req);

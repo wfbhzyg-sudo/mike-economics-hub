@@ -1688,7 +1688,7 @@ body[data-student-v2] .v2-receipt header svg {
   height: 20px;
 }
 
-body[data-student-v2] .v2-receipt section {
+body[data-student-v2] .v2-receipt > section {
   padding: 20px;
   overflow: auto;
 }

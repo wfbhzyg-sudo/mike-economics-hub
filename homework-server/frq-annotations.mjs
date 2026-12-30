@@ -31,12 +31,13 @@ function versionOf(s,q,sources){
   return hash(JSON.stringify([s.id,s.version,String(q.id),sources]));
 }
 function findEntry(record,id,version){return record?.questions.find(e=>e.id===id&&e.version===version);}
-export async function publishedCounts(db,s) {
+export async function publishedCounts(db,s,c,only) {
   const questions=s.rubricSnapshot?.filter(short)||[];
   if(!questions.length)return [];
-  const record=await db.get(key(s.id));if(!record)return [];
-  const paper=await paperFor(db,s);
+  const record=await db.get(key(s.id),c);if(!record)return [];
+  const paper=await paperFor(db,s,c);
   return questions.flatMap(q=>{
+    if(only!=null&&String(q.id)!==String(only))return [];
     const n=findEntry(record,String(q.id),versionOf(s,q,sourcesFor(s,q,paper)))?.published?.length;
     return n?[{id:String(q.id),count:n}]:[];
   });
@@ -124,7 +125,7 @@ export async function frqAnnotations({db,s,user,question,method,body,requireSubm
         await db.audit(user.id,'frq_feedback_'+body.action,current.id,c);
       }
     }
-    return {documents,version,marks:teacher?(entry?.draft||[]):entry.published,publishedAt:entry?.publishedAt||null,
+    return {documents,version,...(q.questionImages?.length>1?{questionSlices:true}:{}),marks:teacher?(entry?.draft||[]):entry.published,publishedAt:entry?.publishedAt||null,
       ...(teacher?{savedAt:entry?.savedAt||null,revision:entry?.revision||0,lastMutation:entry?.mutation||null,unpublished:JSON.stringify(entry?.draft||[])!==JSON.stringify(entry?.published||[])}:{})};
   };
   return method==='PUT'?db.tx(run,key(s.id)):run();

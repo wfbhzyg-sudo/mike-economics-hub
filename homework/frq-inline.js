@@ -1,6 +1,6 @@
 import {compareDrafts} from './workspace-dialogs.js';
 import {mountReviewGallery} from './review-gallery.js';
-import {createPinLayer} from './frq-pin-layer.js';
+import {createPinLayer,attachPinCard} from './frq-pin-layer.js';
 
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 
@@ -40,7 +40,7 @@ export function createPinDraft({data,backup,write,journal,notify,delay=500}){
     set(next){pins=next;if(error?.status!==409){error=null;schedule();}persist();notify();}};
 }
 
-export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,api,onChange=()=>{}}){
+export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,api,onChange=()=>{},readOnly=false}){
   let pending=new Map((s.feedbackDrafts||[]).map(ref=>[ref.id,ref]));
   let drafts=new Map(),loads=new Map(),questions=(s.rubricSnapshot||[]).filter(q=>q.type==='short');
   let prefix='hw-frq-draft:'+userId+':'+s.id+':';
@@ -66,7 +66,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   function warmNext(){
     clearTimeout(warmTimer);
     const next=questions[questions.findIndex(q=>String(q.id)===current)+1];
-    if(!next||!host.closest('.review-studio'))return;
+    if(readOnly||!next||!host.closest('.review-studio'))return;
     const token=serial;
     warmTimer=setTimeout(async()=>{
       const connection=navigator.connection;
@@ -86,16 +86,31 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   }
   let preferGuide=false,current=null,mode='view',selected='',removed=null,serial=0,closed=false,locked=false;
   host.classList.add('frq-feedback','frq-inline');
-  host.innerHTML='<div class="fa-tools"><div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div></div><div class="fi-compare"></div><div class="fi-notes"><select aria-label="本题批注"></select><textarea aria-label="本处评语" maxlength="600" rows="1" placeholder="写评语（可选）" hidden></textarea><button type="button" data-remove hidden>移除</button><button type="button" data-undo hidden>撤销移除</button><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>';
+  host.innerHTML=`<div class="fa-tools">
+    ${readOnly?'':'<div role="group" aria-label="批注工具"><button type="button" data-mode="view">浏览</button><button type="button" data-mode="good">✓ 正确</button><button type="button" data-mode="bad">× 有误</button></div>'}
+    <select data-marks aria-label="本题批注"></select>
+    <button type="button" data-undo hidden>撤销删除</button>
+  </div><div class="fi-compare"></div>
+  <div class="fi-sync"><span role="status"></span><button type="button" data-retry hidden>重试</button><button type="button" data-resolve hidden>载入服务器草稿</button></div>
+  <section class="fi-notes" popover="manual" role="group" aria-label="位置批注" hidden>
+    <div class="fi-note-head"><strong></strong><button type="button" aria-label="收起批注" data-dismiss>×</button></div>
+    ${readOnly?'<p data-comment></p>':'<textarea aria-label="本处评语" maxlength="600" rows="3" placeholder="写评语（可选）"></textarea><div class="fi-note-actions"><button type="button" data-remove>删除</button><span role="status"></span><button type="button" data-save>保存</button></div>'}
+  </section>`;
   const $=sel=>host.querySelector(sel),all=sel=>[...host.querySelectorAll(sel)];
-  const input=$('textarea'),picker=$('select'),status=$('[role=status]');
+  const input=$('textarea'),picker=$('[data-marks]'),status=$('.fi-sync [role=status]');
   const entry=()=>drafts.get(current),draft=()=>entry()?.draft;
   const readBackup=id=>{try{return JSON.parse(sessionStorage.getItem(prefix+id));}catch{return null;}};
+  const card=$('.fi-notes');
+  const popup=attachPinCard(host,card,focus=>{
+    const id=selected;selected='';popup.close();render();
+    if(focus)(all('.fa-pin').find(b=>b.dataset.id===id)||picker).focus({preventScroll:true});
+  });
   const makeMarker=source=>createPinLayer({getMarks:()=>(draft()?.pins||[]).map((mark,i)=>({mark,n:i+1})).filter(x=>x.mark.source===source),
-    mode:()=>locked?'view':mode,selected:()=>selected,onPin:id=>choose(id,false),onPlace:anchor=>{
-      const d=draft();if(!d||locked||mode==='view'||d.error?.status===409)return;
+    mode:()=>locked||readOnly?'view':mode,selected:()=>selected,onPin:id=>void choose(id===selected?'':id,false),onPlace:anchor=>{
+      const d=draft();if(!d||locked||readOnly||mode==='view'||d.error?.status===409)return;
+      if(d.pins.length>=160){status.textContent='每题最多保存 160 处批注';return;}
       const mark={id:crypto.randomUUID(),kind:mode,source,comment:'',...anchor};selected=mark.id;removed=null;
-      d.set([...d.pins,mark]);render();input.focus({preventScroll:true});
+      d.set([...d.pins,mark]);render();popup.open(selected,true);
     }});
   let hadChanges=pending.size>0;
   function signal(id,data,d){
@@ -118,6 +133,10 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
         ? initialFeedback.data : await (warmed||api(url));
       if(closed||batch!==drafts)throw Error('已切换作答');
       if(initialFeedback?.question===id)initialFeedback=null;
+      if(readOnly){
+        const value={data,draft:{pins:data.marks,dirty:()=>false}};
+        drafts.set(id,value);return value;
+      }
       const d=createPinDraft({data,backup:readBackup(id),write:body=>api(url,{method:'PUT',body}),
         journal:value=>{try{if(value)sessionStorage.setItem(key,JSON.stringify(value));else sessionStorage.removeItem(key);}catch{}},
         notify:()=>{if(batch===drafts)signal(id,data,d);}});
@@ -127,6 +146,11 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   }
   function updateStatus(){
     const d=draft();if(!d)return;
+    if(readOnly){status.textContent='';return;}
+    const failed=d.error?.status===409;
+    $('[data-save]').disabled=failed;
+    $('[data-remove]').disabled=failed;
+    $('.fi-note-actions span').textContent=d.error?'未保存':d.saving?'保存中…':d.dirty()?'待保存':d.unpublished?'教师草稿':'已发布';
     status.textContent=d.error?('未保存 · '+d.error.message):d.saving?'正在保存…':d.dirty()?'待保存':d.unpublished?'草稿已保存 · 仅教师可见':d.pins.length?'已发布':'';
     $('[data-retry]').hidden=!d.error||d.error.status===409;
     $('[data-resolve]').hidden=d.error?.status!==409;input.readOnly=d.error?.status===409;
@@ -134,10 +158,16 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   function render(){
     const d=draft(),marks=d?.pins||[],m=marks.find(v=>v.id===selected);
     picker.replaceChildren(new Option(marks.length?'本题批注（'+marks.length+'）':'本题暂无批注',''));
-    for(const [i,v] of marks.entries())picker.add(new Option((v.kind==='good'?'✓':'×')+' '+(i+1)+' · '+(v.source==='answer'?'作答':'原题'),v.id));
+    for(const [i,v] of marks.entries())picker.add(new Option((v.kind==='good'?'✓':'×')+' '+(v.source==='answer'?'作答':'原题')+' '+(i+1),v.id));
     picker.value=m?.id||'';picker.disabled=!marks.length;
-    input.hidden=!m;if(m&&input.value!==m.comment)input.value=m.comment;
-    $('[data-remove]').hidden=!m;$('[data-undo]').hidden=!removed;
+    if(!m){popup.close();if(input)input.value='';}
+    else{
+      card.dataset.kind=m.kind;
+      $('.fi-note-head strong').textContent=(m.kind==='good'?'✓ 正确':'× 有误')+' · '+(m.source==='answer'?'作答':'原题')+' '+(marks.indexOf(m)+1);
+      if(input){if(input.value!==m.comment)input.value=m.comment;}
+      else $('[data-comment]').textContent=m.comment||(m.kind==='good'?'老师标记为正确':'老师标记为有误');
+    }
+    $('[data-undo]').hidden=!removed;
     for(const b of all('[data-mode]')){b.disabled=![...panes.values()].some(p=>p.fileMarker||p.textMarker);b.setAttribute('aria-pressed',String(mode===b.dataset.mode));}
     for(const pane of panes.values()){pane.textMarker?.repaint();pane.fileMarker?.repaint();}
     updateStatus();
@@ -203,7 +233,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     for(const source of ['question','answer']){
       if(source==='question'&&panes.has(source))continue;
       const whole=source==='answer' && s.rubricSnapshot.length>1 && !Object.keys(s.responses||{}).length && !Object.keys(s.choices||{}).length;
-      const doc=data.documents[source],title=source==='question'?'原题':whole?'学生作答 · 整卷':'学生作答';
+      const doc=data.documents[source],title=source==='question'?'原题':readOnly?'我的作答':whole?'学生作答 · 整卷':'学生作答';
 
       const section=document.createElement('section');
       section.className='fi-document';section.dataset.documentSource=source;section.setAttribute('aria-label',title);
@@ -233,8 +263,8 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       }
       // The image/PDF is authoritative when present. For text-only questions,
       // keep the submitted version, never the current bank question.
-      const answerText=source==='answer' ? doc?.text : null;
-      if(source==='question'&&!doc?.files?.length){
+      const answerText=source==='answer'||!doc?.files?.length||data.marks.some(m=>m.source===source&&!m.fileId) ? doc?.text : null;
+      if(source==='question'&&!doc?.files?.length&&!doc?.text?.trim()){
         const text=doc?.text?.trim()?doc.text:questions.find(q=>String(q.id)===current)?.prompt;
         if(text?.trim()){
           const prompt=document.createElement('div');
@@ -252,7 +282,7 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
       }
       if(answerText?.trim()){
         const viewport=document.createElement('div');viewport.className='rv-viewport fi-text';viewport.tabIndex=0;
-        viewport.setAttribute('aria-label','学生文字作答');
+        viewport.setAttribute('aria-label',source==='question'?'原题文字':'学生文字作答');
         const stage=document.createElement('div'),article=document.createElement('article');
         stage.className='fi-text-stage';article.textContent=answerText;stage.append(article);viewport.append(stage);section.append(viewport);
         pane.textMarker=makeMarker(source);pane.textMarker.attachText(stage,article);
@@ -261,27 +291,31 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
         const g=document.createElement('div');g.className='rv-gallery';section.append(g);
         pane.fileMarker=makeMarker(source);
         pane.gallery=mountReviewGallery(g,{files:doc.files,label:title+'附件',marker:pane.fileMarker,
-          questionSlices:source==='question'&&questions.some(q=>String(q.id)===current&&q.questionImages?.length>1),
+          questionSlices:source==='question'&&(data.questionSlices||questions.some(q=>String(q.id)===current&&q.questionImages?.length>1)),
           imageLoader:source==='question'?originalImage:null,
           fullscreen:!!host.closest('.review-studio'),storageKey:'frq-reader:'+s.id+':'+current+':'+data.version+':'+source+':files'});
         if(doc.start?.fileId)pane.gallery.showKey(doc.start.fileId+':'+doc.start.page);
       }
     }
     const pane=panes.get('question');
-    if(!pane.switchView)attachReference(pane.section,pane);
+    if(!readOnly&&!pane.switchView)attachReference(pane.section,pane);
   }
-  async function choose(id,jump){
+  async function choose(id,jump,focus=true){
+    if(locked)return;
     selected=id;const m=draft()?.pins.find(p=>p.id===id);
     if(m&&jump){
       const pane=panes.get(m.source),question=current;
+      for(const other of panes.values())if(other!==pane){other.gallery?.exitFullscreen();other.reference?.exitFullscreen();}
       pane?.switchView?.(false);
       if(m.fileId)await pane?.gallery?.showKey(m.fileId+':'+m.page);
       if(closed||selected!==id||current!==question||pane!==panes.get(m.source))return;
       (m.fileId?pane?.fileMarker:pane?.textMarker)?.reveal(id);
     }
     render();
+    if(m)popup.open(id,focus);
+    else if(focus)picker.focus({preventScroll:true});
   }
-  const flushOne=()=>{const d=draft();if(d)void d.flush().catch(()=>{});};
+  const flushOne=()=>{const d=draft();if(d&&!readOnly)void d.flush().catch(()=>{});};
   // The studio only calls this after all writes for the previous student settle.
   function replaceStudent(submission,first,id){
     const keep=id!=null&&current===String(id)&&first?.submissionId===submission.id&&
@@ -301,16 +335,26 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
     flushOne();const token=++serial;clearGallery(keepQuestion);current=id;selected='';removed=null;if(!keepQuestion)mode='view';status.textContent='';$('[data-retry]').hidden=true;$('[data-resolve]').hidden=true;host.hidden=!id;render();
     if(!id)return;
     status.textContent='正在读取批注…';
-    try{const e=await fetchEntry(id);if(token!==serial||closed)return;showDocuments(e.data);render();warmNext();}
+    try{const e=await fetchEntry(id);if(token!==serial||closed)return;showDocuments(e.data);render();warmNext();if(readOnly&&e.data.marks.length)void choose(e.data.marks[0].id,true,false);}
     catch(e){if(token===serial&&!closed){status.textContent=e.message;$('[data-retry]').hidden=false;}}
   }
   picker.onchange=()=>void choose(picker.value,true);
-  input.oninput=()=>{const d=draft();if(d)d.set(d.pins.map(p=>p.id===selected?{...p,comment:input.value}:p));};
-  input.onblur=flushOne;
-  $('[data-remove]').onclick=()=>{const d=draft(),i=d.pins.findIndex(p=>p.id===selected);if(i<0)return;removed={i,pin:d.pins[i]};selected='';d.set(d.pins.filter((_,n)=>n!==i));render();};
-  $('[data-undo]').onclick=()=>{if(!removed)return;const d=draft(),next=[...d.pins];next.splice(removed.i,0,removed.pin);selected=removed.pin.id;removed=null;d.set(next);render();};
-  for(const b of all('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render();};
+  $('[data-dismiss]').onclick=()=>void choose('',false);
   $('[data-retry]').onclick=()=>{if(draft())flushOne();else void show(current);};
+  if(readOnly)return {show,destroy(){closed=true;serial++;popup.close();clearGallery();}};
+  input.oninput=()=>{const d=draft();if(d)d.set(d.pins.map(p=>p.id===selected?{...p,comment:input.value}:p));};
+  // A blur may precede Save or Delete. The draft timer already covers focus changes.
+  $('[data-save]').onclick=async()=>{
+    const d=draft(),id=selected;
+    if(!d||locked||!id)return;
+    try{
+      await d.flush();
+      if(!closed&&d===draft()&&id===selected&&!d.dirty())void choose('',false);
+    }catch{if(!closed&&d===draft())updateStatus();}
+  };
+  $('[data-remove]').onclick=()=>{const d=draft(),i=d.pins.findIndex(p=>p.id===selected);if(i<0)return;removed={i,pin:d.pins[i]};selected='';d.set(d.pins.filter((_,n)=>n!==i));render();flushOne();$('[data-undo]').focus({preventScroll:true});};
+  $('[data-undo]').onclick=()=>{if(!removed)return;const d=draft(),next=[...d.pins];next.splice(removed.i,0,removed.pin);selected=removed.pin.id;removed=null;d.set(next);void choose(selected,true);};
+  for(const b of all('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;render();};
   $('[data-resolve]').onclick=async()=>{
     const id=current,local=entry();if(!local)return;
     const url='submissions/'+encodeURIComponent(s.id)+'/frq-feedback/'+encodeURIComponent(id);
@@ -335,5 +379,5 @@ export function mountInlineFeedback(host,{submission:s,initialFeedback,userId,ap
   const online=()=>void flush().catch(()=>{});window.addEventListener('online',online);
   const unload=e=>{if(dirty()){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',unload);
   return {show,replaceStudent,flush,dirty,hasChanges:()=>dirty()||pending.size>0,lock(v){locked=v;host.inert=v;},
-    destroy(){closed=true;serial++;clearTimeout(warmTimer);images.clear();clearGallery();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);for(const e of drafts.values())void e.draft.flush().catch(()=>{});}};
+    destroy(){closed=true;serial++;popup.close();clearTimeout(warmTimer);images.clear();clearGallery();window.removeEventListener('online',online);window.removeEventListener('beforeunload',unload);for(const e of drafts.values())void e.draft.flush().catch(()=>{});}};
 }
