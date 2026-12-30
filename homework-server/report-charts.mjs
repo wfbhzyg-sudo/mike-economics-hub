@@ -50,8 +50,11 @@ function mockLine(history,student,readOnly){
   const parts=[], chronological=history.toReversed(), size=6;
   const values=history.map(a=>a.rate);
   const low=Math.max(0,Math.floor((Math.min(...values)-10)/10)*10),high=Math.min(100,Math.ceil((Math.max(...values)+10)/10)*10);
-  for(let i=0;i<chronological.length;i+=size){
-    const batch=chronological.slice(i,i+size), n=batch.length;
+  // Keep chronological order without leaving the last attempt on a chart of its own.
+  const rows=Math.ceil(chronological.length/size);
+  const cut=i=>Math.ceil(i*chronological.length/rows);
+  for(let i=0;i<rows;i++){
+    const batch=chronological.slice(cut(i),cut(i+1)), n=batch.length;
     const y=rate=>76-50*(rate-low)/Math.max(1,high-low);
     const points=batch.map((r,j)=>[(j+.5)*1000/n,y(r.rate)]);
     const line=points.map(p=>p.join(',')).join(' ');

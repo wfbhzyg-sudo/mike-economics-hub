@@ -28,13 +28,14 @@ export function recentWork(c,at){
     const a=cell.assignment,exam=isReportExam(a),parts=resultParts(cell),late=missingWork(cell);
     const due=Date.parse(a.dueAt),ms=due-Date.parse(at),soon=pendingWork(cell)&&ms>=0&&ms<=48*3600000;
     const stamp=timeLabel(workDate(a)).split(' ')[0]||'—';
-    const score=parts?(parts.first!==null&&parts.first!==parts.total?parts.first+' → ':'')+parts.total+' / '+parts.max:'—';
+    const score=parts?(parts.first!==null&&parts.first!==parts.total?'<span class="score-first">'+html(parts.first)+' →</span> ':'')+
+      '<span class="score-current">'+html(parts.total)+' / '+html(parts.max)+'</span>':'—';
     const credit=parts?.recovered>0?'订正 +'+parts.recovered+' 分':'';
     const day=Math.floor((due+8*3600000)/86400000)-Math.floor((Date.parse(at)+8*3600000)/86400000);
     const soonLabel=(day===0?'今日':day===1?'明日':timeLabel(a.dueAt).split(' ')[0])+' '+timeLabel(a.dueAt).split(' ')[1];
     const status=late?'逾期未交':soon?soonLabel:credit||(parts?(cell.late?'迟交':'已出分'):cell.label||'待核对');
     const extra=late&&canMakeUp(a,at)?(a.lateUntil?'补交至 '+timeLabel(a.lateUntil):'可补交'):'';
-    return `<tr class="${late?'missing':soon?'soon':exam?'exam':''}"><td>${html(stamp)}</td><td>${exam?'<b class="exam-tag">考试</b> ':''}${html(a.title)}</td><td>${html(score)}</td><td><span class="${credit?'up':''}">${html(status)}</span>${soon?'<small>截止</small>':''}${extra?'<small>'+html(extra)+'</small>':''}</td></tr>`;
+    return `<tr class="${late?'missing':soon?'soon':exam?'exam':''}"><td>${html(stamp)}</td><td>${exam?'<b class="exam-tag">考试</b> ':''}${html(a.title)}</td><td>${score}</td><td><span class="${credit?'up':''}">${html(status)}</span>${soon?'<small>截止</small>':''}${extra?'<small>'+html(extra)+'</small>':''}</td></tr>`;
   });
   return `<section class="rr-card recent"><header><h3>近期作业与考试明细</h3><small>按日期倒序</small></header><table><thead><tr><th>日期</th><th>名称</th><th>首答 → 当前</th><th>状态</th></tr></thead><tbody>${lines.join('')}</tbody></table>${rows.length>keep.size?'<small>本期共 '+rows.length+' 份，展示 '+keep.size+' 份，含全部逾期未交和最近两次考试。</small>':''}</section>`;
 }

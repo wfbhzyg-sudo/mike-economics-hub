@@ -72,7 +72,23 @@ menu.addEventListener('keydown',event=>{
     event.key==='ArrowDown'?(index+1)%buttons.length:(index<=0?buttons.length:index)-1;
   buttons[next].focus();
 });
+// An iframe is a single replaced box in print. Let the browser paginate the
+// report itself at print width instead of cropping it at the screen height.
+const removePrintCopy=()=>$('print-report')?.remove();
+window.addEventListener('beforeprint',()=>{
+  removePrintCopy();
+  const doc=frame.contentDocument,report=doc?.querySelector('main[data-filename]');
+  if(frame.hidden||!report)return;
+  const host=document.createElement('div');
+  host.id='print-report';
+  const root=host.attachShadow({mode:'closed'});
+  for(const style of doc.head.querySelectorAll('style'))root.append(document.importNode(style,true));
+  root.append(document.importNode(report,true));
+  document.body.append(host);
+});
+window.addEventListener('afterprint',removePrintCopy);
 function clearReport(){
+  removePrintCopy();
   dismiss();
   observer?.disconnect();observer=null;
   frame.hidden=true;tools.hidden=true;
